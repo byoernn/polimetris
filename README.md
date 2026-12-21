@@ -82,3 +82,15 @@ Settings → Pages → Source: „Deploy from a branch“, Branch `main`, Ordner
 Alles, was nicht vom Spielverlauf abhängt, steht fest in `data.js`: die 529 freien Formen für n = 4–8 als Matrix-Hashes und das Ergebnis der Spielbarkeitsprüfung (Breitensuche für jeden Stein im leeren Feld) für das Standardfeld jeder Größe in beiden Modi. Ein Spielstart braucht deshalb für jede Größe nur noch wenige Millisekunden (vorher bis zu 3 s bei n = 8). Die Tests rechnen alles ohne `data.js` neu und vergleichen. Wer Engine-Regeln ändert, führt danach `node tools/precompute.js` aus, sonst schlagen die Tests fehl.
 
 Im Spiel selbst rechnet nur noch die Pfadsuche für den fallenden Stein (Zielvorschau und Autopilot). Sie hängt von der aktuellen Belegung ab und lässt sich nicht vorberechnen, braucht aber bei jeder Größe nur etwa 1–3 ms pro Stein.
+
+## Punkte
+
+Wie in den offiziellen Tetris-Regeln bringt ein Stein selbst keine Punkte, nur die Art, wie er landet:
+
+| Aktion | Punkte |
+|---|---|
+| Schneller Fall (pro Feld) | 1 |
+| Sofort-Fall (pro Feld) | 2 |
+| k Reihen auf einmal | 100 · k² · Level |
+
+Tetris zahlt 100 / 300 / 500 / 800 für 1 bis 4 Reihen. Polimetris nimmt k², weil bei n bis 8 bis zu 8 Reihen auf einmal möglich sind und die Formel für alle Größen gleich bleiben soll. Volle Reihen leuchten kurz auf und zerfallen, ihr „XP-Staub“ fliegt zur Punkteanzeige, die beim Ankommen hochzählt. Mit „Bewegung reduzieren“ im System ist das Ausblenden kurz und ohne Partikel.

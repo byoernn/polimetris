@@ -139,6 +139,9 @@ footer{color:var(--mute);font-size:14px}
 #achl li.y{color:var(--ink);box-shadow:inset 0 0 0 1px #e8c58f55}
 #achl li .mk{color:var(--mute)}#achl li.y .mk{color:var(--sand)}
 #achl small{display:block;font-size:13px;color:var(--mute)}
+#fxc{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
+.gain{animation:gain .28s ease-out}@keyframes gain{0%{transform:scale(1)}40%{transform:scale(1.28);color:#ffd23a;text-shadow:0 0 12px #ffd23a}100%{transform:scale(1)}}
+
 #toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--sand);color:#1d0c06;font-weight:600;padding:12px 18px;border-radius:14px;box-shadow:0 10px 30px #000a;opacity:0;pointer-events:none;transition:opacity .25s;max-width:calc(100vw - 32px);z-index:9}
 #toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
@@ -154,7 +157,7 @@ footer{color:var(--mute);font-size:14px}
 <div class="case" id="boardcase">
 <div id="mstat"><button id="pz" data-ia="aPause" aria-label="Pause">❚❚</button><span><span data-i="score">Punkte</span> <b id="msc">0</b></span><span><span data-i="lines">Reihen</span> <b id="mln">0</b></span><span><span data-i="level">Level</span> <b id="mlv">1</b></span><canvas id="nx1" aria-hidden="true"></canvas></div>
 <div id="well"><canvas id="cv" data-ia="board" aria-label="Spielfeld"></canvas>
-<div id="ov"><div><p id="ovt">…</p><p id="ovs"></p><div class="ovr"><button class="pri" id="ovb"></button><button id="ovb2"></button></div></div></div></div>
+<canvas id="fxc" aria-hidden="true"></canvas><div id="ov"><div><p id="ovt">…</p><p id="ovs"></p><div class="ovr"><button class="pri" id="ovb"></button><button id="ovb2"></button></div></div></div></div>
 <div id="pad">
 <button data-m="ccw" data-ia="aRotL" aria-label="Links drehen">⟲</button>
 <button data-m="l" data-ia="aLeft" aria-label="Links">◀</button>
@@ -269,7 +272,7 @@ de:{
  over:'Spiel vorbei',overS:'{s} Punkte, {l} Reihen, {p} Steine.',overSwaps:' {n} faire Tausche.',best:' Bestwert: {b}.',newBest:' Neuer Bestwert!',
  calc:'Rechne …',calcS:'Steine werden erzeugt und das Feld wird geprüft.',unplay:'Nicht spielbar',unplayS:'Die Vorberechnung hat Fehler gefunden. Details unter dem Spielfeld.',
  running:'Vorberechnung läuft …',vOk:'Das Feld {w} × {h} ist mit allen {n} Steinen spielbar',vOk1:'Das Feld {w} × {h} ist mit dem einen Stein spielbar',vBad:'Das Feld {w} × {h} ist nicht spielbar',
- presum:'Breitensuche für jeden Stein im leeren Feld: {s} Zustände in {ms} ms.',presumC:'Breitensuche für jeden Stein im leeren Feld: {s} Zustände – vorberechnet und im Programm hinterlegt.',calcP:'Feld wird geprüft … {p} %',fix:' Passe Breite oder Höhe an, oder schalte die automatische Feldgröße ein.',
+ presum:'Breitensuche für jeden Stein im leeren Feld: {s} Zustände in {ms} ms.',clr1:'Reihe!',clr2:'Doppel!',clr3:'Dreifach!',clr4:'Vierfach!',clr5:'Fünffach!',clr6:'Sechsfach!',clr7:'Siebenfach!',clr8:'Achtfach!',lvUp:'Level {n}',presumC:'Breitensuche für jeden Stein im leeren Feld: {s} Zustände – vorberechnet und im Programm hinterlegt.',calcP:'Feld wird geprüft … {p} %',fix:' Passe Breite oder Höhe an, oder schalte die automatische Feldgröße ein.',
  c1:'Startplatz frei',c1d:'Jeder der {n} Steine erscheint in seiner flachsten Lage oben mittig, ohne den Rand zu berühren.',
  c2:'Breite {w} ≥ größte Ausdehnung {e}',c2d:'Jede Drehlage jedes Steins passt waagerecht ins Feld.',
  c3:'Höhe {h} ≥ {m}',c3d:'Doppelte Ausdehnung plus zwei Reihen: Raum zum Drehen über einem Stapel.',
@@ -311,7 +314,7 @@ en:{
  over:'Game over',overS:'{s} points, {l} lines, {p} pieces.',overSwaps:' {n} fair swaps.',best:' Best: {b}.',newBest:' New best!',
  calc:'Computing …',calcS:'Generating pieces and checking the field.',unplay:'Not playable',unplayS:'The pre-check found problems. Details below the field.',
  running:'Pre-check running …',vOk:'The {w} × {h} field is playable with all {n} pieces',vOk1:'The {w} × {h} field is playable with its single piece',vBad:'The {w} × {h} field is not playable',
- presum:'Breadth-first search for every piece on the empty field: {s} states in {ms} ms.',presumC:'Breadth-first search for every piece on the empty field: {s} states – precomputed and stored in the program.',calcP:'Checking the field … {p} %',fix:' Adjust width or height, or turn on automatic field size.',
+ presum:'Breadth-first search for every piece on the empty field: {s} states in {ms} ms.',clr1:'Line!',clr2:'Double!',clr3:'Triple!',clr4:'Quad!',clr5:'Penta!',clr6:'Hexa!',clr7:'Hepta!',clr8:'Octa!',lvUp:'Level {n}',presumC:'Breadth-first search for every piece on the empty field: {s} states – precomputed and stored in the program.',calcP:'Checking the field … {p} %',fix:' Adjust width or height, or turn on automatic field size.',
  c1:'Spawn position free',c1d:'Each of the {n} pieces appears in its flattest orientation at the top centre without touching a wall.',
  c2:'Width {w} ≥ largest extent {e}',c2d:'Every rotation of every piece fits horizontally.',
  c3:'Height {h} ≥ {m}',c3d:'Twice the extent plus two rows: room to rotate above a stack.',
@@ -362,7 +365,7 @@ const cfg={n:4,mode:'einseitig',W:10,H:20,auto:true},opt={hint:true,pilot:false,
 let G=null,ok=false;
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function pull(){if(!G.bag.length)G.bag=shuffle([...P.keys()]);return G.bag.shift()}
-function newGame(){G={W:cfg.W,H:cfg.H,top:-(cfg.n+2),B:blank(cfg.W,cfg.H),bag:[],q:[],hold:null,canHold:true,score:0,lines:0,level:1,pieces:0,swaps:0,acc:0,lock:0,resets:0,over:false,paused:true,plan:null,pi:1,pacc:0};
+function newGame(){fx.parts=[];fx.pops=[];fx.dust=[];fx.pend=0;G={W:cfg.W,H:cfg.H,top:-(cfg.n+2),B:blank(cfg.W,cfg.H),bag:[],q:[],hold:null,canHold:true,score:0,lines:0,level:1,pieces:0,swaps:0,acc:0,lock:0,resets:0,over:false,paused:true,plan:null,pi:1,pacc:0};
  for(let i=0;i<3;i++)G.q.push(pull());spawn();ui();fit()}
 const spawnAt=p=>EN.spawnAt(G,p);
 const viable=p=>{const s=spawnAt(p);return fits(G,s)&&search(G,s).locks.some(l=>cellsOf(l).every(c=>c[1]>=0))};
@@ -374,16 +377,62 @@ function spawn(p){
  if(!fits(G,s))return end();
  replan()}
 function replan(){if(opt.hint)G.hintUsed=true;G.plan=(opt.hint||opt.pilot)&&!G.over?plan(G,G.cur):null;G.pi=1;info()}
+// Full rows are scored at once, then shown for CLR ms (flash, sparks, rows above slide down) before they leave the board.
+const calm=matchMedia('(prefers-reduced-motion: reduce)'),CLR=()=>calm.matches?160:560;
 function lock(){const s=G.cur;let over=false;for(const[x,y]of cellsOf(s)){if(y<0)over=true;else G.B[y][x]=s.p+1}
- const keep=G.B.filter(r=>!r.every(v=>v)),k=G.H-keep.length;
- if(k){while(keep.length<G.H)keep.unshift(Array(G.W).fill(0));G.B=keep;G.lines+=k;G.score+=100*k*k*G.level;G.level=1+Math.floor(G.lines/10)}
- G.pieces++;progLock(k);if(over)return end();spawn();ui()}
+ const rows=[];G.B.forEach((r,y)=>{if(r.every(v=>v))rows.push(y)});const k=rows.length;
+ G.pieces++;
+ if(k){const lv=G.level,pts=100*k*k*lv;G.lines+=k;G.score+=pts;G.level=1+Math.floor(G.lines/10);
+  G.cur=null;G.plan=null;G.clr={rows,t:0,over};fx.burst(rows,G.B);fx.pop(k,pts,G.level>lv?G.level:0,rows);
+  navigator.vibrate?.(k>=4?[25,40,45]:k>1?[20,30,25]:20);progLock(k);ui();return}
+ progLock(0);if(over)return end();spawn();ui()}
+function clearDone(){const c=G.clr;G.clr=null;const rm=new Set(c.rows),keep=G.B.filter((r,y)=>!rm.has(y));
+ while(keep.length<G.H)keep.unshift(Array(G.W).fill(0));G.B=keep;if(c.over)return end();spawn();ui()}
+/* Effects: sparks and floating labels in board cells, drawn on top of the board. */
+const fxc=$('fxc'),fg=fxc.getContext('2d');
+// Score target on screen: the visible score number (top bar on phones and in play mode, side panel otherwise).
+const scoreEl=()=>[$('msc'),$('sc')].find(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.bottom>0&&r.top<innerHeight})||$('sc');
+const fx={parts:[],pops:[],dust:[],pend:0,
+ burst(rows,B){if(calm.matches)return;const W=B[0].length;for(const y of rows)for(let x=0;x<W;x++){const c=P[B[y][x]-1].c;
+  for(let i=0;i<3;i++)this.parts.push({x:x+.5,y:y+.5,vx:(Math.random()-.5)*7+(x-W/2)/W*4,vy:-Math.random()*6-1.5,l:0,L:500+Math.random()*450,c:i?c.l:'#fff'})}},
+ pop(k,pts,lvUp,rows){const y=rows.reduce((a,b)=>a+b,0)/rows.length+.5;
+  this.pops.push({t:0,y:Math.min(y,G.H-3),big:t('clr'+Math.min(k,8)),small:'+'+fmt(pts),k,lv:lvUp?t('lvUp',{n:lvUp}):''});
+  this.collect(rows,pts)},
+ // XP dust: one mote per cleared cell flies to the score; the shown score rises as the motes arrive.
+ collect(rows,pts){if(calm.matches)return;const r=cv.getBoundingClientRect(),W=G.W,cells=[];
+  for(const y of rows)for(let x=0;x<W;x++)cells.push([x,y,P[G.B[y][x]-1].c]);
+  const step=Math.max(1,Math.ceil(cells.length/70)),use=cells.filter((_,i)=>i%step===0);let left=pts;
+  use.forEach(([x,y,c],i)=>{const v=i===use.length-1?left:Math.floor(pts/use.length);left-=v;
+   const sx=r.left+(x+.5)*cs,sy=r.top+(y+.5)*cs,a=Math.random()*Math.PI*2,sp=30+Math.random()*50;
+   this.dust.push({sx,sy,bx:sx+Math.cos(a)*sp,by:sy+Math.sin(a)*sp-30,t:-(140+Math.random()*120),T:520+Math.random()*260+i*6,v,c:c.l})});
+  this.pend+=pts;ui()},
+ dustStep(dt){if(!this.dust.length)return this.dust.length;const tg=scoreEl().getBoundingClientRect(),tx=tg.left+tg.width/2,ty=tg.top+tg.height/2;let hit=0;
+  this.dust=this.dust.filter(d=>{d.t+=dt;d.tx=tx;d.ty=ty;if(d.t>=d.T){this.pend-=d.v;hit++;return false}return true});
+  if(hit){ui();const e=scoreEl();e.classList.remove('gain');void e.offsetWidth;e.classList.add('gain')}},
+ dustDraw(){const dpr=devicePixelRatio||1,w=innerWidth,h=innerHeight;
+  if(fxc.width!==Math.round(w*dpr)||fxc.height!==Math.round(h*dpr)){fxc.width=Math.round(w*dpr);fxc.height=Math.round(h*dpr)}
+  fg.setTransform(dpr,0,0,dpr,0,0);fg.clearRect(0,0,w,h);if(!this.dust.length)return;
+  fg.globalCompositeOperation='lighter';
+  for(const d of this.dust){let x,y,s;
+   if(d.t<0){const u=1+d.t/260,e=1-(1-Math.max(0,u))**2;x=d.sx+(d.bx-d.sx)*e;y=d.sy+(d.by-d.sy)*e;s=1}
+   else{const u=d.t/d.T,e=u*u*u;x=d.bx+(d.tx-d.bx)*e;y=d.by+(d.ty-d.by)*e-Math.sin(u*Math.PI)*60;s=1-u*.5}
+   const r=Math.max(2.5,cs*.16)*s,gr=fg.createRadialGradient(x,y,0,x,y,r*3);gr.addColorStop(0,'#fff');gr.addColorStop(.3,d.c);gr.addColorStop(1,'#0000');
+   fg.fillStyle=gr;fg.beginPath();fg.arc(x,y,r*3,0,7);fg.fill()}
+  fg.globalCompositeOperation='source-over'},
+ step(dt){this.parts=this.parts.filter(p=>(p.l+=dt)<p.L);for(const p of this.parts){const s=dt/1000;p.vy+=14*s;p.x+=p.vx*s;p.y+=p.vy*s}
+  this.pops=this.pops.filter(p=>(p.t+=dt)<1300)},
+ draw(g,W){for(const p of this.parts){g.globalAlpha=Math.max(0,1-p.l/p.L);g.fillStyle=p.c;const r=Math.max(2,cs*.14)*(1-p.l/p.L*.6);g.fillRect(p.x*cs-r/2,p.y*cs-r/2,r,r)}g.globalAlpha=1;
+  for(const p of this.pops){const a=p.t<120?p.t/120:p.t>950?Math.max(0,(1300-p.t)/350):1,sc=p.t<180?.6+.5*Math.sin(p.t/180*Math.PI/2)*1.1:1.05-.05*Math.min(1,(p.t-180)/300),
+   Y=(p.y-p.t/1300*1.6)*cs,X=W*cs/2,f=Math.max(16,Math.min(W*cs/7,cs*(1.1+.12*p.k)))*sc;
+   g.save();g.globalAlpha=a;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
+   const line=(txt,y,sz,col)=>{g.font=`700 ${sz}px "Chakra Petch",sans-serif`;g.lineWidth=Math.max(3,sz*.16);g.strokeStyle='#0e0b09';g.strokeText(txt,X,y);g.fillStyle=col;g.fillText(txt,X,y)};
+   line(p.big,Y,f,p.k>=4?'#ffd23a':'#fff');line(p.small,Y+f*.85,f*.55,'#ff8a5c');if(p.lv)line(p.lv,Y+f*1.55,f*.45,'#7fe0ff');g.restore()}}};
 const bestKey=()=>`${cfg.n}-${cfg.mode}-${cfg.W}x${cfg.H}`;
 function end(){G.over=true;G.plan=null;
  const best=store.get('best',{}),k=bestKey(),old=best[k]|0,nb=G.score>old&&!G.pilotUsed;if(nb){best[k]=G.score;store.set('best',best)}
  progEnd();G.endInfo={s:G.score,l:G.lines,p:G.pieces,sw:G.swaps,b:Math.max(old,nb?G.score:0),nb};
  showOv('over');ui()}
-function act(m){if(!G||G.over)return;if(m==='p'){G.paused?go():pause();return}if(G.paused)return;
+function act(m){if(!G||G.over)return;if(m==='p'){G.paused?go():pause();return}if(G.paused||G.clr)return;
  const s=G.cur;let n=null;
  if(m==='drop'){let d=0;while(fits(G,{...G.cur,y:G.cur.y+1})){G.cur={...G.cur,y:G.cur.y+1};d++}G.score+=2*d;return lock()}
  if(m==='hold'){if(!G.canHold)return;const h=G.hold;G.hold=s.p;spawn(h);G.canHold=false;return ui()}
@@ -404,8 +453,19 @@ function fit(){if(!G)return;const wl=$('well'),aw=wl.clientWidth-16,ah=inPlay()?
 function draw(){if(!G)return;const g=cx,W=G.W,H=G.H;
  g.fillStyle='#0e0b09';g.fillRect(0,0,W*cs,H*cs);
  g.fillStyle='#ffffff14';for(let y=0;y<H;y++)for(let x=0;x<W;x++)g.fillRect(x*cs+cs/2-1,y*cs+cs/2-1,2,2);
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){const v=G.B[y][x];if(v)tile(g,x*cs,y*cs,cs,P[v-1].c)}
- if(G.over||!G.cur)return;
+ if(G.clr){const c=G.clr,D=CLR(),u=Math.min(1,c.t/D),rm=new Set(c.rows),
+   fall=Math.max(0,(u-.6)/.4),ease=1-(1-fall)**3,flash=u<.25?u/.25:Math.max(0,1-(u-.25)/.35),shrink=Math.max(0,(u-.18)/.45);
+  for(let y=0;y<H;y++){const cl=rm.has(y);let below=0;if(!cl)for(const r of c.rows)if(r>y)below++;
+   const oy=(y+below*ease)*cs;
+   for(let x=0;x<W;x++){const v=G.B[y][x];if(!v)continue;
+    if(!cl){tile(g,x*cs,oy,cs,P[v-1].c);continue}
+    if(shrink>=1)continue;const z=cs*(1-shrink),wave=Math.min(1,Math.max(0,shrink*1.6-Math.abs(x-(W-1)/2)/W));
+    const zz=z*(1-wave*.5);tile(g,x*cs+(cs-zz)/2,y*cs+(cs-zz)/2,zz,P[v-1].c)}
+   if(cl&&flash>0){g.globalAlpha=flash*.85;g.fillStyle='#fff';g.fillRect(0,y*cs+cs*(1-Math.max(.15,1-shrink))/2,W*cs,cs*Math.max(.15,1-shrink));g.globalAlpha=1}}
+  const gl=g.createLinearGradient(0,0,W*cs,0);gl.addColorStop(0,'#ffd23a00');gl.addColorStop(.5,'#ffd23a');gl.addColorStop(1,'#ffd23a00');
+  if(u<.6){g.globalAlpha=1-u/.6;g.fillStyle=gl;for(const y of c.rows)g.fillRect(0,y*cs+cs/2-1.5,W*cs,3);g.globalAlpha=1}}
+ else for(let y=0;y<H;y++)for(let x=0;x<W;x++){const v=G.B[y][x];if(v)tile(g,x*cs,y*cs,cs,P[v-1].c)}
+ if(G.over||!G.cur)return fx.draw(g,W);
  const pc=P[G.cur.p];let gh=G.cur;while(fits(G,{...gh,y:gh.y+1}))gh={...gh,y:gh.y+1};
  g.globalAlpha=.5;g.strokeStyle=pc.c.b;g.lineWidth=2;for(const[x,y]of cellsOf(gh))if(y>=0)g.strokeRect(x*cs+3,y*cs+3,cs-6,cs-6);g.globalAlpha=1;
  if(G.plan&&opt.hint){const{t:tg,path}=G.plan;
@@ -414,13 +474,14 @@ function draw(){if(!G)return;const g=cx,W=G.W,H=G.H;
   g.beginPath();pts.forEach(([X,Y],i)=>i?g.lineTo(X,Y):g.moveTo(X,Y));g.strokeStyle='#ff5d3ad0';g.lineWidth=3;g.lineJoin='round';g.lineCap='round';g.stroke();
   g.fillStyle='#ff5d3a';path.forEach((s,i)=>{if(i&&s.o!==path[i-1].o){const[X,Y]=pts[i];g.beginPath();g.arc(X,Y,5,0,7);g.fill()}});
   const[X,Y]=pts[pts.length-1];g.beginPath();g.arc(X,Y,7,0,7);g.fill()}
- for(const[x,y]of cellsOf(G.cur))if(y>=0)tile(g,x*cs,y*cs,cs,pc.c)}
+ for(const[x,y]of cellsOf(G.cur))if(y>=0)tile(g,x*cs,y*cs,cs,pc.c);
+ fx.draw(g,W)}
 function mini(c,ps,dim){const r=c.getBoundingClientRect(),dpr=devicePixelRatio||1,w=r.width||120,h=r.height||150;
  c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
  const slot=h/ps.length;g.globalAlpha=dim?.35:1;
  ps.forEach((p,i)=>{if(p==null)return;const pc=P[p],[pw,ph]=pc.d[pc.sp],s=Math.min(16,(w-12)/pw,(slot-8)/ph),ox=(w-pw*s)/2,oy=i*slot+(slot-ph*s)/2;
   pc.o[pc.sp].forEach(([x,y])=>tile(g,ox+x*s,oy+y*s,s,pc.c))});g.globalAlpha=1}
-function ui(){if(!G)return;for(const[a,b,v]of[['sc','msc',G.score],['ln','mln',G.lines],['lv','mlv',G.level]]){$(a).textContent=fmt(v);$(b).textContent=fmt(v)}
+function ui(){if(!G)return;for(const[a,b,v]of[['sc','msc',G.score-fx.pend],['ln','mln',G.lines],['lv','mlv',G.level]]){$(a).textContent=fmt(v);$(b).textContent=fmt(v)}
  mini($('hold'),[G.hold],!G.canHold);mini($('nx'),G.q.slice(0,3));mini($('nx1'),[G.q[0]]);info()}
 function info(){const e=$('pinfo');if(!G||G.over){e.textContent='';return}
  const sw=G.swaps?t('swaps',{n:G.swaps}):'';
@@ -460,8 +521,11 @@ addEventListener('popstate',()=>{if(inPlay()){pause();exitPlay(true)}});
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&inPlay()&&G&&!G.paused&&!G.over)pause()});
 let last=0;
 function loop(ts){const dt=last?Math.min(100,ts-last):0;last=ts;
- if(G&&!G.over&&!G.paused){
-  if(opt.pilot){G.pilotUsed=true;G.pacc+=dt;while(G.pacc>=40&&!G.over){G.pacc-=40;if(!G.plan)replan();const p=G.plan&&G.plan.path;if(p&&G.pi<p.length)G.cur=p[G.pi++];else lock()}}
+ if(G&&!G.paused)fx.step(dt);
+ fx.dustStep(dt);fx.dustDraw();
+ if(G&&G.clr&&!G.paused){G.clr.t+=dt;if(G.clr.t>=CLR())clearDone()}
+ else if(G&&!G.over&&!G.paused){
+  if(opt.pilot){G.pilotUsed=true;G.pacc+=dt;while(G.pacc>=40&&!G.over&&!G.clr){G.pacc-=40;if(!G.plan)replan();const p=G.plan&&G.plan.path;if(p&&G.pi<p.length)G.cur=p[G.pi++];else lock()}}
   else{const iv=Math.max(60,800*.85**(G.level-1));G.acc+=dt;while(G.acc>=iv){G.acc-=iv;const d={...G.cur,y:G.cur.y+1};if(fits(G,d)){G.cur=d;if(opt.hint)replan()}}
    if(grounded(G,G.cur)){G.lock+=dt;if(G.lock>=500)lock()}else G.lock=0}}
  draw();requestAnimationFrame(loop)}
@@ -492,7 +556,8 @@ function saveProg(){store.set('progress',PG);const l=tier();
  try{localStorage.setItem('truegames.progress',JSON.stringify(tg))}catch(e){}
  renderProg()}
 let toastT=0;
-function toast(m){const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2600)}
+// Achievement notes wait until a line clear and its dust have finished, so they never cover the celebration.
+function toast(m){if(G&&(G.clr||fx.dust.length))return setTimeout(()=>toast(m),150);const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2600)}
 function unlock(id){if(PG.ach[id])return false;PG.ach[id]=new Date().toISOString();const a=ACH.find(x=>x[0]===id);toast(t('achGot',{t:lang==='de'?a[1]:a[2]}));
  try{window.TrueGames?.event?.({type:'achievement',id})}catch(e){}return true}
 function progLock(k){if(G.pilotUsed)return;const st=PG.st;st.pieces++;
