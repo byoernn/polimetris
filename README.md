@@ -20,6 +20,7 @@ Keine Werbung, keine Käufe, kein Tracking, keine externen Quellen.
 | `manifest.json` | PWA-Manifest (Vollbild, Hochformat, Icons) |
 | `sw.js` | Service Worker für den Offline-Betrieb |
 | `icons/` | App-Icons 192/512, maskable, Apple-Touch, Favicon |
+| `store/` | Katalogbilder: 5 Screenshots (1080 × 1920) und Cover (1920 × 1080) |
 | `fonts/` | Inter und Chakra Petch (SIL Open Font License, siehe `OFL-*.txt`) |
 
 ## Lokal starten
@@ -42,7 +43,13 @@ In `index.html` im Objekt `I18N` einen Block mit allen Schlüsseln aus `de` erg�
 ## Speicher
 
 Alle Daten liegen in `localStorage` unter dem Präfix `polimetris.`:
-`polimetris.lang`, `polimetris.settings` und `polimetris.best` (Bestwerte je Größe, Steinsatz und Feld).
+`polimetris.lang`, `polimetris.settings`, `polimetris.best` (Bestwerte je Größe, Steinsatz und Feld) und `polimetris.progress` (Statistiken und Erfolge).
+
+## Erfolge und TrueGames
+
+Das Spiel hat 11 Erfolge, 5 Stufen (nach gelöschten Reihen) und 6 Statistiken. Spiele mit Autopilot zählen nicht.
+
+Nach jedem Speichern schreibt es zusätzlich `localStorage['truegames.progress']` im Format v1 (`v`, `updatedAt`, `xp`, `level`, `levelTitle`, `achievements`, `stats`, alle Titel als `{de, en}`). Gesperrte Erfolge stehen mit `unlockedAt: null` in der Liste. Beim Freischalten ruft es `window.TrueGames?.event({type:'achievement', id})` auf; ohne TrueGames passiert dabei nichts. Das Spiel hängt nicht von TrueGames ab.
 
 ## Veröffentlichen mit GitHub Pages
 

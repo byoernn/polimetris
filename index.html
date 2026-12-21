@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Polimetris</title>
-<meta name="claude:search" content="Polimetris ist ein Fallblock-Puzzlespiel, dessen Steine Polyominos einstellbarer Größe sind; Größe 4 ergibt die sieben Tetrominos. Man dreht, verschiebt und lässt Steine fallen, um Reihen zu füllen, während eine Pfadsuche erreichbare Ablageorte zeigt und ein Autopilot spielen kann. Dazu kommen eine Vorberechnung der Spielbarkeit, ein Katalog aller Polyominos mit Matrix-Hash und ein Vergleichswerkzeug für gleiche, gedrehte oder gespiegelte Formen, auf Deutsch und Englisch. Dunkles Gehäuse mit farbig schattierten Blöcken.">
+<meta name="claude:search" content="Polimetris ist ein Fallblock-Puzzlespiel, dessen Steine Polyominos einstellbarer Größe sind; Größe 4 ergibt die sieben Tetrominos. Man dreht, verschiebt und lässt Steine fallen, um Reihen zu füllen, während eine Pfadsuche erreichbare Ablageorte zeigt und ein Autopilot spielen kann. Dazu kommen eine Vorberechnung der Spielbarkeit, ein Katalog aller Polyominos mit Matrix-Hash und ein Vergleichswerkzeug für gleiche, gedrehte oder gespiegelte Formen sowie Erfolge und Statistiken, auf Deutsch und Englisch. Dunkles Gehäuse mit farbig schattierten Blöcken.">
 <meta name="description" content="Fallblock-Puzzle mit Polyominos frei wählbarer Größe, Pfadsuche und Spielbarkeitsprüfung. / Falling-block puzzle with polyominoes of any size, path finding and playability check.">
 <meta name="theme-color" content="#1a1411">
 <link rel="manifest" href="manifest.json">
@@ -112,6 +112,22 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--sand);overflo
 .how div{background:var(--case);border-radius:16px;padding:16px 18px}
 .how p{color:var(--mute);font-size:15px;margin:0}
 footer{color:var(--mute);font-size:14px}
+#rank{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:28px;align-items:start}
+@media(max-width:800px){#rank{grid-template-columns:minmax(0,1fr)}}
+#rankT{font:700 clamp(26px,3.4vw,36px)/1.1 "Chakra Petch",sans-serif;color:var(--sand);margin:0}
+.meter{height:14px;border-radius:7px;background:var(--well);overflow:hidden;margin:12px 0 6px}
+.meter i{display:block;height:100%;background:var(--acc)}
+#pstats{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:16px}
+#pstats div{background:var(--case);border-radius:12px;padding:10px 12px}
+#pstats b{display:block;font:700 26px/1.1 "Chakra Petch",sans-serif}
+#pstats span{color:var(--mute);font-size:13px}
+#achl{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+#achl li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;background:var(--case);border-radius:12px;padding:10px 12px;color:var(--mute)}
+#achl li.y{color:var(--ink);box-shadow:inset 0 0 0 1px #e8c58f55}
+#achl li .mk{color:var(--mute)}#achl li.y .mk{color:var(--sand)}
+#achl small{display:block;font-size:13px;color:var(--mute)}
+#toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--sand);color:#1d0c06;font-weight:600;padding:12px 18px;border-radius:14px;box-shadow:0 10px 30px #000a;opacity:0;pointer-events:none;transition:opacity .25s;max-width:calc(100vw - 32px);z-index:9}
+#toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 </head>
@@ -196,7 +212,15 @@ footer{color:var(--mute);font-size:14px}
 </div>
 </div></section>
 
-<section class="band" id="how"><div class="wrap">
+<section class="band" id="prog"><div class="wrap">
+<h2 data-i="achH">Erfolge</h2>
+<div id="rank">
+<div><p id="rankT"></p><div class="meter"><i id="rankM"></i></div><p class="lede" id="rankN" style="font-size:14px;margin:0"></p><div id="pstats"></div><p class="lede" data-i="achLede" style="font-size:14px">Spiele mit Autopilot zählen nicht.</p></div>
+<ul id="achl"></ul>
+</div>
+</div></section>
+
+<section class="band alt" id="how"><div class="wrap">
 <h2 data-i="howH">So rechnet Polimetris</h2>
 <div class="how">
 <div><h3 data-i="h1">Erzeugung</h3><p data-i="p1"></p></div>
@@ -206,7 +230,7 @@ footer{color:var(--mute);font-size:14px}
 </div>
 </div></section>
 
-<footer class="band alt"><div class="wrap" data-i="foot">Bewertung des Autopiloten: Gesamthöhe, gelöschte Reihen, Löcher und Unebenheit der Oberfläche. Keine Werbung, keine Käufe, kein Tracking.</div></footer>
+<footer class="band"><div class="wrap" data-i="foot">Bewertung des Autopiloten: Gesamthöhe, gelöschte Reihen, Löcher und Unebenheit der Oberfläche. Keine Werbung, keine Käufe, kein Tracking.</div></footer>
 
 <script>
 {
@@ -251,6 +275,7 @@ de:{
  p2:'Zellen werden in die linke obere Ecke geschoben und zeilenweise als Bits gelesen: <code>Breite×Höhe:Hex</code>. Der kleinste Hash aller 4 Drehlagen ist der Schlüssel für einseitig, der kleinste aller 8 Lagen der für frei.',
  p3:'Eine Breitensuche über Zustände (Lage, x, y) mit den Zügen links, rechts, runter, drehen und spiegeln, inklusive Wandsprüngen. Jeder Zustand, der nicht weiter fallen kann, ist ein erreichbarer Ablageort; der Weg dorthin wird rückwärts rekonstruiert.',
  p4:'Vor dem Start prüft die Suche jeden Stein im leeren Feld: Startplatz frei, jede Spalte erreichbar, alle Drehlagen passen. Der gerade Stein muss senkrecht in jede Spalte fallen können, denn Breite mal ein senkrechter Strich füllt n Reihen restlos.',
+ achH:'Erfolge',achLede:'Spiele mit Autopilot zählen nicht. Für „ohne Hinweis“ muss der Hinweis das ganze Spiel über aus sein.',achGot:'Erfolg: {t}',rank:'Stufe {l}: {t}',rankNext:'Noch {n} Reihen bis „{t}“.',rankMax:'Höchste Stufe erreicht.',since:'seit {d}',locked:'noch offen',
  foot:'Bewertung des Autopiloten: Gesamthöhe, gelöschte Reihen, Löcher und Unebenheit der Oberfläche. Keine Werbung, keine Käufe, kein Tracking.'
 },
 en:{
@@ -290,6 +315,7 @@ en:{
  p2:'Cells are pushed into the top-left corner and read row by row as bits: <code>width×height:hex</code>. The smallest hash of the 4 rotations is the one-sided key; the smallest of all 8 orientations is the free key.',
  p3:'A breadth-first search over states (orientation, x, y) with the moves left, right, down, rotate and mirror, including wall kicks. Every state that cannot fall further is a reachable landing spot; the route there is rebuilt backwards.',
  p4:'Before the game starts, the search tests every piece on the empty field: spawn free, every column reachable, all orientations fit. The straight piece must drop vertically into every column, because width times one vertical bar fills n rows completely.',
+ achH:'Achievements',achLede:'Games with the autopilot don’t count. For “without hints” the hint must stay off for the whole game.',achGot:'Achievement: {t}',rank:'Rank {l}: {t}',rankNext:'{n} more lines to “{t}”.',rankMax:'Top rank reached.',since:'since {d}',locked:'locked',
  foot:'Autopilot scoring: aggregate height, cleared lines, holes and surface bumpiness. No ads, no purchases, no tracking.'
 }};
 const store={get(k,d){try{const v=localStorage.getItem('polimetris.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('polimetris.'+k,JSON.stringify(v))}catch(e){}}};
@@ -373,15 +399,15 @@ function spawn(p){
  const s=spawnAt(p);G.cur=s;G.canHold=true;G.lock=0;G.resets=0;
  if(!fits(G,s))return end();
  replan()}
-function replan(){G.plan=(opt.hint||opt.pilot)&&!G.over?plan(G,G.cur):null;G.pi=1;info()}
+function replan(){if(opt.hint)G.hintUsed=true;G.plan=(opt.hint||opt.pilot)&&!G.over?plan(G,G.cur):null;G.pi=1;info()}
 function lock(){const s=G.cur;let over=false;for(const[x,y]of cellsOf(s)){if(y<0)over=true;else G.B[y][x]=s.p+1}
  const keep=G.B.filter(r=>!r.every(v=>v)),k=G.H-keep.length;
  if(k){while(keep.length<G.H)keep.unshift(Array(G.W).fill(0));G.B=keep;G.lines+=k;G.score+=100*k*k*G.level;G.level=1+Math.floor(G.lines/10)}
- G.pieces++;if(over)return end();spawn();ui()}
+ G.pieces++;progLock(k);if(over)return end();spawn();ui()}
 const bestKey=()=>`${cfg.n}-${cfg.mode}-${cfg.W}x${cfg.H}`;
 function end(){G.over=true;G.plan=null;
  const best=store.get('best',{}),k=bestKey(),old=best[k]|0,nb=G.score>old&&!G.pilotUsed;if(nb){best[k]=G.score;store.set('best',best)}
- G.endInfo={s:G.score,l:G.lines,p:G.pieces,sw:G.swaps,b:Math.max(old,nb?G.score:0),nb};
+ progEnd();G.endInfo={s:G.score,l:G.lines,p:G.pieces,sw:G.swaps,b:Math.max(old,nb?G.score:0),nb};
  showOv('over');ui()}
 function act(m){if(!G||G.over)return;if(m==='p'){G.paused?go():pause();return}if(G.paused)return;
  const s=G.cur;let n=null;
@@ -452,6 +478,50 @@ function loop(ts){const dt=last?Math.min(100,ts-last):0;last=ts;
  draw();requestAnimationFrame(loop)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 
+/* ---------- Fortschritt (auch für TrueGames) ---------- */
+const TIERS=[[0,'Neuling','Newcomer'],[20,'Stapler','Stacker'],[100,'Reihenräumer','Line clearer'],[300,'Formenkenner','Shape expert'],[1000,'Meister der Formen','Master of shapes']];
+const ACH=[
+ ['first_line','Erste Reihe gelöscht','Clear your first line'],
+ ['quad','4 Reihen auf einmal','Clear 4 lines at once'],
+ ['penta','5 Reihen auf einmal','Clear 5 lines at once'],
+ ['lines_100','100 Reihen insgesamt','Clear 100 lines in total'],
+ ['lines_1000','1.000 Reihen insgesamt','Clear 1,000 lines in total'],
+ ['score_10k','10.000 Punkte in einem Spiel','Score 10,000 points in one game'],
+ ['level_5_solo','Level 5 ohne Hinweis','Reach level 5 without hints'],
+ ['free_line','Reihe im Modus frei gelöscht','Clear a line in free mode'],
+ ['octo_line','Reihe mit Oktominos gelöscht','Clear a line with octominoes'],
+ ['all_sizes','Alle Größen von 1 bis 8 gespielt','Play every size from 1 to 8'],
+ ['mirror_pair','Spiegelpaar im Vergleich gefunden','Find a mirrored pair in the comparison']];
+const STATS=[['games','Spiele','Games'],['lines','Reihen gesamt','Lines in total'],['pieces','Steine gesetzt','Pieces placed'],['best','Bestwert','Best score'],['multi','Meiste Reihen auf einmal','Most lines at once'],['sizes','Größen gespielt','Sizes played']];
+const PG=store.get('progress',null)||{};PG.st={games:0,lines:0,pieces:0,best:0,multi:0,...(PG.st||{})};PG.ach=PG.ach||{};PG.sizes=Array.isArray(PG.sizes)?PG.sizes:[];
+const tier=()=>{let i=0;TIERS.forEach((x,j)=>{if(PG.st.lines>=x[0])i=j});return i};
+const stv=k=>k==='sizes'?PG.sizes.length:PG.st[k]|0;
+function saveProg(){store.set('progress',PG);const l=tier();
+ const tg={v:1,updatedAt:new Date().toISOString(),xp:PG.st.lines,level:l+1,levelTitle:{de:TIERS[l][1],en:TIERS[l][2]},
+  achievements:ACH.map(([id,de,en])=>({id,title:{de,en},unlockedAt:PG.ach[id]||null})),
+  stats:Object.fromEntries(STATS.map(([k,de,en])=>[k,{label:{de,en},value:stv(k)}]))};
+ try{localStorage.setItem('truegames.progress',JSON.stringify(tg))}catch(e){}
+ renderProg()}
+let toastT=0;
+function toast(m){const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2600)}
+function unlock(id){if(PG.ach[id])return false;PG.ach[id]=new Date().toISOString();const a=ACH.find(x=>x[0]===id);toast(t('achGot',{t:lang==='de'?a[1]:a[2]}));
+ try{window.TrueGames?.event?.({type:'achievement',id})}catch(e){}return true}
+function progLock(k){if(G.pilotUsed)return;const st=PG.st;st.pieces++;
+ if(k){st.lines+=k;st.multi=Math.max(st.multi,k);unlock('first_line');if(k>=4)unlock('quad');if(k>=5)unlock('penta');if(cfg.mode==='frei')unlock('free_line');if(cfg.n===8)unlock('octo_line')}
+ if(st.lines>=100)unlock('lines_100');if(st.lines>=1000)unlock('lines_1000');
+ if(G.score>=10000)unlock('score_10k');if(G.level>=5&&!G.hintUsed)unlock('level_5_solo');
+ st.best=Math.max(st.best,G.score);
+ if(G.pieces>=10&&!PG.sizes.includes(cfg.n)){PG.sizes.push(cfg.n);PG.sizes.sort();if(PG.sizes.length>=8)unlock('all_sizes')}
+ saveProg()}
+function progEnd(){if(G.pilotUsed)return;PG.st.games++;PG.st.best=Math.max(PG.st.best,G.score);saveProg()}
+function renderProg(){const l=tier(),T=TIERS[l],N=TIERS[l+1],nmT=x=>lang==='de'?x[1]:x[2];
+ $('rankT').textContent=t('rank',{l:l+1,t:nmT(T)});
+ $('rankM').style.width=(N?Math.min(100,(PG.st.lines-T[0])/(N[0]-T[0])*100):100)+'%';
+ $('rankN').textContent=N?t('rankNext',{n:fmt(N[0]-PG.st.lines),t:nmT(N)}):t('rankMax');
+ $('pstats').innerHTML=STATS.map(([k,de,en])=>`<div><b>${fmt(stv(k))}</b><span>${lang==='de'?de:en}</span></div>`).join('');
+ const df=new Intl.DateTimeFormat(lang==='de'?'de-DE':'en-GB',{day:'numeric',month:'short',year:'numeric'});
+ $('achl').innerHTML=ACH.map(([id,de,en])=>{const at=PG.ach[id],d=at?new Date(at):null;return`<li class="${at?'y':''}"><span class="mk">${at?'★':'☆'}</span><div>${lang==='de'?de:en}<small>${d&&!isNaN(d)?t('since',{d:df.format(d)}):t('locked')}</small></div></li>`}).join('')}
+
 /* ---------- Vorberechnung ---------- */
 let PR=null;
 const svgShape=(p,s=7)=>{const pc=P[p],[w,h]=pc.d[0];return`<svg width="${w*s}" height="${h*s}" viewBox="0 0 ${w*s} ${h*s}" aria-hidden="true">${pc.o[0].map(([x,y])=>`<rect x="${x*s+.5}" y="${y*s+.5}" width="${s-1}" height="${s-1}" fill="${pc.c.b}"/>`).join('')}</svg>`};
@@ -508,6 +578,7 @@ function comp(){const o=$('cmpout'),ca=cellsSet(A),cb=cellsSet(B),LBL=I18N[lang]
  if(!conn(ca)||!conn(cb)){o.innerHTML=`<p id="verd">${t('noCmp')}</p><p class="lede">${t('needConn')}</p>`;return}
  const a=norm(ca),b=norm(cb),ha=hash(a),hb=hash(b),fa=all8(a).map(hash),same=ha===hb,ri=fa.slice(0,4).indexOf(hb),fi=fa.indexOf(hb);
  const v=a.length!==b.length?t('diffSize',{a:a.length,b:b.length}):same?t('same'):ri>=0?t('rotEq',{a:LBL[ri]}):fi>=0?t('mirEq',{a:LBL[fi]}):t('diff');
+ if(fi>=4&&ri<0&&a.length===b.length&&unlock('mirror_pair'))saveProg();
  const pill=(y,k)=>`<span class="pill ${y?'y':'n'}">${y?'✓':'✗'} ${t(k)}</span>`;
  o.innerHTML=`<p id="verd">${v}</p><div class="pills">${pill(same,'pSame')}${pill(ri>=0,'pRot')}${pill(fi>=0,'pCong')}</div>
  <div class="two" style="gap:12px"><div><span class="lab">Matrix A · <code>${ha}</code></span><pre>${mtx(a)}</pre></div><div><span class="lab">Matrix B · <code>${hb}</code></span><pre>${mtx(b)}</pre></div></div>
@@ -530,7 +601,7 @@ function setup(restore){clearTimeout(tm);save();syncIn();PR=null;renderPre();sho
  tm=setTimeout(()=>{build(cfg.n,cfg.mode);sel=-1;precheck();catalog();newGame();
   if(restore&&restore.W===G.W&&restore.H===G.H&&restore.B?.length===G.H&&restore.B.flat().every(v=>v>=0&&v<=P.length)){G.B=restore.B;G.score=restore.score|0;G.lines=restore.lines|0;G.level=restore.level|0||1;replan();ui()}
   showOv(ok?'ready':'unplay')},30)}
-function setLang(l){if(!I18N[l])return;lang=l;store.set('lang',l);applyStatic();syncIn();renderPre();catText();comp();renderOv();info()}
+function setLang(l){if(!I18N[l])return;lang=l;store.set('lang',l);applyStatic();syncIn();renderPre();catText();comp();renderOv();info();renderProg()}
 $('lang').onchange=()=>setLang($('lang').value);
 $('n').oninput=()=>{cfg.n=+$('n').value;if(cfg.auto){cfg.W=defW(cfg.n);cfg.H=defH(cfg.n)}setup()};
 $('mode').onchange=()=>{cfg.mode=$('mode').value;setup()};
@@ -574,9 +645,10 @@ function start(d){d=d||{};const saved=store.get('settings',null);
  if(d.cfg)Object.assign(cfg,d.cfg);if(d.opt)Object.assign(opt,d.opt);if(I18N[d.lang])lang=d.lang;opt.pilot=false;
  cfg.n=clampIn(+cfg.n,1,8,4);if(cfg.mode!=='frei')cfg.mode='einseitig';cfg.W=clampIn(+cfg.W,1,30,10);cfg.H=clampIn(+cfg.H,2,60,20);
  if(Array.isArray(d.A)){d.A.forEach(i=>A.add(i));(d.B||[]).forEach(i=>B.add(i))}else{setGrid(A,[[0,0],[1,0],[2,0],[1,1]]);setGrid(B,[[0,0],[0,1],[0,2],[1,1]])}
- applyStatic();paintEd();comp();setup(d.g);requestAnimationFrame(loop)}
+ applyStatic();renderProg();paintEd();comp();setup(d.g);requestAnimationFrame(loop)}
 hot?.ready?hot.ready(start):start(hot?.data??{});
 }
 </script>
+<div id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
