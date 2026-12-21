@@ -1,0 +1,49 @@
+# Polimetris
+
+Ein Fallblock-Puzzle mit Polyominos frei wählbarer Größe (1–8). Größe 4 ergibt die sieben Tetrominos.
+
+- **Erzeugung:** Ab dem Monomino wird jede Form um ein Nachbarfeld erweitert. Duplikate werden über einen kanonischen Matrix-Hash erkannt: der kleinste Hash aller 4 Drehlagen bei „einseitig“, aller 8 Lagen bei „frei“.
+- **Vergleich:** Ein Werkzeug zeigt, ob zwei Formen gleich, orientierungsgleich (gedreht) oder kongruent (auch gespiegelt) sind.
+- **Pfadsuche:** Eine Breitensuche über (Lage, x, y), mit Wandsprüngen beim Drehen, findet alle erreichbaren Ablageorte. Sie treibt den Hinweis und den Autopiloten an.
+- **Spielbarkeit:** Vor dem Start wird jeder Stein im leeren Feld geprüft (Startplatz, Breite, Höhe, alle Spalten, alle Drehlagen, Linien-Garantie).
+- **Fairer Beutel:** Hat ein Stein keinen Ablageort mehr, wird er gegen einen spielbaren getauscht.
+
+Sprachen: Deutsch und Englisch. Die Sprache folgt dem Browser (Rückfall Deutsch) und lässt sich in den Einstellungen wählen.
+
+Keine Werbung, keine Käufe, kein Tracking, keine externen Quellen.
+
+## Dateien
+
+| Datei | Zweck |
+| --- | --- |
+| `index.html` | Das ganze Spiel (HTML, CSS, JS, Übersetzungstabelle `I18N`) |
+| `manifest.json` | PWA-Manifest (Vollbild, Hochformat, Icons) |
+| `sw.js` | Service Worker für den Offline-Betrieb |
+| `icons/` | App-Icons 192/512, maskable, Apple-Touch, Favicon |
+| `fonts/` | Inter und Chakra Petch (SIL Open Font License, siehe `OFL-*.txt`) |
+
+## Lokal starten
+
+Der Service Worker braucht http(s), nicht `file://`:
+
+```sh
+python3 -m http.server 8000
+# http://localhost:8000
+```
+
+## Neue Version ausliefern
+
+Bei jeder Dateiänderung `VERSION` in `sw.js` hochzählen (z. B. `polimetris-v2`), sonst behalten installierte Clients die alten Dateien.
+
+## Weitere Sprache hinzufügen
+
+In `index.html` im Objekt `I18N` einen Block mit allen Schlüsseln aus `de` ergänzen (z. B. `fr:{…}`) und im Auswahlfeld `#lang` eine Option hinzufügen.
+
+## Speicher
+
+Alle Daten liegen in `localStorage` unter dem Präfix `polimetris.`:
+`polimetris.lang`, `polimetris.settings` und `polimetris.best` (Bestwerte je Größe, Steinsatz und Feld).
+
+## Veröffentlichen mit GitHub Pages
+
+Settings → Pages → Source: „Deploy from a branch“, Branch `main`, Ordner `/ (root)`. Alle Pfade sind relativ, deshalb läuft das Spiel auch unter `https://<user>.github.io/polimetris/` und später auf einer eigenen Subdomain.

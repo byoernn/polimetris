@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Polimetris</title>
+<meta name="claude:search" content="Polimetris ist ein Fallblock-Puzzlespiel, dessen Steine Polyominos einstellbarer Größe sind; Größe 4 ergibt die sieben Tetrominos. Man dreht, verschiebt und lässt Steine fallen, um Reihen zu füllen, während eine Pfadsuche erreichbare Ablageorte zeigt und ein Autopilot spielen kann. Dazu kommen eine Vorberechnung der Spielbarkeit, ein Katalog aller Polyominos mit Matrix-Hash und ein Vergleichswerkzeug für gleiche, gedrehte oder gespiegelte Formen, auf Deutsch und Englisch. Dunkles Gehäuse mit farbig schattierten Blöcken.">
+<meta name="description" content="Fallblock-Puzzle mit Polyominos frei wählbarer Größe, Pfadsuche und Spielbarkeitsprüfung. / Falling-block puzzle with polyominoes of any size, path finding and playability check.">
+<meta name="theme-color" content="#1a1411">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+@font-face{font-family:Inter;src:url(fonts/inter-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Inter;src:url(fonts/inter-latin-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:"Chakra Petch";src:url(fonts/chakra-petch-latin-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:"Chakra Petch";src:url(fonts/chakra-petch-latin-700-normal.woff2) format('woff2');font-weight:700;font-display:swap}
+:root{color-scheme:dark;--bg:#1a1411;--alt:#221a15;--case:#2c221c;--case2:#3a2d25;--well:#0e0b09;--ink:#f4ece5;--mute:#c4b3a3;--acc:#ff5d3a;--sand:#e8c58f;--ok:#8fdca4;--bad:#ff8a78}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.num{font-family:"Chakra Petch",Inter,system-ui,sans-serif}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;margin:0}
+h2{font-size:clamp(26px,3.4vw,38px);line-height:1.08;margin:0 0 .35em}
+h3{font-size:20px;margin:0 0 .5em}
+p{margin:.5em 0}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.alt{background:var(--alt)}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{color:var(--mute);max-width:70ch}
+header.band{padding-bottom:8px;padding-top:max(clamp(24px,3.5vw,52px),env(safe-area-inset-top,0px))}
+footer.band{padding-bottom:max(clamp(24px,3.5vw,52px),env(safe-area-inset-bottom,0px))}
+#game{display:grid;grid-template-columns:minmax(0,620px) minmax(270px,350px);justify-content:center;gap:20px;align-items:start}
+@media(max-width:780px){#game{grid-template-columns:minmax(0,1fr)}}
+.case{background:var(--case);border-radius:22px;padding:14px;box-shadow:inset 0 2px 0 #ffffff12,inset 0 -3px 0 #00000040,0 20px 44px #0008}
+#mstat{display:none;justify-content:space-between;gap:8px;margin:0 4px 10px;font-size:15px;color:var(--mute)}
+#mstat b{color:var(--sand);font-family:"Chakra Petch",sans-serif;font-size:18px}
+@media(max-width:780px){#mstat{display:flex}}
+#well{position:relative;display:flex;justify-content:center;background:var(--well);border-radius:14px;padding:8px;box-shadow:inset 0 4px 14px #000c}
+#cv{display:block;touch-action:manipulation;border-radius:4px}
+#ov{position:absolute;inset:0;display:grid;place-items:center;background:#0e0b09b8;border-radius:14px;text-align:center;padding:16px}
+#ov[hidden]{display:none}
+#ovt{font:700 clamp(22px,3vw,30px)/1.1 "Chakra Petch",sans-serif;margin:0 0 4px}
+#ovs{color:var(--mute);margin:0 0 14px;max-width:32ch}
+button,select,input{font:inherit;font-size:16px;color:var(--ink)}
+button{background:var(--case2);border:1px solid #ffffff1f;border-radius:12px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:#ffffff40}
+button.pri{background:var(--acc);color:#1d0c06;border-color:transparent;font-weight:600}
+:focus-visible{outline:3px solid var(--sand);outline-offset:2px}
+select,input[type=number]{background:var(--well);border:1px solid #ffffff24;border-radius:10px;min-height:44px;padding:6px 10px;width:100%}
+input[type=range]{width:100%;accent-color:var(--acc);min-height:44px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
+label{display:block}
+#pad{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px}
+#pad button{padding:6px 0;font-size:20px;min-height:52px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#keys{color:var(--mute);font-size:14px;margin:12px 4px 0}
+@media(pointer:fine){#pad{display:none}}
+@media(pointer:coarse){#keys{display:none}}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.stats div{background:var(--well);border-radius:12px;padding:8px 10px}
+.stats span,.lab{display:block;color:var(--mute);font-size:13px}
+.stats b{font-size:26px;line-height:1.1;color:var(--sand)}
+.minis{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px;margin-bottom:12px}
+.minis div{background:var(--well);border-radius:12px;padding:8px}
+.minis canvas{display:block;width:100%;height:150px}
+.tg{display:flex;flex-wrap:wrap;gap:4px 16px;margin:4px 0}
+.tg label{display:flex;align-items:center;gap:8px;min-height:40px;cursor:pointer}
+#pinfo{color:var(--mute);font-size:14px;min-height:3em;margin:4px 0 12px}
+fieldset{border:0;border-top:1px solid #ffffff1c;margin:0;padding:12px 0 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+fieldset .full{grid-column:1/-1}
+legend{font:600 18px "Chakra Petch",sans-serif;padding:0 8px 0 0}
+#nv{color:var(--sand);font-weight:600}
+.figs{display:flex;flex-wrap:wrap;gap:12px 40px;margin:8px 0 20px}
+.figs div{min-width:110px}
+.figs b{display:block;font-size:clamp(34px,5vw,52px);line-height:1;color:var(--ink)}
+.figs .on b{color:var(--acc)}
+.figs span{color:var(--mute);font-size:14px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+@media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}}
+#checks{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+#checks li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;background:var(--case);border-radius:14px;padding:12px 14px}
+.mk{font:700 20px/1.2 "Chakra Petch",sans-serif}
+.mk.y{color:var(--ok)}.mk.n{color:var(--bad)}
+#checks small{display:block;color:var(--mute);font-size:14px}
+.bar{display:grid;grid-template-columns:44px minmax(0,1fr) 52px;gap:10px;align-items:center;margin:5px 0}
+.bar i{display:block;height:14px;border-radius:7px;background:var(--sand)}
+.bar.low i{background:var(--acc)}
+.bar span{font-size:14px;color:var(--mute);text-align:end}
+.bar svg{display:block;justify-self:center}
+#catbox{max-height:520px;overflow:auto;background:var(--well);border-radius:16px;padding:8px}
+#catcv{display:block;cursor:pointer}
+#catinfo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:start;margin-top:14px}
+pre{margin:0;font:15px/1.35 ui-monospace,Menlo,Consolas,monospace;background:var(--well);padding:10px 12px;border-radius:10px;overflow-x:auto}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--sand);overflow-wrap:anywhere}
+.ed{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;max-width:264px;background:var(--well);padding:8px;border-radius:14px}
+.ed button{aspect-ratio:1;min-height:36px;padding:0;border-radius:6px;background:#2a211b}
+.ed button[aria-pressed=true]{background:var(--sand);border-color:#fff6}
+#edB button[aria-pressed=true]{background:var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.cmpgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);gap:24px}
+@media(max-width:900px){.cmpgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cmpgrid>:last-child{grid-column:1/-1}}
+@media(max-width:520px){.cmpgrid{grid-template-columns:minmax(0,1fr)}}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.pill{border-radius:999px;padding:6px 14px;background:var(--case);font-size:14px}
+.pill.y{background:#8fdca424;color:var(--ok)}
+.pill.n{color:var(--mute)}
+#verd{font:700 clamp(22px,2.6vw,28px)/1.15 "Chakra Petch",sans-serif;margin:0}
+.ol{list-style:none;padding:0;margin:8px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 14px;font-size:14px}
+.ol li{color:var(--mute)}
+.ol li.hit{color:var(--ok);font-weight:600}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
+.how div{background:var(--case);border-radius:16px;padding:16px 18px}
+.how p{color:var(--mute);font-size:15px;margin:0}
+footer{color:var(--mute);font-size:14px}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Polimetris</h1>
+<p class="lede" data-i="lede">Fallende Polyominos in frei wählbarer Größe. Größe 4 liefert die sieben Tetrominos; jede andere Größe erzeugt ihren eigenen Steinsatz, und das Feld wird vorab darauf geprüft, ob es damit spielbar ist.</p>
+</div></header>
+
+<section class="band" style="padding-top:12px"><div class="wrap" id="game">
+<div class="case" id="boardcase">
+<div id="mstat"><span><span data-i="score">Punkte</span> <b id="msc">0</b></span><span><span data-i="lines">Reihen</span> <b id="mln">0</b></span><span><span data-i="level">Level</span> <b id="mlv">1</b></span></div>
+<div id="well"><canvas id="cv" data-ia="board" aria-label="Spielfeld"></canvas>
+<div id="ov"><div><p id="ovt">…</p><p id="ovs"></p><button class="pri" id="ovb"></button></div></div></div>
+<div id="pad">
+<button data-m="ccw" data-ia="aRotL" aria-label="Links drehen">⟲</button>
+<button data-m="l" data-ia="aLeft" aria-label="Links">◀</button>
+<button data-m="d" data-ia="aDown" aria-label="Runter">▼</button>
+<button data-m="r" data-ia="aRight" aria-label="Rechts">▶</button>
+<button data-m="cw" data-ia="aRotR" aria-label="Rechts drehen">⟳</button>
+<button data-m="drop" data-ia="aDrop" aria-label="Fallen lassen">⤓</button>
+<button data-m="hold" data-ia="aHold" aria-label="Halten">H</button>
+</div>
+<p id="keys" data-i="keys">← → bewegen · ↓ schneller · ↑ oder X rechts drehen · Z/Y links drehen · F spiegeln (Modus frei) · Leertaste fallen lassen · C halten · P Pause · H Hinweis · A Autopilot</p>
+</div>
+
+<aside class="case" id="side">
+<div class="stats">
+<div><span data-i="score">Punkte</span><b class="num" id="sc">0</b></div>
+<div><span data-i="lines">Reihen</span><b class="num" id="ln">0</b></div>
+<div><span data-i="level">Level</span><b class="num" id="lv">1</b></div>
+</div>
+<div class="minis">
+<div><span class="lab" data-i="hold">Halten</span><canvas id="hold"></canvas></div>
+<div><span class="lab" data-i="next">Nächste</span><canvas id="nx"></canvas></div>
+</div>
+<div class="tg">
+<label><input type="checkbox" id="hint" checked> <span data-i="hint">Hinweis mit Pfad</span></label>
+<label><input type="checkbox" id="pilot"> <span data-i="pilot">Autopilot</span></label>
+<label><input type="checkbox" id="fair" checked> <span data-i="fair">Fairer Beutel</span></label>
+</div>
+<p id="pinfo"></p>
+<fieldset>
+<legend data-i="settings">Einstellungen</legend>
+<label class="full" for="n"><span data-i="size">Größe</span>: <span id="nv">4 · Tetrominos</span></label>
+<input class="full" type="range" id="n" min="1" max="8" value="4" data-ia="size" aria-label="Größe">
+<label class="full"><span class="lab" data-i="set">Steinsatz</span>
+<select id="mode"><option value="einseitig" data-i="modeOne">Einseitig: drehen, nicht spiegeln</option><option value="frei" data-i="modeFree">Frei: drehen und spiegeln</option></select></label>
+<label><span class="lab" data-i="width">Breite</span><input type="number" id="w" min="1" max="30" value="10"></label>
+<label><span class="lab" data-i="height">Höhe</span><input type="number" id="h" min="2" max="60" value="20"></label>
+<label class="full" style="display:flex;align-items:center;gap:8px;min-height:40px"><input type="checkbox" id="auto" checked> <span data-i="auto">Feldgröße automatisch</span></label>
+<label class="full"><span class="lab" data-i="lang">Sprache</span>
+<select id="lang"><option value="de">Deutsch</option><option value="en">English</option></select></label>
+<button class="pri full" id="new" data-i="newGame">Neues Spiel</button>
+</fieldset>
+</aside>
+</div></section>
+
+<section class="band alt" id="pre"><div class="wrap">
+<h2 id="verdict">…</h2>
+<p class="lede" id="presum"></p>
+<div class="two">
+<ul id="checks"></ul>
+<div><h3 id="barsh"></h3><p class="lede" style="font-size:14px;margin-top:0" data-i="barsDesc">Verschiedene Endlagen, die die Pfadsuche vom Startpunkt aus im leeren Feld erreicht. Wenige Ablageorte heißen: schwer unterzubringen.</p><div id="bars"></div></div>
+</div>
+</div></section>
+
+<section class="band" id="cat"><div class="wrap">
+<h2 id="cath"></h2>
+<div class="figs" id="figs"></div>
+<div id="catbox"><canvas id="catcv" data-ia="catAria" aria-label="Alle Steine des Satzes"></canvas></div>
+<div id="catinfo"></div>
+</div></section>
+
+<section class="band alt" id="cmp"><div class="wrap">
+<h2 data-i="cmpH">Gleich, gedreht oder gespiegelt?</h2>
+<p class="lede" data-i="cmpLede">Zeichne zwei Formen. Beide werden auf ihre Bounding-Box normiert, als Bitmatrix gehasht und über alle Drehlagen (und Spiegelungen) verglichen.</p>
+<div class="cmpgrid">
+<div><h3 data-i="shapeA">Form A</h3><div class="ed" id="edA"></div><div class="row"><button id="aRnd" data-i="random">Zufall</button><button id="aClr" data-i="clear">Leeren</button></div></div>
+<div><h3 data-i="shapeB">Form B</h3><div class="ed" id="edB"></div><div class="row"><button id="bRot" data-i="rotate">Drehen</button><button id="bFlip" data-i="mirror">Spiegeln</button><button id="bCopy" data-i="copyA">A kopieren</button><button id="bClr" data-i="clear">Leeren</button></div></div>
+<div id="cmpout"></div>
+</div>
+</div></section>
+
+<section class="band" id="how"><div class="wrap">
+<h2 data-i="howH">So rechnet Polimetris</h2>
+<div class="how">
+<div><h3 data-i="h1">Erzeugung</h3><p data-i="p1"></p></div>
+<div><h3 data-i="h2">Matrix-Hash</h3><p data-ih="p2"></p></div>
+<div><h3 data-i="h3">Pfadsuche</h3><p data-i="p3"></p></div>
+<div><h3 data-i="h4">Spielbarkeit</h3><p data-i="p4"></p></div>
+</div>
+</div></section>
+
+<footer class="band alt"><div class="wrap" data-i="foot">Bewertung des Autopiloten: Gesamthöhe, gelöschte Reihen, Löcher und Unebenheit der Oberfläche. Keine Werbung, keine Käufe, kein Tracking.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+
+/* ---------- Sprachen ---------- */
+const I18N={
+de:{
+ lede:'Fallende Polyominos in frei wählbarer Größe. Größe 4 liefert die sieben Tetrominos; jede andere Größe erzeugt ihren eigenen Steinsatz, und das Feld wird vorab darauf geprüft, ob es damit spielbar ist.',
+ board:'Spielfeld',aRotL:'Links drehen',aLeft:'Links',aDown:'Runter',aRight:'Rechts',aRotR:'Rechts drehen',aDrop:'Fallen lassen',aHold:'Halten',
+ keys:'← → bewegen · ↓ schneller · ↑ oder X rechts drehen · Z/Y links drehen · F spiegeln (Modus frei) · Leertaste fallen lassen · C halten · P Pause · H Hinweis · A Autopilot',
+ score:'Punkte',lines:'Reihen',level:'Level',hold:'Halten',next:'Nächste',hint:'Hinweis mit Pfad',pilot:'Autopilot',fair:'Fairer Beutel',
+ settings:'Einstellungen',size:'Größe',set:'Steinsatz',modeOne:'Einseitig: drehen, nicht spiegeln',modeFree:'Frei: drehen und spiegeln',
+ width:'Breite',height:'Höhe',auto:'Feldgröße automatisch',lang:'Sprache',newGame:'Neues Spiel',
+ names:['','Monomino','Domino','Tromino','Tetromino','Pentomino','Hexomino','Heptomino','Oktomino'],pl:'s',
+ sizeVal:'{n} · {name}',
+ pinfoSearch:'Pfadsuche: {s} Zustände durchsucht, {n} erreichbare Ablageorte. Bester Weg: {m} Züge.',pinfoBag:'{n} Steine im Beutel.',swaps:' Faire Tausche: {n}.',
+ ready:'Bereit',readyS:'{n} {name}, Feld {w} × {h}. Leertaste oder Knopf startet.',play:'Spielen',pause:'Pause',pauseS:'Weiter mit P, Leertaste oder dem Knopf.',resume:'Weiter',
+ over:'Spiel vorbei',overS:'{s} Punkte, {l} Reihen, {p} Steine.',overSwaps:' {n} faire Tausche.',best:' Bestwert: {b}.',newBest:' Neuer Bestwert!',
+ calc:'Rechne …',calcS:'Steine werden erzeugt und das Feld wird geprüft.',unplay:'Nicht spielbar',unplayS:'Die Vorberechnung hat Fehler gefunden. Details unter dem Spielfeld.',
+ running:'Vorberechnung läuft …',vOk:'Das Feld {w} × {h} ist mit allen {n} Steinen spielbar',vOk1:'Das Feld {w} × {h} ist mit dem einen Stein spielbar',vBad:'Das Feld {w} × {h} ist nicht spielbar',
+ presum:'Breitensuche für jeden Stein im leeren Feld: {s} Zustände in {ms} ms.',fix:' Passe Breite oder Höhe an, oder schalte die automatische Feldgröße ein.',
+ c1:'Startplatz frei',c1d:'Jeder der {n} Steine erscheint in seiner flachsten Lage oben mittig, ohne den Rand zu berühren.',
+ c2:'Breite {w} ≥ größte Ausdehnung {e}',c2d:'Jede Drehlage jedes Steins passt waagerecht ins Feld.',
+ c3:'Höhe {h} ≥ {m}',c3d:'Doppelte Ausdehnung plus zwei Reihen: Raum zum Drehen über einem Stapel.',
+ c4:'Alle {w} Spalten erreichbar',c4d:'Die Pfadsuche erreicht mit jedem Stein jede Spalte (schlechtester Stein: {m}).',
+ c5:'Alle Drehlagen ablegbar',c5d:'Jede eindeutige Lage jedes Steins hat mindestens einen erreichbaren Ablageort.',
+ c6:'Reihen garantiert löschbar',c6d:'Der gerade {name} fällt senkrecht in {c} von {w} Spalten. {w} senkrechte Striche füllen {n} {rows} vollständig.',row1:'Reihe',rowN:'Reihen',
+ barsAll:'Ablageorte je Stein',barsTop:'Ablageorte: die 18 schwierigsten von {n} Steinen',
+ barsDesc:'Verschiedene Endlagen, die die Pfadsuche vom Startpunkt aus im leeren Feld erreicht. Wenige Ablageorte heißen: schwer unterzubringen.',
+ cath:'{n} {name} im Spiel',fFree:'frei: gleich bis auf Drehung und Spiegelung',fOne:'einseitig: gleich bis auf Drehung',fFixed:'fest: jede Lage einzeln',
+ catAria:'Alle Steine des Satzes',tap:'Tippe einen Stein an, um Matrix und Hash zu sehen.',key:'Schlüssel',rot1:'1 Drehlage',rotN:'{r} verschiedene Drehlagen',
+ chiral:'chiral: das Spiegelbild ist ein anderer Stein',achiral:'achsensymmetrisch: Spiegelbild = gedrehte Form',loadA:'In Form A laden',
+ cmpH:'Gleich, gedreht oder gespiegelt?',cmpLede:'Zeichne zwei Formen. Beide werden auf ihre Bounding-Box normiert, als Bitmatrix gehasht und über alle Drehlagen (und Spiegelungen) verglichen.',
+ shapeA:'Form A',shapeB:'Form B',random:'Zufall',clear:'Leeren',rotate:'Drehen',mirror:'Spiegeln',copyA:'A kopieren',cell:'Zelle {x}, {y}',
+ noCmp:'Noch kein Vergleich',needConn:'Beide Formen müssen nicht leer und kantenweise zusammenhängend sein.',
+ diffSize:'Verschieden: {a} gegen {b} Zellen',same:'Identisch: gleiche Matrix, gleicher Hash',rotEq:'Orientierungsgleich: B ist A um {a} gedreht',mirEq:'Kongruent: B ist A {a}',diff:'Verschieden: kein Hash der 8 Lagen passt',
+ pSame:'gleich verschoben',pRot:'orientierungsgleich',pCong:'kongruent',keyOne:'Schlüssel einseitig',keyFree:'Schlüssel frei',allA:'Alle Lagen von A',
+ lbl:['0°','90°','180°','270°','gespiegelt','gespiegelt + 90°','gespiegelt + 180°','gespiegelt + 270°'],
+ howH:'So rechnet Polimetris',h1:'Erzeugung',h2:'Matrix-Hash',h3:'Pfadsuche',h4:'Spielbarkeit',
+ p1:'Ab dem Monomino wird jede Form um ein Nachbarfeld erweitert. Neue Formen landen nur dann im Satz, wenn ihr kanonischer Schlüssel noch fehlt. So entstehen 1, 1, 2, 5, 12, 35, 108, 369 freie Formen für Größe 1 bis 8.',
+ p2:'Zellen werden in die linke obere Ecke geschoben und zeilenweise als Bits gelesen: <code>Breite×Höhe:Hex</code>. Der kleinste Hash aller 4 Drehlagen ist der Schlüssel für einseitig, der kleinste aller 8 Lagen der für frei.',
+ p3:'Eine Breitensuche über Zustände (Lage, x, y) mit den Zügen links, rechts, runter, drehen und spiegeln, inklusive Wandsprüngen. Jeder Zustand, der nicht weiter fallen kann, ist ein erreichbarer Ablageort; der Weg dorthin wird rückwärts rekonstruiert.',
+ p4:'Vor dem Start prüft die Suche jeden Stein im leeren Feld: Startplatz frei, jede Spalte erreichbar, alle Drehlagen passen. Der gerade Stein muss senkrecht in jede Spalte fallen können, denn Breite mal ein senkrechter Strich füllt n Reihen restlos.',
+ foot:'Bewertung des Autopiloten: Gesamthöhe, gelöschte Reihen, Löcher und Unebenheit der Oberfläche. Keine Werbung, keine Käufe, kein Tracking.'
+},
+en:{
+ lede:'Falling polyominoes of any size you choose. Size 4 gives the seven tetrominoes; every other size generates its own piece set, and the field is checked in advance to make sure it is playable.',
+ board:'Playing field',aRotL:'Rotate left',aLeft:'Left',aDown:'Down',aRight:'Right',aRotR:'Rotate right',aDrop:'Hard drop',aHold:'Hold',
+ keys:'← → move · ↓ faster · ↑ or X rotate right · Z/Y rotate left · F mirror (free mode) · Space hard drop · C hold · P pause · H hint · A autopilot',
+ score:'Score',lines:'Lines',level:'Level',hold:'Hold',next:'Next',hint:'Hint with path',pilot:'Autopilot',fair:'Fair bag',
+ settings:'Settings',size:'Size',set:'Piece set',modeOne:'One-sided: rotate, no mirroring',modeFree:'Free: rotate and mirror',
+ width:'Width',height:'Height',auto:'Automatic field size',lang:'Language',newGame:'New game',
+ names:['','Monomino','Domino','Tromino','Tetromino','Pentomino','Hexomino','Heptomino','Octomino'],pl:'es',
+ sizeVal:'{n} · {name}',
+ pinfoSearch:'Path search: {s} states explored, {n} reachable landing spots. Best route: {m} moves.',pinfoBag:'{n} pieces in the bag.',swaps:' Fair swaps: {n}.',
+ ready:'Ready',readyS:'{n} {name}, field {w} × {h}. Press Space or the button to start.',play:'Play',pause:'Paused',pauseS:'Continue with P, Space or the button.',resume:'Resume',
+ over:'Game over',overS:'{s} points, {l} lines, {p} pieces.',overSwaps:' {n} fair swaps.',best:' Best: {b}.',newBest:' New best!',
+ calc:'Computing …',calcS:'Generating pieces and checking the field.',unplay:'Not playable',unplayS:'The pre-check found problems. Details below the field.',
+ running:'Pre-check running …',vOk:'The {w} × {h} field is playable with all {n} pieces',vOk1:'The {w} × {h} field is playable with its single piece',vBad:'The {w} × {h} field is not playable',
+ presum:'Breadth-first search for every piece on the empty field: {s} states in {ms} ms.',fix:' Adjust width or height, or turn on automatic field size.',
+ c1:'Spawn position free',c1d:'Each of the {n} pieces appears in its flattest orientation at the top centre without touching a wall.',
+ c2:'Width {w} ≥ largest extent {e}',c2d:'Every rotation of every piece fits horizontally.',
+ c3:'Height {h} ≥ {m}',c3d:'Twice the extent plus two rows: room to rotate above a stack.',
+ c4:'All {w} columns reachable',c4d:'Path search reaches every column with every piece (worst piece: {m}).',
+ c5:'Every orientation can land',c5d:'Each distinct orientation of each piece has at least one reachable landing spot.',
+ c6:'Lines can always be cleared',c6d:'The straight {name} drops vertically into {c} of {w} columns. {w} vertical bars fill {n} {rows} completely.',row1:'row',rowN:'rows',
+ barsAll:'Landing spots per piece',barsTop:'Landing spots: the 18 hardest of {n} pieces',
+ barsDesc:'Distinct final positions the path search reaches from the spawn point on the empty field. Few landing spots mean: hard to place.',
+ cath:'{n} {name} in play',fFree:'free: equal up to rotation and reflection',fOne:'one-sided: equal up to rotation',fFixed:'fixed: every orientation counts',
+ catAria:'All pieces of the set',tap:'Tap a piece to see its matrix and hash.',key:'Key',rot1:'1 orientation',rotN:'{r} distinct orientations',
+ chiral:'chiral: its mirror image is a different piece',achiral:'symmetric: mirror image = rotated shape',loadA:'Load into shape A',
+ cmpH:'Same, rotated or mirrored?',cmpLede:'Draw two shapes. Both are normalised to their bounding box, hashed as a bit matrix and compared across all rotations (and reflections).',
+ shapeA:'Shape A',shapeB:'Shape B',random:'Random',clear:'Clear',rotate:'Rotate',mirror:'Mirror',copyA:'Copy A',cell:'Cell {x}, {y}',
+ noCmp:'Nothing to compare yet',needConn:'Both shapes must be non-empty and connected edge to edge.',
+ diffSize:'Different: {a} vs {b} cells',same:'Identical: same matrix, same hash',rotEq:'Rotation-equivalent: B is A rotated by {a}',mirEq:'Congruent: B is A {a}',diff:'Different: no hash of the 8 orientations matches',
+ pSame:'equal by translation',pRot:'rotation-equivalent',pCong:'congruent',keyOne:'One-sided key',keyFree:'Free key',allA:'All orientations of A',
+ lbl:['0°','90°','180°','270°','mirrored','mirrored + 90°','mirrored + 180°','mirrored + 270°'],
+ howH:'How Polimetris computes',h1:'Generation',h2:'Matrix hash',h3:'Path finding',h4:'Playability',
+ p1:'Starting from the monomino, every shape is extended by one neighbouring cell. A new shape joins the set only if its canonical key is not there yet. This yields 1, 1, 2, 5, 12, 35, 108, 369 free shapes for sizes 1 to 8.',
+ p2:'Cells are pushed into the top-left corner and read row by row as bits: <code>width×height:hex</code>. The smallest hash of the 4 rotations is the one-sided key; the smallest of all 8 orientations is the free key.',
+ p3:'A breadth-first search over states (orientation, x, y) with the moves left, right, down, rotate and mirror, including wall kicks. Every state that cannot fall further is a reachable landing spot; the route there is rebuilt backwards.',
+ p4:'Before the game starts, the search tests every piece on the empty field: spawn free, every column reachable, all orientations fit. The straight piece must drop vertically into every column, because width times one vertical bar fills n rows completely.',
+ foot:'Autopilot scoring: aggregate height, cleared lines, holes and surface bumpiness. No ads, no purchases, no tracking.'
+}};
+const store={get(k,d){try{const v=localStorage.getItem('polimetris.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('polimetris.'+k,JSON.stringify(v))}catch(e){}}};
+const nav=(navigator.language||'').slice(0,2).toLowerCase();
+let lang=store.get('lang',null);if(!I18N[lang])lang=I18N[nav]?nav:'de';
+const t=(k,p={})=>String(I18N[lang][k]??I18N.de[k]??k).replace(/\{(\w+)\}/g,(_,x)=>p[x]??'');
+const fmt=v=>Number(v).toLocaleString(lang==='de'?'de-DE':'en-US');
+const nm=(n,plural)=>{const s=I18N[lang].names[n]||n+'-omino';return plural?s+I18N[lang].pl:s};
+function applyStatic(){document.documentElement.lang=lang;$('lang').value=lang;
+ for(const e of document.querySelectorAll('[data-i]'))e.textContent=t(e.dataset.i);
+ for(const e of document.querySelectorAll('[data-ih]'))e.innerHTML=t(e.dataset.ih);
+ for(const e of document.querySelectorAll('[data-ia]'))e.setAttribute('aria-label',t(e.dataset.ia));
+ for(const b of document.querySelectorAll('.ed button')){const i=+b.dataset.cell;b.setAttribute('aria-label',t('cell',{x:i%6+1,y:((i/6)|0)+1}))}}
+
+const D4=[[1,0],[-1,0],[0,1],[0,-1]];
+
+/* ---------- Geometrie und Hashing ---------- */
+const norm=c=>{const mx=Math.min(...c.map(p=>p[0])),my=Math.min(...c.map(p=>p[1]));return c.map(([x,y])=>[x-mx,y-my]).sort((a,b)=>a[1]-b[1]||a[0]-b[0])};
+const dims=c=>[Math.max(...c.map(p=>p[0]))+1,Math.max(...c.map(p=>p[1]))+1];
+const rot=c=>norm(c.map(([x,y])=>[-y,x]));
+const refl=c=>norm(c.map(([x,y])=>[-x,y]));
+const rots=c=>{const r=[c];for(let i=1;i<4;i++)r.push(rot(r[i-1]));return r};
+const all8=c=>[...rots(c),...rots(refl(c))];
+function hash(c){const[w,h]=dims(c),s=new Set(c.map(([x,y])=>y*w+x));let b=0n;for(let i=0;i<w*h;i++)b=b*2n+(s.has(i)?1n:0n);return w+'×'+h+':'+b.toString(16).toUpperCase()}
+function canon(c,mirror){let best=null,bh='';for(const o of mirror?all8(c):rots(c)){const h=hash(o);if(!best||h<bh){bh=h;best=o}}return[bh,best]}
+const mtx=c=>{const[w,h]=dims(c),m=Array.from({length:h},()=>Array(w).fill('0'));c.forEach(([x,y])=>m[y][x]='1');return m.map(r=>r.join(' ')).join('\n')};
+
+const GEN={};
+function gen(n){if(GEN[n])return GEN[n];let cur=new Map([['1×1:1',[[0,0]]]]);
+ for(let k=2;k<=n;k++){const nx=new Map();for(const c of cur.values()){const s=new Set(c.map(p=>p+''));for(const[x,y]of c)for(const[dx,dy]of D4){const q=[x+dx,y+dy];if(s.has(q+''))continue;const[h,r]=canon(norm([...c,q]),true);if(!nx.has(h))nx.set(h,r)}}cur=nx}
+ return GEN[n]=[...cur.values()]}
+
+let P=[],stat={};
+function mk(c,flip){const o=flip?all8(c):rots(c),d=o.map(dims);let sp=0;for(let i=1;i<4;i++)if(d[i][1]<d[sp][1])sp=i;
+ return{o,d,sp,flip,key:canon(c,flip)[0],line:Math.max(...d[0])===c.length,size:c.length}}
+function build(n,mode){const free=gen(n);let fixed=0,one=0;const L=[];
+ for(const f of free){const r=new Set(rots(f).map(hash)).size,a=new Set(all8(f).map(hash)).size;fixed+=a;const ch=a>r;one+=ch?2:1;
+  if(mode==='frei')L.push(mk(f,true));else{L.push(mk(f,false));if(ch)L.push(mk(canon(refl(f),false)[1],false))}}
+ L.sort((a,b)=>a.d[a.sp][1]-b.d[b.sp][1]||(a.key<b.key?-1:1));
+ const N=L.length;L.forEach((p,i)=>{const h=Math.round(N<=12?(i*360/N+8)%360:(i*137.508+8)%360);p.c={b:`hsl(${h} 68% 56%)`,l:`hsl(${h} 85% 75%)`,d:`hsl(${h} 58% 34%)`}});
+ P=L;stat={free:free.length,one,fixed}}
+
+/* ---------- Feld, Züge, Pfadsuche ---------- */
+const blank=(W,H)=>Array.from({length:H},()=>Array(W).fill(0));
+const fits=(E,s)=>{for(const[cx,cy]of P[s.p].o[s.o]){const X=s.x+cx,Y=s.y+cy;if(X<0||X>=E.W||Y>=E.H||Y<E.top||(Y>=0&&E.B[Y][X]))return false}return true};
+const KICK=[[0,0],[-1,0],[1,0],[0,-1],[-2,0],[2,0],[-1,-1],[1,-1],[0,1]];
+const flipO=o=>o<4?4+((4-o)&3):(8-o)&3;
+function turn(E,s,dir){const pc=P[s.p];if(!dir&&!pc.flip)return null;
+ const no=dir?(s.o&4)|((s.o+dir+4)&3):flipO(s.o);const[w,h]=pc.d[s.o],[w2,h2]=pc.d[no],r=dir<0?Math.ceil:Math.floor;
+ const bx=s.x+r((w-w2)/2),by=s.y+r((h-h2)/2);
+ for(const[kx,ky]of KICK){const t={p:s.p,o:no,x:bx+kx,y:by+ky};if(fits(E,t))return t}return null}
+function next(E,s){const out=[],add=t=>{if(t&&fits(E,t))out.push(t)};
+ add({...s,x:s.x-1});add({...s,x:s.x+1});add({...s,y:s.y+1});add(turn(E,s,1));add(turn(E,s,-1));if(P[s.p].flip)add(turn(E,s,0));return out}
+const K=s=>s.o+','+s.x+','+s.y;
+const grounded=(E,s)=>!fits(E,{...s,y:s.y+1});
+const cellsOf=s=>P[s.p].o[s.o].map(([x,y])=>[s.x+x,s.y+y]);
+function search(E,s){const prev=new Map([[K(s),null]]),q=[s],locks=[];
+ for(let i=0;i<q.length;i++){const c=q[i];if(grounded(E,c))locks.push(c);for(const n of next(E,c)){const k=K(n);if(!prev.has(k)){prev.set(k,c);q.push(n)}}}
+ return{prev,locks,size:q.length}}
+function route(R,t){const p=[t];let c=R.prev.get(K(t));while(c){p.unshift(c);c=R.prev.get(K(c))}return p}
+function rate(E,s){const B=E.B.map(r=>r.slice());for(const[x,y]of cellsOf(s)){if(y<0)return-1e9;B[y][x]=1}
+ const rows=B.filter(r=>!r.every(v=>v)),lines=E.H-rows.length;let agg=0,holes=0,bump=0,ph=-1;
+ for(let x=0;x<E.W;x++){let h=0;for(let y=0;y<rows.length;y++){if(rows[y][x]){if(!h)h=rows.length-y}else if(h)holes++}agg+=h;if(ph>=0)bump+=Math.abs(h-ph);ph=h}
+ return-.51*agg+.76*lines-.36*holes-.18*bump}
+function plan(E,s){const R=search(E,s);let b=null,v=-Infinity;for(const l of R.locks){const r=rate(E,l);if(r>v){v=r;b=l}}
+ return b&&{R,t:b,path:route(R,b)}}
+
+/* ---------- Spiel ---------- */
+const cfg={n:4,mode:'einseitig',W:10,H:20,auto:true},opt={hint:true,pilot:false,fair:true};
+let G=null,ok=false;
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function pull(){if(!G.bag.length)G.bag=shuffle([...P.keys()]);return G.bag.shift()}
+function newGame(){G={W:cfg.W,H:cfg.H,top:-(cfg.n+2),B:blank(cfg.W,cfg.H),bag:[],q:[],hold:null,canHold:true,score:0,lines:0,level:1,pieces:0,swaps:0,acc:0,lock:0,resets:0,over:false,paused:true,plan:null,pi:1,pacc:0};
+ for(let i=0;i<3;i++)G.q.push(pull());spawn();ui();fit()}
+const spawnAt=p=>{const o=P[p].sp;return{p,o,x:Math.floor((G.W-P[p].d[o][0])/2),y:0}};
+const viable=p=>{const s=spawnAt(p);return fits(G,s)&&search(G,s).locks.some(l=>cellsOf(l).every(c=>c[1]>=0))};
+function spawn(p){
+ if(p==null){p=G.q.shift();G.q.push(pull())}
+ if(opt.fair&&!viable(p)){const pool=[...G.q,...G.bag.slice(0,20)],i=pool.findIndex(viable);
+  if(i>=0){const alt=pool[i];if(i<G.q.length)G.q[i]=p;else G.bag[i-G.q.length]=p;p=alt;G.swaps++}}
+ const s=spawnAt(p);G.cur=s;G.canHold=true;G.lock=0;G.resets=0;
+ if(!fits(G,s))return end();
+ replan()}
+function replan(){G.plan=(opt.hint||opt.pilot)&&!G.over?plan(G,G.cur):null;G.pi=1;info()}
+function lock(){const s=G.cur;let over=false;for(const[x,y]of cellsOf(s)){if(y<0)over=true;else G.B[y][x]=s.p+1}
+ const keep=G.B.filter(r=>!r.every(v=>v)),k=G.H-keep.length;
+ if(k){while(keep.length<G.H)keep.unshift(Array(G.W).fill(0));G.B=keep;G.lines+=k;G.score+=100*k*k*G.level;G.level=1+Math.floor(G.lines/10)}
+ G.pieces++;if(over)return end();spawn();ui()}
+const bestKey=()=>`${cfg.n}-${cfg.mode}-${cfg.W}x${cfg.H}`;
+function end(){G.over=true;G.plan=null;
+ const best=store.get('best',{}),k=bestKey(),old=best[k]|0,nb=G.score>old&&!G.pilotUsed;if(nb){best[k]=G.score;store.set('best',best)}
+ G.endInfo={s:G.score,l:G.lines,p:G.pieces,sw:G.swaps,b:Math.max(old,nb?G.score:0),nb};
+ showOv('over');ui()}
+function act(m){if(!G||G.over)return;if(m==='p'){G.paused?go():pause();return}if(G.paused)return;
+ const s=G.cur;let n=null;
+ if(m==='drop'){let d=0;while(fits(G,{...G.cur,y:G.cur.y+1})){G.cur={...G.cur,y:G.cur.y+1};d++}G.score+=2*d;return lock()}
+ if(m==='hold'){if(!G.canHold)return;const h=G.hold;G.hold=s.p;spawn(h);G.canHold=false;return ui()}
+ if(m==='l')n={...s,x:s.x-1};else if(m==='r')n={...s,x:s.x+1};else if(m==='d')n={...s,y:s.y+1};else n=turn(G,s,m==='cw'?1:m==='ccw'?-1:0);
+ if(!n||!fits(G,n))return;G.cur=n;if(m==='d'){G.score++;G.acc=0;ui()}if(G.resets<15){G.lock=0;G.resets++}replan()}
+
+/* ---------- Zeichnen ---------- */
+const cv=$('cv'),cx=cv.getContext('2d');let cs=24;
+const coarse=matchMedia('(pointer:coarse)');
+function tile(g,x,y,s,c){const p=Math.max(1,s*.06);x+=p;y+=p;s-=2*p;const e=Math.max(2,s*.17);
+ g.fillStyle=c.b;g.fillRect(x,y,s,s);
+ g.fillStyle=c.l;g.beginPath();g.moveTo(x,y);g.lineTo(x+s,y);g.lineTo(x+s-e,y+e);g.lineTo(x+e,y+e);g.lineTo(x+e,y+s-e);g.lineTo(x,y+s);g.closePath();g.fill();
+ g.fillStyle=c.d;g.beginPath();g.moveTo(x+s,y+s);g.lineTo(x,y+s);g.lineTo(x+e,y+s-e);g.lineTo(x+s-e,y+s-e);g.lineTo(x+s-e,y+e);g.lineTo(x+s,y);g.closePath();g.fill()}
+function fit(){if(!G)return;const aw=$('well').clientWidth-16,ah=coarse.matches?Math.max(260,innerHeight-190):Math.max(300,innerHeight*.76);
+ const c=Math.max(8,Math.min(34,Math.floor(Math.min(aw/G.W,ah/G.H)))),dpr=devicePixelRatio||1;
+ if(c===cs&&cv.width===Math.round(G.W*c*dpr)&&cv.height===Math.round(G.H*c*dpr))return;
+ cs=c;cv.width=Math.round(G.W*cs*dpr);cv.height=Math.round(G.H*cs*dpr);cv.style.width=G.W*cs+'px';cv.style.height=G.H*cs+'px';cx.setTransform(dpr,0,0,dpr,0,0)}
+function draw(){if(!G)return;const g=cx,W=G.W,H=G.H;
+ g.fillStyle='#0e0b09';g.fillRect(0,0,W*cs,H*cs);
+ g.fillStyle='#ffffff14';for(let y=0;y<H;y++)for(let x=0;x<W;x++)g.fillRect(x*cs+cs/2-1,y*cs+cs/2-1,2,2);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const v=G.B[y][x];if(v)tile(g,x*cs,y*cs,cs,P[v-1].c)}
+ if(G.over||!G.cur)return;
+ const pc=P[G.cur.p];let gh=G.cur;while(fits(G,{...gh,y:gh.y+1}))gh={...gh,y:gh.y+1};
+ g.globalAlpha=.5;g.strokeStyle=pc.c.b;g.lineWidth=2;for(const[x,y]of cellsOf(gh))if(y>=0)g.strokeRect(x*cs+3,y*cs+3,cs-6,cs-6);g.globalAlpha=1;
+ if(G.plan&&opt.hint){const{t:tg,path}=G.plan;
+  g.setLineDash([5,4]);g.strokeStyle='#ff5d3a';g.lineWidth=2;for(const[x,y]of cellsOf(tg))if(y>=0)g.strokeRect(x*cs+5,y*cs+5,cs-10,cs-10);g.setLineDash([]);
+  const pts=path.map(s=>{const[w,h]=P[s.p].d[s.o];return[(s.x+w/2)*cs,(s.y+h/2)*cs]});
+  g.beginPath();pts.forEach(([X,Y],i)=>i?g.lineTo(X,Y):g.moveTo(X,Y));g.strokeStyle='#ff5d3ad0';g.lineWidth=3;g.lineJoin='round';g.lineCap='round';g.stroke();
+  g.fillStyle='#ff5d3a';path.forEach((s,i)=>{if(i&&s.o!==path[i-1].o){const[X,Y]=pts[i];g.beginPath();g.arc(X,Y,5,0,7);g.fill()}});
+  const[X,Y]=pts[pts.length-1];g.beginPath();g.arc(X,Y,7,0,7);g.fill()}
+ for(const[x,y]of cellsOf(G.cur))if(y>=0)tile(g,x*cs,y*cs,cs,pc.c)}
+function mini(c,ps,dim){const r=c.getBoundingClientRect(),dpr=devicePixelRatio||1,w=r.width||120,h=r.height||150;
+ c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+ const slot=h/ps.length;g.globalAlpha=dim?.35:1;
+ ps.forEach((p,i)=>{if(p==null)return;const pc=P[p],[pw,ph]=pc.d[pc.sp],s=Math.min(16,(w-12)/pw,(slot-8)/ph),ox=(w-pw*s)/2,oy=i*slot+(slot-ph*s)/2;
+  pc.o[pc.sp].forEach(([x,y])=>tile(g,ox+x*s,oy+y*s,s,pc.c))});g.globalAlpha=1}
+function ui(){if(!G)return;for(const[a,b,v]of[['sc','msc',G.score],['ln','mln',G.lines],['lv','mlv',G.level]]){$(a).textContent=fmt(v);$(b).textContent=fmt(v)}
+ mini($('hold'),[G.hold],!G.canHold);mini($('nx'),G.q.slice(0,3));info()}
+function info(){const e=$('pinfo');if(!G||G.over){e.textContent='';return}
+ const sw=G.swaps?t('swaps',{n:G.swaps}):'';
+ if(G.plan){const{R,path}=G.plan,n=new Set(R.locks.map(l=>cellsOf(l).map(c=>c+'').sort().join(';'))).size;
+  e.textContent=t('pinfoSearch',{s:fmt(R.size),n,m:path.length-1})+sw}
+ else e.textContent=t('pinfoBag',{n:P.length})+sw}
+
+/* ---------- Overlay und Schleife ---------- */
+let ov='calc';
+function showOv(k){ov=k;renderOv()}
+function renderOv(){const e=$('ov');if(!ov){e.hidden=true;return}e.hidden=false;let s='',b='';
+ if(k('calc')){s=t('calcS')}
+ else if(k('ready')){s=t('readyS',{n:P.length,name:nm(cfg.n,P.length!==1),w:cfg.W,h:cfg.H});b=t('play')}
+ else if(k('pause')){s=t('pauseS');b=t('resume')}
+ else if(k('unplay')){s=t('unplayS')}
+ else if(k('over')){const i=G.endInfo;s=t('overS',{s:fmt(i.s),l:i.l,p:i.p})+(i.sw?t('overSwaps',{n:i.sw}):'')+(i.nb?t('newBest'):i.b?t('best',{b:fmt(i.b)}):'');b=t('newGame')}
+ $('ovt').textContent=t(ov);$('ovs').textContent=s;$('ovb').hidden=!b;$('ovb').textContent=b;
+ function k(x){return ov===x}}
+function pause(){if(!G||G.over)return;G.paused=true;showOv('pause')}
+function go(){if(!ok)return;if(!G||G.over)newGame();G.paused=false;showOv(null);last=0;
+ if(coarse.matches){const r=$('boardcase').getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)$('boardcase').scrollIntoView({block:'start'})}}
+$('ovb').onclick=go;
+let last=0;
+function loop(ts){const dt=last?Math.min(100,ts-last):0;last=ts;
+ if(G&&!G.over&&!G.paused){
+  if(opt.pilot){G.pilotUsed=true;G.pacc+=dt;while(G.pacc>=40&&!G.over){G.pacc-=40;if(!G.plan)replan();const p=G.plan&&G.plan.path;if(p&&G.pi<p.length)G.cur=p[G.pi++];else lock()}}
+  else{const iv=Math.max(60,800*.85**(G.level-1));G.acc+=dt;while(G.acc>=iv){G.acc-=iv;const d={...G.cur,y:G.cur.y+1};if(fits(G,d)){G.cur=d;if(opt.hint)replan()}}
+   if(grounded(G,G.cur)){G.lock+=dt;if(G.lock>=500)lock()}else G.lock=0}}
+ draw();requestAnimationFrame(loop)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+
+/* ---------- Vorberechnung ---------- */
+let PR=null;
+const svgShape=(p,s=7)=>{const pc=P[p],[w,h]=pc.d[0];return`<svg width="${w*s}" height="${h*s}" viewBox="0 0 ${w*s} ${h*s}" aria-hidden="true">${pc.o[0].map(([x,y])=>`<rect x="${x*s+.5}" y="${y*s+.5}" width="${s-1}" height="${s-1}" fill="${pc.c.b}"/>`).join('')}</svg>`};
+function precheck(){const{n,W,H}=cfg,t0=performance.now(),E={W,H,top:-(n+2),B:blank(W,H)};
+ const ext=Math.max(...P.flatMap(p=>p.d.flat()));let states=0,spawnOk=true,lineCols=0,minCols=W,minOr=1;const per=[];
+ P.forEach((pc,i)=>{const o=pc.sp,s={p:i,o,x:Math.floor((W-pc.d[o][0])/2),y:0};
+  if(!fits(E,s)){spawnOk=false;per.push({i,pl:0});minCols=0;return}
+  const R=search(E,s);states+=R.size;const set=new Set(),cols=new Set(),ors=new Set();
+  for(const l of R.locks){const cl=cellsOf(l);if(cl.some(c=>c[1]<0))continue;set.add(cl.map(c=>c+'').sort().join(';'));cl.forEach(c=>cols.add(c[0]));ors.add(hash(pc.o[l.o]))}
+  const need=new Set(pc.o.map(hash)).size;minOr=Math.min(minOr,ors.size/need);
+  if(pc.line)lineCols=new Set(R.locks.filter(l=>pc.d[l.o][0]===1&&l.y===H-n).map(l=>l.x)).size;
+  minCols=Math.min(minCols,cols.size);per.push({i,pl:set.size})});
+ per.sort((a,b)=>a.pl-b.pl);
+ const C=[[spawnOk,'c1',{n:P.length}],[W>=ext,'c2',{w:W,e:ext}],[H>=2*ext+2,'c3',{h:H,m:2*ext+2}],[minCols===W,'c4',{w:W,m:minCols}],[minOr===1,'c5',{}],[lineCols===W,'c6',{n,w:W,c:lineCols}]];
+ ok=C.every(c=>c[0]);PR={W,H,n,C,states,ms:Math.round(performance.now()-t0),per};renderPre();return ok}
+function renderPre(){if(!PR){$('verdict').textContent=t('running');$('presum').textContent='';return}
+ const{W,H,n,C,states,ms,per}=PR;
+ $('verdict').textContent=ok?t(P.length>1?'vOk':'vOk1',{w:W,h:H,n:P.length}):t('vBad',{w:W,h:H});
+ $('presum').textContent=t('presum',{s:fmt(states),ms})+(ok?'':t('fix'));
+ $('checks').innerHTML=C.map(([y,k,p])=>{const q={...p,name:nm(n),rows:t(n>1?'rowN':'row1')};return`<li><span class="mk ${y?'y':'n'}">${y?'✓':'✗'}</span><div><strong>${t(k,q)}</strong><small>${t(k+'d',q)}</small></div></li>`}).join('');
+ const top=per.slice(0,18),mx=Math.max(1,...per.map(p=>p.pl));
+ $('barsh').textContent=per.length>18?t('barsTop',{n:per.length}):t('barsAll');
+ $('bars').innerHTML=top.map((p,k)=>`<div class="bar${k<Math.min(3,per.length-1)&&per.length>3?' low':''}">${svgShape(p.i)}<i style="width:${Math.max(2,p.pl/mx*100)}%"></i><span>${p.pl}</span></div>`).join('')}
+
+/* ---------- Katalog ---------- */
+let sel=-1,catBox=0,catCols=1;
+function catalog(){const n=cfg.n,c=$('catcv'),s=n<=3?20:n<=5?14:n<=6?10:7;catBox=(n+2)*s;
+ const w=$('catbox').clientWidth-16;catCols=Math.max(1,Math.floor(w/catBox));const rows=Math.ceil(P.length/catCols),dpr=devicePixelRatio||1,cw=catCols*catBox,ch=rows*catBox;
+ c.width=cw*dpr;c.height=ch*dpr;c.style.width=cw+'px';c.style.height=ch+'px';const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+ P.forEach((pc,i)=>{const bx=(i%catCols)*catBox,by=Math.floor(i/catCols)*catBox,[pw,ph]=pc.d[0];
+  if(i===sel){g.fillStyle='#ffffff1a';g.fillRect(bx+2,by+2,catBox-4,catBox-4)}
+  pc.o[0].forEach(([x,y])=>tile(g,bx+(catBox-pw*s)/2+x*s,by+(catBox-ph*s)/2+y*s,s,pc.c))});
+ catText()}
+function catText(){if(!P.length)return;
+ $('cath').textContent=t('cath',{n:P.length,name:nm(cfg.n,P.length!==1)});
+ const f=[[stat.free,'fFree',cfg.mode==='frei'],[stat.one,'fOne',cfg.mode==='einseitig'],[stat.fixed,'fFixed']];
+ $('figs').innerHTML=f.map(([v,k,on])=>`<div class="${on?'on':''}"><b class="num">${fmt(v)}</b><span>${t(k)}</span></div>`).join('');
+ const e=$('catinfo');if(sel<0||!P[sel]){e.innerHTML=`<p class="lede" style="grid-column:1/-1;margin:0">${t('tap')}</p>`;return}
+ const pc=P[sel],c=pc.o[0],r=new Set(rots(c).map(hash)).size,a=new Set(all8(c).map(hash)).size;
+ e.innerHTML=`<pre>${mtx(c)}</pre><div><p style="margin-top:0">${t('key')} <code>${pc.key}</code></p><p>${r>1?t('rotN',{r}):t('rot1')}, ${a>r?t('chiral'):t('achiral')}.</p><button id="toA">${t('loadA')}</button></div>`;
+ $('toA').onclick=()=>{setGrid(A,c);paintEd();comp();$('cmp').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}}
+$('catcv').onclick=e=>{const r=e.currentTarget.getBoundingClientRect(),i=Math.floor((e.clientY-r.top)/catBox)*catCols+Math.floor((e.clientX-r.left)/catBox);if(i>=0&&i<P.length&&(e.clientX-r.left)<catCols*catBox){sel=i;catalog()}};
+
+/* ---------- Vergleich ---------- */
+const A=new Set(),B=new Set(),S=6;
+const cellsSet=set=>[...set].map(i=>[i%S,(i/S)|0]);
+function setGrid(set,c){set.clear();if(!c.length)return;c=norm(c);const[w,h]=dims(c);if(w>S||h>S)return;const ox=Math.floor((S-w)/2),oy=Math.floor((S-h)/2);c.forEach(([x,y])=>set.add((y+oy)*S+x+ox))}
+const edHTML=()=>Array.from({length:S*S},(_,i)=>`<button data-cell="${i}" aria-pressed="false"></button>`).join('');
+$('edA').innerHTML=edHTML();$('edB').innerHTML=edHTML();
+function paintEd(){for(const[id,set]of[['edA',A],['edB',B]])for(const b of $(id).children)b.setAttribute('aria-pressed',set.has(+b.dataset.cell))}
+for(const[id,set]of[['edA',A],['edB',B]])$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.cell;set.has(i)?set.delete(i):set.add(i);paintEd();comp()};
+const conn=c=>{if(!c.length)return false;const s=new Set(c.map(p=>p+'')),seen=new Set([c[0]+'']),st=[c[0]];while(st.length){const[x,y]=st.pop();for(const[dx,dy]of D4){const q=[x+dx,y+dy],k=q+'';if(s.has(k)&&!seen.has(k)){seen.add(k);st.push(q)}}}return seen.size===c.length};
+function comp(){const o=$('cmpout'),ca=cellsSet(A),cb=cellsSet(B),LBL=I18N[lang].lbl;
+ if(!conn(ca)||!conn(cb)){o.innerHTML=`<p id="verd">${t('noCmp')}</p><p class="lede">${t('needConn')}</p>`;return}
+ const a=norm(ca),b=norm(cb),ha=hash(a),hb=hash(b),fa=all8(a).map(hash),same=ha===hb,ri=fa.slice(0,4).indexOf(hb),fi=fa.indexOf(hb);
+ const v=a.length!==b.length?t('diffSize',{a:a.length,b:b.length}):same?t('same'):ri>=0?t('rotEq',{a:LBL[ri]}):fi>=0?t('mirEq',{a:LBL[fi]}):t('diff');
+ const pill=(y,k)=>`<span class="pill ${y?'y':'n'}">${y?'✓':'✗'} ${t(k)}</span>`;
+ o.innerHTML=`<p id="verd">${v}</p><div class="pills">${pill(same,'pSame')}${pill(ri>=0,'pRot')}${pill(fi>=0,'pCong')}</div>
+ <div class="two" style="gap:12px"><div><span class="lab">Matrix A · <code>${ha}</code></span><pre>${mtx(a)}</pre></div><div><span class="lab">Matrix B · <code>${hb}</code></span><pre>${mtx(b)}</pre></div></div>
+ <p style="font-size:14px;margin-top:12px" class="lede">${t('keyOne')}: <code>${canon(a,false)[0]}</code> / <code>${canon(b,false)[0]}</code><br>${t('keyFree')}: <code>${canon(a,true)[0]}</code> / <code>${canon(b,true)[0]}</code></p>
+ <span class="lab">${t('allA')}</span><ul class="ol">${fa.map((h,i)=>`<li class="${i===fi?'hit':''}">${LBL[i]}: <code>${h}</code></li>`).join('')}</ul>`}
+$('bRot').onclick=()=>{const c=cellsSet(B);if(c.length){setGrid(B,rot(norm(c)));paintEd();comp()}};
+$('bFlip').onclick=()=>{const c=cellsSet(B);if(c.length){setGrid(B,refl(norm(c)));paintEd();comp()}};
+$('bCopy').onclick=()=>{setGrid(B,cellsSet(A));paintEd();comp()};
+$('aClr').onclick=()=>{A.clear();paintEd();comp()};
+$('bClr').onclick=()=>{B.clear();paintEd();comp()};
+$('aRnd').onclick=()=>{const L=gen(Math.min(6,Math.max(2,cfg.n))).filter(c=>Math.max(...dims(c))<=S),c=L[Math.random()*L.length|0];setGrid(A,rots(c)[Math.random()*4|0]);
+ let d=rots(c)[Math.random()*4|0];if(Math.random()<.4)d=refl(d);setGrid(B,d);paintEd();comp()};
+
+/* ---------- Einstellungen ---------- */
+const defW=n=>Math.max(10,2*n+2),defH=n=>Math.max(20,2*defW(n));
+const save=()=>store.set('settings',{cfg,opt:{hint:opt.hint,fair:opt.fair}});
+function syncIn(){$('n').value=cfg.n;$('nv').textContent=t('sizeVal',{n:cfg.n,name:nm(cfg.n,cfg.n>1)});$('mode').value=cfg.mode;$('w').value=cfg.W;$('h').value=cfg.H;$('auto').checked=cfg.auto;$('hint').checked=opt.hint;$('pilot').checked=opt.pilot;$('fair').checked=opt.fair}
+let tm=0;
+function setup(restore){clearTimeout(tm);save();syncIn();PR=null;renderPre();showOv('calc');
+ tm=setTimeout(()=>{build(cfg.n,cfg.mode);sel=-1;precheck();catalog();newGame();
+  if(restore&&restore.W===G.W&&restore.H===G.H&&restore.B?.length===G.H&&restore.B.flat().every(v=>v>=0&&v<=P.length)){G.B=restore.B;G.score=restore.score|0;G.lines=restore.lines|0;G.level=restore.level|0||1;replan();ui()}
+  showOv(ok?'ready':'unplay')},30)}
+function setLang(l){if(!I18N[l])return;lang=l;store.set('lang',l);applyStatic();syncIn();renderPre();catText();comp();renderOv();info()}
+$('lang').onchange=()=>setLang($('lang').value);
+$('n').oninput=()=>{cfg.n=+$('n').value;if(cfg.auto){cfg.W=defW(cfg.n);cfg.H=defH(cfg.n)}setup()};
+$('mode').onchange=()=>{cfg.mode=$('mode').value;setup()};
+const clampIn=(v,a,b,d)=>Number.isFinite(v)?Math.min(b,Math.max(a,Math.round(v))):d;
+$('w').onchange=()=>{cfg.W=clampIn(+$('w').value,1,30,cfg.W);cfg.auto=false;setup()};
+$('h').onchange=()=>{cfg.H=clampIn(+$('h').value,2,60,cfg.H);cfg.auto=false;setup()};
+$('auto').onchange=()=>{cfg.auto=$('auto').checked;if(cfg.auto){cfg.W=defW(cfg.n);cfg.H=defH(cfg.n)}setup()};
+$('new').onclick=()=>{if(!ok)return;newGame();go()};
+$('hint').onchange=()=>{opt.hint=$('hint').checked;save();G&&replan()};
+$('pilot').onchange=()=>{opt.pilot=$('pilot').checked;G&&replan()};
+$('fair').onchange=()=>{opt.fair=$('fair').checked;save()};
+
+/* ---------- Eingabe ---------- */
+const KEYS={ArrowLeft:'l',ArrowRight:'r',ArrowDown:'d',ArrowUp:'cw',x:'cw',X:'cw',z:'ccw',Z:'ccw',y:'ccw',Y:'ccw',f:'f',F:'f',' ':'drop',c:'hold',C:'hold',p:'p',P:'p',Escape:'p'};
+addEventListener('keydown',e=>{const tg=e.target.tagName;if(/INPUT|SELECT|TEXTAREA/.test(tg)||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.key==='h'||e.key==='H'){$('hint').click();return}
+ if(e.key==='a'||e.key==='A'){$('pilot').click();return}
+ const m=KEYS[e.key];if(!m||!G)return;
+ const live=!G.over&&!G.paused;
+ if(m==='drop'&&!live){if(tg==='BUTTON')return;e.preventDefault();go();return}
+ if(!live&&m!=='p')return;
+ e.preventDefault();act(m)});
+let rep=0;
+for(const b of document.querySelectorAll('#pad button')){const m=b.dataset.m;
+ b.addEventListener('pointerdown',e=>{e.preventDefault();act(m);clearInterval(rep);if(/^[lrd]$/.test(m))rep=setInterval(()=>act(m),110)});
+ for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>clearInterval(rep))}
+cv.addEventListener('click',()=>{if(G&&!G.paused&&!G.over)act('cw')});
+
+const roBoard=new ResizeObserver(()=>{fit();G&&ui()});roBoard.observe($('boardcase'));
+let cw0=0;const roCat=new ResizeObserver(()=>{const w=$('catbox').clientWidth;if(w!==cw0&&P.length){cw0=w;catalog()}});roCat.observe($('catbox'));
+addEventListener('resize',fit);
+
+/* ---------- Offline (PWA) ---------- */
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){addEventListener('load',()=>{try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}})}
+
+/* ---------- Start ---------- */
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({cfg,opt,lang,A:[...A],B:[...B],g:G&&{B:G.B,score:G.score,lines:G.lines,level:G.level,W:G.W,H:G.H}}));
+function start(d){d=d||{};const saved=store.get('settings',null);
+ if(saved?.cfg)Object.assign(cfg,saved.cfg);if(saved?.opt)Object.assign(opt,saved.opt);
+ if(d.cfg)Object.assign(cfg,d.cfg);if(d.opt)Object.assign(opt,d.opt);if(I18N[d.lang])lang=d.lang;opt.pilot=false;
+ cfg.n=clampIn(+cfg.n,1,8,4);if(cfg.mode!=='frei')cfg.mode='einseitig';cfg.W=clampIn(+cfg.W,1,30,10);cfg.H=clampIn(+cfg.H,2,60,20);
+ if(Array.isArray(d.A)){d.A.forEach(i=>A.add(i));(d.B||[]).forEach(i=>B.add(i))}else{setGrid(A,[[0,0],[1,0],[2,0],[1,1]]);setGrid(B,[[0,0],[0,1],[0,2],[1,1]])}
+ applyStatic();paintEd();comp();setup(d.g);requestAnimationFrame(loop)}
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>
