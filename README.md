@@ -22,8 +22,11 @@ Keine Werbung, keine Käufe, kein Tracking, keine externen Quellen.
 | --- | --- |
 | `index.html` | Oberfläche (HTML, CSS, JS, Übersetzungstabelle `I18N`) |
 | `engine.js` | Spiellogik ohne DOM: Erzeugung, Hashing, Züge, Pfadsuche, Vorberechnung |
+| `data.js` | Vorberechnete Daten (von `tools/precompute.js` erzeugt): freie Formen n = 4–8 und Prüfergebnis der Standardfelder |
+| `worker.js` | Prüft eigene Feldgrößen im Hintergrund, damit die Seite bedienbar bleibt |
+| `tools/precompute.js` | Erzeugt `data.js` neu: `node tools/precompute.js` |
 | `BEWEIS.md` | Mathematische Beweise und ihre Grenzen |
-| `tests/run.js` | Tests gegen `engine.js` (OEIS, Redelmeier, Reihen-Garantie, Simulation) |
+| `tests/run.js` | Tests gegen `engine.js` (OEIS, Redelmeier, Reihen-Garantie, Abgleich von `data.js`, Simulation) |
 | `tests/ERGEBNIS.md` | Letztes Testergebnis |
 | `manifest.json` | PWA-Manifest (Vollbild, Hochformat, Icons) |
 | `sw.js` | Service Worker für den Offline-Betrieb |
@@ -73,3 +76,9 @@ Nach jedem Speichern schreibt es zusätzlich `localStorage['truegames.progress']
 ## Veröffentlichen mit GitHub Pages
 
 Settings → Pages → Source: „Deploy from a branch“, Branch `main`, Ordner `/ (root)`. Alle Pfade sind relativ, deshalb läuft das Spiel auch unter `https://<user>.github.io/polimetris/` und später auf einer eigenen Subdomain.
+
+## Vorberechnung im Programm
+
+Alles, was nicht vom Spielverlauf abhängt, steht fest in `data.js`: die 529 freien Formen für n = 4–8 als Matrix-Hashes und das Ergebnis der Spielbarkeitsprüfung (Breitensuche für jeden Stein im leeren Feld) für das Standardfeld jeder Größe in beiden Modi. Ein Spielstart braucht deshalb für jede Größe nur noch wenige Millisekunden (vorher bis zu 3 s bei n = 8). Die Tests rechnen alles ohne `data.js` neu und vergleichen. Wer Engine-Regeln ändert, führt danach `node tools/precompute.js` aus, sonst schlagen die Tests fehl.
+
+Im Spiel selbst rechnet nur noch die Pfadsuche für den fallenden Stein (Zielvorschau und Autopilot). Sie hängt von der aktuellen Belegung ab und lässt sich nicht vorberechnen, braucht aber bei jeder Größe nur etwa 1–3 ms pro Stein.

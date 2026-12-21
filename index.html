@@ -247,6 +247,7 @@ footer{color:var(--mute);font-size:14px}
 
 <footer class="band"><div class="wrap" data-i="foot">Bewertung des Autopiloten: Gesamthöhe, gelöschte Reihen, Löcher und Unebenheit der Oberfläche. Keine Werbung, keine Käufe, kein Tracking.</div></footer>
 
+<script src="data.js"></script>
 <script src="engine.js"></script>
 <script>
 {
@@ -268,7 +269,7 @@ de:{
  over:'Spiel vorbei',overS:'{s} Punkte, {l} Reihen, {p} Steine.',overSwaps:' {n} faire Tausche.',best:' Bestwert: {b}.',newBest:' Neuer Bestwert!',
  calc:'Rechne …',calcS:'Steine werden erzeugt und das Feld wird geprüft.',unplay:'Nicht spielbar',unplayS:'Die Vorberechnung hat Fehler gefunden. Details unter dem Spielfeld.',
  running:'Vorberechnung läuft …',vOk:'Das Feld {w} × {h} ist mit allen {n} Steinen spielbar',vOk1:'Das Feld {w} × {h} ist mit dem einen Stein spielbar',vBad:'Das Feld {w} × {h} ist nicht spielbar',
- presum:'Breitensuche für jeden Stein im leeren Feld: {s} Zustände in {ms} ms.',fix:' Passe Breite oder Höhe an, oder schalte die automatische Feldgröße ein.',
+ presum:'Breitensuche für jeden Stein im leeren Feld: {s} Zustände in {ms} ms.',presumC:'Breitensuche für jeden Stein im leeren Feld: {s} Zustände – vorberechnet und im Programm hinterlegt.',calcP:'Feld wird geprüft … {p} %',fix:' Passe Breite oder Höhe an, oder schalte die automatische Feldgröße ein.',
  c1:'Startplatz frei',c1d:'Jeder der {n} Steine erscheint in seiner flachsten Lage oben mittig, ohne den Rand zu berühren.',
  c2:'Breite {w} ≥ größte Ausdehnung {e}',c2d:'Jede Drehlage jedes Steins passt waagerecht ins Feld.',
  c3:'Höhe {h} ≥ {m}',c3d:'Doppelte Ausdehnung plus zwei Reihen: Raum zum Drehen über einem Stapel.',
@@ -286,7 +287,7 @@ de:{
  diffSize:'Verschieden: {a} gegen {b} Zellen',same:'Identisch: gleiche Matrix, gleicher Hash',rotEq:'Orientierungsgleich: B ist A um {a} gedreht',mirEq:'Kongruent: B ist A {a}',diff:'Verschieden: kein Hash der 8 Lagen passt',
  pSame:'gleich verschoben',pRot:'orientierungsgleich',pCong:'kongruent',keyOne:'Schlüssel einseitig',keyFree:'Schlüssel frei',allA:'Alle Lagen von A',
  lbl:['0°','90°','180°','270°','gespiegelt','gespiegelt + 90°','gespiegelt + 180°','gespiegelt + 270°'],
- h5:'Beweis und Tests',p5:'Satz: Auf jedem Feld, das die Vorberechnung besteht, räumt der gerade Stein jedes Profil aus lückenlosen Säulen mit Höhen gleichen Rests mod n restlos ab. Eine Garantie gegen jede Steinfolge gibt es nicht (Burgiel 1997). Alle Sätze und 146 automatische Prüfungen gegen den Spielcode: <a href="https://github.com/byoernn/polimetris/blob/main/BEWEIS.md">BEWEIS.md</a>.',
+ h5:'Beweis und Tests',p5:'Satz: Auf jedem Feld, das die Vorberechnung besteht, räumt der gerade Stein jedes Profil aus lückenlosen Säulen mit Höhen gleichen Rests mod n restlos ab. Eine Garantie gegen jede Steinfolge gibt es nicht (Burgiel 1997). Alle Sätze und 162 automatische Prüfungen gegen den Spielcode: <a href="https://github.com/byoernn/polimetris/blob/main/BEWEIS.md">BEWEIS.md</a>.',
  howH:'So rechnet Polimetris',h1:'Erzeugung',h2:'Matrix-Hash',h3:'Pfadsuche',h4:'Spielbarkeit',
  p1:'Ab dem Monomino wird jede Form um ein Nachbarfeld erweitert. Neue Formen landen nur dann im Satz, wenn ihr kanonischer Schlüssel noch fehlt. So entstehen 1, 1, 2, 5, 12, 35, 108, 369 freie Formen für Größe 1 bis 8; gespielt wird ab Größe 4.',
  p2:'Zellen werden in die linke obere Ecke geschoben und zeilenweise als Bits gelesen: <code>Breite×Höhe:Hex</code>. Der kleinste Hash aller 4 Drehlagen ist der Schlüssel für einseitig, der kleinste aller 8 Lagen der für frei.',
@@ -310,7 +311,7 @@ en:{
  over:'Game over',overS:'{s} points, {l} lines, {p} pieces.',overSwaps:' {n} fair swaps.',best:' Best: {b}.',newBest:' New best!',
  calc:'Computing …',calcS:'Generating pieces and checking the field.',unplay:'Not playable',unplayS:'The pre-check found problems. Details below the field.',
  running:'Pre-check running …',vOk:'The {w} × {h} field is playable with all {n} pieces',vOk1:'The {w} × {h} field is playable with its single piece',vBad:'The {w} × {h} field is not playable',
- presum:'Breadth-first search for every piece on the empty field: {s} states in {ms} ms.',fix:' Adjust width or height, or turn on automatic field size.',
+ presum:'Breadth-first search for every piece on the empty field: {s} states in {ms} ms.',presumC:'Breadth-first search for every piece on the empty field: {s} states – precomputed and stored in the program.',calcP:'Checking the field … {p} %',fix:' Adjust width or height, or turn on automatic field size.',
  c1:'Spawn position free',c1d:'Each of the {n} pieces appears in its flattest orientation at the top centre without touching a wall.',
  c2:'Width {w} ≥ largest extent {e}',c2d:'Every rotation of every piece fits horizontally.',
  c3:'Height {h} ≥ {m}',c3d:'Twice the extent plus two rows: room to rotate above a stack.',
@@ -328,7 +329,7 @@ en:{
  diffSize:'Different: {a} vs {b} cells',same:'Identical: same matrix, same hash',rotEq:'Rotation-equivalent: B is A rotated by {a}',mirEq:'Congruent: B is A {a}',diff:'Different: no hash of the 8 orientations matches',
  pSame:'equal by translation',pRot:'rotation-equivalent',pCong:'congruent',keyOne:'One-sided key',keyFree:'Free key',allA:'All orientations of A',
  lbl:['0°','90°','180°','270°','mirrored','mirrored + 90°','mirrored + 180°','mirrored + 270°'],
- h5:'Proof and tests',p5:'Theorem: on every field that passes the pre-check, the straight piece alone clears any profile of solid columns whose heights agree mod n. No strategy survives every piece sequence (Burgiel 1997). All theorems and 146 automated checks against the game code (in German): <a href="https://github.com/byoernn/polimetris/blob/main/BEWEIS.md">BEWEIS.md</a>.',
+ h5:'Proof and tests',p5:'Theorem: on every field that passes the pre-check, the straight piece alone clears any profile of solid columns whose heights agree mod n. No strategy survives every piece sequence (Burgiel 1997). All theorems and 162 automated checks against the game code (in German): <a href="https://github.com/byoernn/polimetris/blob/main/BEWEIS.md">BEWEIS.md</a>.',
  howH:'How Polimetris computes',h1:'Generation',h2:'Matrix hash',h3:'Path finding',h4:'Playability',
  p1:'Starting from the monomino, every shape is extended by one neighbouring cell. A new shape joins the set only if its canonical key is not there yet. This yields 1, 1, 2, 5, 12, 35, 108, 369 free shapes for sizes 1 to 8; the game uses sizes 4 and up.',
  p2:'Cells are pushed into the top-left corner and read row by row as bits: <code>width×height:hex</code>. The smallest hash of the 4 rotations is the one-sided key; the smallest of all 8 orientations is the free key.',
@@ -513,11 +514,19 @@ function renderProg(){const l=tier(),T=TIERS[l],N=TIERS[l+1],nmT=x=>lang==='de'?
 /* ---------- Vorberechnung ---------- */
 let PR=null;
 const svgShape=(p,s=7)=>{const pc=P[p],[w,h]=pc.d[0];return`<svg width="${w*s}" height="${h*s}" viewBox="0 0 ${w*s} ${h*s}" aria-hidden="true">${pc.o[0].map(([x,y])=>`<rect x="${x*s+.5}" y="${y*s+.5}" width="${s-1}" height="${s-1}" fill="${pc.c.b}"/>`).join('')}</svg>`};
-function precheck(){PR=analyze(cfg.n,cfg.W,cfg.H);ok=PR.ok;renderPre();return ok}
+// Default fields come from data.js (tools/precompute.js); other fields are checked in worker.js, or here as a fallback.
+let wk=null,wkId=0;
+function precheck(done){const id=++wkId,n=cfg.n,mode=cfg.mode,W=cfg.W,H=cfg.H,fin=r=>{PR=r;ok=r.ok;renderPre();done&&done()};
+ const c=EN.cachedAnalysis(n,mode,W,H);if(c)return fin(c);
+ if(!wk&&window.Worker&&location.protocol!=='file:')try{wk=new Worker('worker.js')}catch(e){wk=null}
+ if(!wk)return fin(analyze(n,W,H));
+ wk.onmessage=({data:d})=>{if(d.id!==wkId)return;if(d.progress!=null){$('ovs').textContent=t('calcP',{p:Math.round(d.progress*100)});return}fin(d.result)};
+ wk.onerror=()=>{wk=null;if(id===wkId)fin(analyze(n,W,H))};
+ wk.postMessage({id,n,mode,W,H})}
 function renderPre(){if(!PR){$('verdict').textContent=t('running');$('presum').textContent='';return}
  const{W,H,n,C,states,ms,per}=PR;
  $('verdict').textContent=ok?t(P.length>1?'vOk':'vOk1',{w:W,h:H,n:P.length}):t('vBad',{w:W,h:H});
- $('presum').textContent=t('presum',{s:fmt(states),ms})+(ok?'':t('fix'));
+ $('presum').textContent=t(PR.cached?'presumC':'presum',{s:fmt(states),ms})+(ok?'':t('fix'));
  $('checks').innerHTML=C.map(([y,k,p])=>{const q={...p,name:nm(n),rows:t(n>1?'rowN':'row1')};return`<li><span class="mk ${y?'y':'n'}">${y?'✓':'✗'}</span><div><strong>${t(k,q)}</strong><small>${t(k+'d',q)}</small></div></li>`}).join('');
  const top=per.slice(0,18),mx=Math.max(1,...per.map(p=>p.pl));
  $('barsh').textContent=per.length>18?t('barsTop',{n:per.length}):t('barsAll');
@@ -574,9 +583,9 @@ const save=()=>store.set('settings',{cfg,opt:{hint:opt.hint,fair:opt.fair}});
 function syncIn(){$('n').value=cfg.n;$('nv').textContent=t('sizeVal',{n:cfg.n,name:nm(cfg.n,cfg.n>1)});$('mode').value=cfg.mode;$('w').value=cfg.W;$('h').value=cfg.H;$('auto').checked=cfg.auto;$('hint').checked=opt.hint;$('pilot').checked=opt.pilot;$('fair').checked=opt.fair}
 let tm=0;
 function setup(restore){clearTimeout(tm);save();syncIn();PR=null;renderPre();showOv('calc');
- tm=setTimeout(()=>{build(cfg.n,cfg.mode);sel=-1;precheck();catalog();newGame();
+ tm=setTimeout(()=>{build(cfg.n,cfg.mode);sel=-1;catalog();precheck(()=>{newGame();
   if(restore&&restore.W===G.W&&restore.H===G.H&&restore.B?.length===G.H&&restore.B.flat().every(v=>v>=0&&v<=P.length)){G.B=restore.B;G.score=restore.score|0;G.lines=restore.lines|0;G.level=restore.level|0||1;replan();ui()}
-  showOv(ok?'ready':'unplay')},30)}
+  showOv(ok?'ready':'unplay')})},30)}
 function setLang(l){if(!I18N[l])return;lang=l;store.set('lang',l);applyStatic();syncIn();renderPre();catText();comp();renderOv();info();renderProg()}
 $('lang').onchange=()=>setLang($('lang').value);
 $('n').oninput=()=>{cfg.n=+$('n').value;if(cfg.auto){cfg.W=defW(cfg.n);cfg.H=defH(cfg.n)}setup()};

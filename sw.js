@@ -1,10 +1,12 @@
 // Polimetris service worker: caches all files so the game runs offline.
 // Bump VERSION whenever any file changes, so clients pick up the new build.
-const VERSION = 'polimetris-v5';
+const VERSION = 'polimetris-v6';
 const FILES = [
   './',
   'index.html',
+  'data.js',
   'engine.js',
+  'worker.js',
   'manifest.json',
   'fonts/inter-latin-400-normal.woff2',
   'fonts/inter-latin-600-normal.woff2',

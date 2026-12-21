@@ -174,6 +174,10 @@ Weil kein Satz dieses Dokuments eine bestimmte Größe voraussetzt, gelten alle 
 
 ---
 
+## 7. Vorberechnete Daten
+
+Die Formen (Satz 1–3) und das Ergebnis der Vorberechnung (Satz 4 und 8) für die Standardfelder hängen nur von n, dem Modus und der Feldgröße ab, nicht vom Spielverlauf. Sie stehen deshalb fest in `data.js`. Das ändert nichts an den Sätzen: Die Tests (Gruppe *Statische Daten*) erzeugen alle Formen und alle Prüfungen ohne `data.js` neu und verlangen Gleichheit, Form für Form und Zahl für Zahl. Die Beweise gelten also für genau die Daten, mit denen gespielt wird.
+
 ## Tests ausführen
 
 ```sh

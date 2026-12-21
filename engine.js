@@ -1,11 +1,14 @@
 /* Polimetris engine: polyomino generation, matrix hashing, moves, path search and playability check.
    Shared by the game (index.html) and the tests (tests/run.js). No DOM access here. */
 (function (root, factory) {
-  const E = factory();
+  const E = factory(root);
   if (typeof module === 'object' && module.exports) module.exports = E;
   else root.PolyEngine = E;
-})(this, function () {
+})(this, function (root) {
   'use strict';
+  // Precomputed data (data.js, written by tools/precompute.js). In the browser and in the worker it is loaded
+  // before this file; in Node the tests switch it on with useData(). tests/run.js checks it against a full recomputation.
+  let DATA = (root && root.PolyData) || null;
   const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
   /* ---------- Geometrie und Hashing ---------- */
@@ -37,6 +40,14 @@
     c.forEach(([x, y]) => (m[y][x] = '1'));
     return m.map(r => r.join(' ')).join('\n');
   };
+  // Inverse of hash(): the cells of a normalised shape.
+  function fromHash(h) {
+    const m = /^(\d+)×(\d+):([0-9A-F]+)$/.exec(h);
+    if (!m) throw new Error('bad hash ' + h);
+    const w = +m[1], hh = +m[2], bits = BigInt('0x' + m[3]).toString(2).padStart(w * hh, '0'), c = [];
+    for (let i = 0; i < bits.length; i++) if (bits[i] === '1') c.push([i % w, Math.floor(i / w)]);
+    return norm(c);
+  }
   const connected = c => {
     if (!c.length) return false;
     const s = new Set(c.map(p => p + '')), seen = new Set([c[0] + '']), st = [c[0]];
@@ -52,6 +63,7 @@
   const GEN = {};
   function gen(n) {
     if (GEN[n]) return GEN[n];
+    if (DATA && DATA.free && DATA.free[n]) return (GEN[n] = DATA.free[n].map(fromHash));
     let cur = new Map([['1×1:1', [[0, 0]]]]);
     for (let k = 2; k <= n; k++) {
       const nx = new Map();
@@ -194,11 +206,20 @@
   }
 
   /* ---------- Vorberechnung der Spielbarkeit ---------- */
-  function analyze(n, W, H) {
+  const dataKey = (n, mode, W, H) => `${n}-${mode}-${W}x${H}`;
+  // Stored result of analyze() for this field, or null. Call after build(n, mode).
+  function cachedAnalysis(n, mode, W, H) {
+    const d = DATA && DATA.analysis && DATA.analysis[dataKey(n, mode, W, H)];
+    if (!d || d.pieces !== P.length) return null;
+    return { ok: d.ok, W, H, n, C: d.C, states: d.states, ms: 0, cached: true, per: d.per.map(([i, pl]) => ({ i, pl })) };
+  }
+  function analyze(n, W, H, mode, onProgress) {
+    if (mode) { const c = cachedAnalysis(n, mode, W, H); if (c) return c; }
     const t0 = Date.now(), E = field(W, H, n);
     const ext = Math.max(...P.flatMap(p => p.d.flat()));
     let states = 0, spawnOk = true, lineCols = 0, minCols = W, minOr = 1; const per = [];
     P.forEach((pc, i) => {
+      if (onProgress && i % 8 === 0) onProgress(i, P.length);
       const s = spawnAt(E, i);
       if (!fits(E, s)) { spawnOk = false; per.push({ i, pl: 0 }); minCols = 0; return; }
       const R = search(E, s); states += R.size;
@@ -222,6 +243,7 @@
   return {
     D4, norm, dims, rot, refl, rots, all8, hash, canon, mtx, connected, gen, build, mk,
     blank, field, fits, kickList, flipO, turn, next, K, grounded, cellsOf, spawnAt, search, route, place, rate, plan, analyze,
-    defW, defH, get P() { return P; }
+    defW, defH, fromHash, cachedAnalysis, dataKey, get P() { return P; },
+    useData(d) { DATA = d || null; for (const k in GEN) delete GEN[k]; }
   };
 });

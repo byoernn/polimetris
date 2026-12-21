@@ -2,7 +2,7 @@
 
 Erzeugt von `node tests/run.js` am 2026-12-21. Die Sätze stehen in [BEWEIS.md](../BEWEIS.md).
 
-**146 von 146 Prüfungen bestanden.**
+**162 von 162 Prüfungen bestanden.**
 
 ## Satz 3: Anzahlen
 
@@ -39,7 +39,7 @@ Erzeugt von `node tests/run.js` am 2026-12-21. Die Sätze stehen in [BEWEIS.md](
 - ✅ Redelmeier n = 8: 2725 feste Formen
 - ✅ Redelmeier n = 9: 9910 feste Formen
 - ✅ Redelmeier n = 10: 36446 feste Formen
-- ✅ n = 8: gleiche 369 Klassen wie die Erzeugung (369 Klassen, 126 ms)
+- ✅ n = 8: gleiche 369 Klassen wie die Erzeugung (369 Klassen, 114 ms)
 
 ## Satz 1: Erzeugung
 
@@ -99,36 +99,55 @@ Erzeugt von `node tests/run.js` am 2026-12-21. Die Sätze stehen in [BEWEIS.md](
 - ✅ frei, n = 7: 40 zufällige Profile (Höhen ≡ c mod 7) restlos abgeräumt, 343 Reihen
 - ✅ frei, n = 8: 40 zufällige Profile (Höhen ≡ c mod 8) restlos abgeräumt, 392 Reihen
 
+## Statische Daten
+
+- ✅ n = 4: 5 gespeicherte freie Formen gleich der Erzeugung
+- ✅ n = 5: 12 gespeicherte freie Formen gleich der Erzeugung
+- ✅ n = 6: 35 gespeicherte freie Formen gleich der Erzeugung
+- ✅ n = 7: 108 gespeicherte freie Formen gleich der Erzeugung
+- ✅ n = 8: 369 gespeicherte freie Formen gleich der Erzeugung
+- ✅ einseitig, n = 4: data.js gleich der Neuberechnung im Standardfeld
+- ✅ einseitig, n = 5: data.js gleich der Neuberechnung im Standardfeld
+- ✅ einseitig, n = 6: data.js gleich der Neuberechnung im Standardfeld
+- ✅ einseitig, n = 7: data.js gleich der Neuberechnung im Standardfeld
+- ✅ einseitig, n = 8: data.js gleich der Neuberechnung im Standardfeld
+- ✅ frei, n = 4: data.js gleich der Neuberechnung im Standardfeld
+- ✅ frei, n = 5: data.js gleich der Neuberechnung im Standardfeld
+- ✅ frei, n = 6: data.js gleich der Neuberechnung im Standardfeld
+- ✅ frei, n = 7: data.js gleich der Neuberechnung im Standardfeld
+- ✅ frei, n = 8: data.js gleich der Neuberechnung im Standardfeld
+- ✅ Spielstart aus data.js für n = 4..8, beide Modi: gleiche Steine, Prüfung ohne Suche (373 ms für alle zusammen)
+
 ## Vorberechnung
 
-- ✅ einseitig, n = 4: Standardfeld 10 × 20 spielbar (4417 Zustände, 16 ms)
+- ✅ einseitig, n = 4: Standardfeld 10 × 20 spielbar (4417 Zustände, 8 ms)
 - ✅ einseitig, n = 4: Breite 3 < Ausdehnung wird abgelehnt
 - ✅ einseitig, n = 4: Höhe 9 wird abgelehnt
-- ✅ einseitig, n = 5: Standardfeld 12 × 24 spielbar (16142 Zustände, 31 ms)
+- ✅ einseitig, n = 5: Standardfeld 12 × 24 spielbar (16142 Zustände, 30 ms)
 - ✅ einseitig, n = 5: Breite 4 < Ausdehnung wird abgelehnt
 - ✅ einseitig, n = 5: Höhe 11 wird abgelehnt
-- ✅ einseitig, n = 6: Standardfeld 14 × 28 spielbar (72063 Zustände, 148 ms)
+- ✅ einseitig, n = 6: Standardfeld 14 × 28 spielbar (72063 Zustände, 151 ms)
 - ✅ einseitig, n = 6: Breite 5 < Ausdehnung wird abgelehnt
 - ✅ einseitig, n = 6: Höhe 13 wird abgelehnt
-- ✅ einseitig, n = 7: Standardfeld 16 × 32 spielbar (306765 Zustände, 665 ms)
+- ✅ einseitig, n = 7: Standardfeld 16 × 32 spielbar (306765 Zustände, 688 ms)
 - ✅ einseitig, n = 7: Breite 6 < Ausdehnung wird abgelehnt
 - ✅ einseitig, n = 7: Höhe 15 wird abgelehnt
-- ✅ einseitig, n = 8: Standardfeld 18 × 36 spielbar (1392846 Zustände, 3115 ms)
+- ✅ einseitig, n = 8: Standardfeld 18 × 36 spielbar (1392846 Zustände, 3262 ms)
 - ✅ einseitig, n = 8: Breite 7 < Ausdehnung wird abgelehnt
 - ✅ einseitig, n = 8: Höhe 17 wird abgelehnt
-- ✅ frei, n = 4: Standardfeld 10 × 20 spielbar (6354 Zustände, 13 ms)
+- ✅ frei, n = 4: Standardfeld 10 × 20 spielbar (6354 Zustände, 14 ms)
 - ✅ frei, n = 4: Breite 3 < Ausdehnung wird abgelehnt
 - ✅ frei, n = 4: Höhe 9 wird abgelehnt
-- ✅ frei, n = 5: Standardfeld 12 × 24 spielbar (21508 Zustände, 46 ms)
+- ✅ frei, n = 5: Standardfeld 12 × 24 spielbar (21508 Zustände, 55 ms)
 - ✅ frei, n = 5: Breite 4 < Ausdehnung wird abgelehnt
 - ✅ frei, n = 5: Höhe 11 wird abgelehnt
-- ✅ frei, n = 6: Standardfeld 14 × 28 spielbar (84356 Zustände, 206 ms)
+- ✅ frei, n = 6: Standardfeld 14 × 28 spielbar (84356 Zustände, 210 ms)
 - ✅ frei, n = 6: Breite 5 < Ausdehnung wird abgelehnt
 - ✅ frei, n = 6: Höhe 13 wird abgelehnt
-- ✅ frei, n = 7: Standardfeld 16 × 32 spielbar (338294 Zustände, 899 ms)
+- ✅ frei, n = 7: Standardfeld 16 × 32 spielbar (338294 Zustände, 890 ms)
 - ✅ frei, n = 7: Breite 6 < Ausdehnung wird abgelehnt
 - ✅ frei, n = 7: Höhe 15 wird abgelehnt
-- ✅ frei, n = 8: Standardfeld 18 × 36 spielbar (1461578 Zustände, 4330 ms)
+- ✅ frei, n = 8: Standardfeld 18 × 36 spielbar (1461578 Zustände, 4372 ms)
 - ✅ frei, n = 8: Breite 7 < Ausdehnung wird abgelehnt
 - ✅ frei, n = 8: Höhe 17 wird abgelehnt
 

@@ -151,13 +151,37 @@ for (const mode of ['einseitig', 'frei']) for (const n of SIZES) {
 }
 
 /* ---------- 5. Vorberechnung ---------- */
+const DATA = require('../data.js');
+for (const n of SIZES) {
+  const fresh = E.gen(n).map(E.hash), stored = DATA.free[n] || [];
+  check('Statische Daten', `n = ${n}: ${stored.length} gespeicherte freie Formen gleich der Erzeugung`,
+    stored.length === fresh.length && stored.every((h, i) => h === fresh[i] && E.hash(E.fromHash(h)) === h));
+}
 for (const mode of ['einseitig', 'frei']) for (const n of SIZES) {
   E.build(n, mode);
   const W = E.defW(n), H = E.defH(n), A = E.analyze(n, W, H);
   check('Vorberechnung', `${mode}, n = ${n}: Standardfeld ${W} × ${H} spielbar`, A.ok, `${A.states} Zustände, ${A.ms} ms`);
+  // data.js must hold exactly what the runtime computes (this run uses no stored data).
+  const D = DATA.analysis[E.dataKey(n, mode, W, H)];
+  const same = D && D.pieces === E.P.length && D.ok === A.ok && D.states === A.states &&
+    JSON.stringify(D.C) === JSON.stringify(A.C) && JSON.stringify(D.per) === JSON.stringify(A.per.map(p => [p.i, p.pl]));
+  check('Statische Daten', `${mode}, n = ${n}: data.js gleich der Neuberechnung im Standardfeld`, same);
   const ext = Math.max(...E.P.flatMap(p => p.d.flat()));
   check('Vorberechnung', `${mode}, n = ${n}: Breite ${ext - 1} < Ausdehnung wird abgelehnt`, !E.analyze(n, ext - 1, H).ok);
   check('Vorberechnung', `${mode}, n = ${n}: Höhe ${2 * ext + 1} wird abgelehnt`, !E.analyze(n, W, 2 * ext + 1).ok);
+}
+
+{
+  // With data.js switched on, the engine gives the same pieces and the same check result, without searching.
+  E.useData(DATA); let okAll = true; const t0 = Date.now();
+  for (const mode of ['einseitig', 'frei']) for (const n of SIZES) {
+    const keys = E.build(n, mode).P.map(p => p.key).join();
+    const c = E.cachedAnalysis(n, mode, E.defW(n), E.defH(n));
+    E.useData(null); const ref = E.build(n, mode).P.map(p => p.key).join(); E.useData(DATA);
+    okAll = okAll && keys === ref && !!c && c.ok && c.cached;
+  }
+  E.useData(null);
+  check('Statische Daten', `Spielstart aus data.js für n = ${SIZES[0]}..${SIZES[SIZES.length - 1]}, beide Modi: gleiche Steine, Prüfung ohne Suche`, okAll, `${Date.now() - t0} ms für alle zusammen`);
 }
 
 /* ---------- 6. Pfadsuche ---------- */
