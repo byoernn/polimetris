@@ -378,7 +378,8 @@ function spawn(p){
  replan()}
 function replan(){if(opt.hint)G.hintUsed=true;G.plan=(opt.hint||opt.pilot)&&!G.over?plan(G,G.cur):null;G.pi=1;info()}
 // Full rows are scored at once, then shown for CLR ms (flash, sparks, rows above slide down) before they leave the board.
-const calm=matchMedia('(prefers-reduced-motion: reduce)'),CLR=()=>calm.matches?160:560;
+// HOLD: the completed rows first stay visible as they are, so the player sees them full; then they dissolve.
+const calm=matchMedia('(prefers-reduced-motion: reduce)'),HOLD=()=>calm.matches?140:200,CLR=()=>HOLD()+(calm.matches?160:560);
 function lock(){const s=G.cur;let over=false;for(const[x,y]of cellsOf(s)){if(y<0)over=true;else G.B[y][x]=s.p+1}
  const rows=[];G.B.forEach((r,y)=>{if(r.every(v=>v))rows.push(y)});const k=rows.length;
  G.pieces++;
@@ -394,9 +395,9 @@ const fxc=$('fxc'),fg=fxc.getContext('2d');
 const scoreEl=()=>[$('msc'),$('sc')].find(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.bottom>0&&r.top<innerHeight})||$('sc');
 const fx={parts:[],pops:[],dust:[],pend:0,
  burst(rows,B){if(calm.matches)return;const W=B[0].length;for(const y of rows)for(let x=0;x<W;x++){const c=P[B[y][x]-1].c;
-  for(let i=0;i<3;i++)this.parts.push({x:x+.5,y:y+.5,vx:(Math.random()-.5)*7+(x-W/2)/W*4,vy:-Math.random()*6-1.5,l:0,L:500+Math.random()*450,c:i?c.l:'#fff'})}},
+  for(let i=0;i<3;i++)this.parts.push({x:x+.5,y:y+.5,vx:(Math.random()-.5)*7+(x-W/2)/W*4,vy:-Math.random()*6-1.5,l:-HOLD(),L:500+Math.random()*450,c:i?c.l:'#fff'})}},
  pop(k,pts,lvUp,rows){const y=rows.reduce((a,b)=>a+b,0)/rows.length+.5;
-  this.pops.push({t:0,y:Math.min(y,G.H-3),big:t('clr'+Math.min(k,8)),small:'+'+fmt(pts),k,lv:lvUp?t('lvUp',{n:lvUp}):''});
+  this.pops.push({t:-HOLD(),y:Math.min(y,G.H-3),big:t('clr'+Math.min(k,8)),small:'+'+fmt(pts),k,lv:lvUp?t('lvUp',{n:lvUp}):''});
   this.collect(rows,pts)},
  // XP dust: one mote per cleared cell flies to the score; the shown score rises as the motes arrive.
  collect(rows,pts){if(calm.matches)return;const r=cv.getBoundingClientRect(),W=G.W,cells=[];
@@ -404,7 +405,7 @@ const fx={parts:[],pops:[],dust:[],pend:0,
   const step=Math.max(1,Math.ceil(cells.length/70)),use=cells.filter((_,i)=>i%step===0);let left=pts;
   use.forEach(([x,y,c],i)=>{const v=i===use.length-1?left:Math.floor(pts/use.length);left-=v;
    const sx=r.left+(x+.5)*cs,sy=r.top+(y+.5)*cs,a=Math.random()*Math.PI*2,sp=30+Math.random()*50;
-   this.dust.push({sx,sy,bx:sx+Math.cos(a)*sp,by:sy+Math.sin(a)*sp-30,t:-(140+Math.random()*120),T:520+Math.random()*260+i*6,v,c:c.l})});
+   this.dust.push({sx,sy,bx:sx+Math.cos(a)*sp,by:sy+Math.sin(a)*sp-30,t:-(HOLD()+140+Math.random()*120),T:520+Math.random()*260+i*6,v,c:c.l})});
   this.pend+=pts;ui()},
  dustStep(dt){if(!this.dust.length)return this.dust.length;const tg=scoreEl().getBoundingClientRect(),tx=tg.left+tg.width/2,ty=tg.top+tg.height/2;let hit=0;
   this.dust=this.dust.filter(d=>{d.t+=dt;d.tx=tx;d.ty=ty;if(d.t>=d.T){this.pend-=d.v;hit++;return false}return true});
@@ -419,11 +420,11 @@ const fx={parts:[],pops:[],dust:[],pend:0,
    const r=Math.max(2.5,cs*.16)*s,gr=fg.createRadialGradient(x,y,0,x,y,r*3);gr.addColorStop(0,'#fff');gr.addColorStop(.3,d.c);gr.addColorStop(1,'#0000');
    fg.fillStyle=gr;fg.beginPath();fg.arc(x,y,r*3,0,7);fg.fill()}
   fg.globalCompositeOperation='source-over'},
- step(dt){this.parts=this.parts.filter(p=>(p.l+=dt)<p.L);for(const p of this.parts){const s=dt/1000;p.vy+=14*s;p.x+=p.vx*s;p.y+=p.vy*s}
+ step(dt){this.parts=this.parts.filter(p=>(p.l+=dt)<p.L);for(const p of this.parts){if(p.l<0)continue;const s=dt/1000;p.vy+=14*s;p.x+=p.vx*s;p.y+=p.vy*s}
   this.pops=this.pops.filter(p=>(p.t+=dt)<900)},
- draw(g,W){for(const p of this.parts){g.globalAlpha=Math.max(0,1-p.l/p.L);g.fillStyle=p.c;const r=Math.max(2,cs*.14)*(1-p.l/p.L*.6);g.fillRect(p.x*cs-r/2,p.y*cs-r/2,r,r)}g.globalAlpha=1;
+ draw(g,W){for(const p of this.parts){if(p.l<0)continue;g.globalAlpha=Math.max(0,1-p.l/p.L);g.fillStyle=p.c;const r=Math.max(2,cs*.14)*(1-p.l/p.L*.6);g.fillRect(p.x*cs-r/2,p.y*cs-r/2,r,r)}g.globalAlpha=1;
   // Quiet label beside the action: small, half transparent, one line; bigger clears get a little more presence.
-  for(const p of this.pops){const D=900,peak=Math.min(.85,.5+.09*(p.k-1)),a=peak*(p.t<100?p.t/100:p.t>600?Math.max(0,(D-p.t)/300):1),
+  for(const p of this.pops){if(p.t<0)continue;const D=900,peak=Math.min(.85,.5+.09*(p.k-1)),a=peak*(p.t<100?p.t/100:p.t>600?Math.max(0,(D-p.t)/300):1),
    Y=(p.y-.3-p.t/D*.9)*cs,X=W*cs/2,f=Math.max(11,Math.min(W*cs/10,cs*(.5+.07*p.k)))*(.92+.08*Math.min(1,p.t/200));
    g.save();g.globalAlpha=a;g.textBaseline='middle';g.lineJoin='round';g.lineWidth=Math.max(2,f*.12);g.strokeStyle='#0e0b09';
    g.font=`700 ${f}px "Chakra Petch",sans-serif`;const w1=g.measureText(p.big+' ').width;g.font=`600 ${f*.8}px "Chakra Petch",sans-serif`;const w2=g.measureText(p.small).width;
@@ -458,7 +459,7 @@ function fit(){if(!G)return;const wl=$('well'),aw=wl.clientWidth-16,ah=inPlay()?
 function draw(){if(!G)return;const g=cx,W=G.W,H=G.H;
  g.fillStyle='#0e0b09';g.fillRect(0,0,W*cs,H*cs);
  g.fillStyle='#ffffff14';for(let y=0;y<H;y++)for(let x=0;x<W;x++)g.fillRect(x*cs+cs/2-1,y*cs+cs/2-1,2,2);
- if(G.clr){const c=G.clr,D=CLR(),u=Math.min(1,c.t/D),rm=new Set(c.rows),
+ if(G.clr){const c=G.clr,D=CLR()-HOLD(),u=Math.max(0,Math.min(1,(c.t-HOLD())/D)),hold=c.t<HOLD()?c.t/HOLD():0,rm=new Set(c.rows),
    fall=Math.max(0,(u-.6)/.4),ease=1-(1-fall)**3,flash=u<.25?u/.25:Math.max(0,1-(u-.25)/.35),shrink=Math.max(0,(u-.18)/.45);
   for(let y=0;y<H;y++){const cl=rm.has(y);let below=0;if(!cl)for(const r of c.rows)if(r>y)below++;
    const oy=(y+below*ease)*cs;
@@ -466,6 +467,7 @@ function draw(){if(!G)return;const g=cx,W=G.W,H=G.H;
     if(!cl){tile(g,x*cs,oy,cs,P[v-1].c);continue}
     if(shrink>=1)continue;const z=cs*(1-shrink),wave=Math.min(1,Math.max(0,shrink*1.6-Math.abs(x-(W-1)/2)/W));
     const zz=z*(1-wave*.5);tile(g,x*cs+(cs-zz)/2,y*cs+(cs-zz)/2,zz,P[v-1].c)}
+   if(cl&&hold>0){g.globalAlpha=.28*hold;g.fillStyle='#fff';g.fillRect(0,y*cs,W*cs,cs);g.globalAlpha=1}
    if(cl&&flash>0){g.globalAlpha=flash*.85;g.fillStyle='#fff';g.fillRect(0,y*cs+cs*(1-Math.max(.15,1-shrink))/2,W*cs,cs*Math.max(.15,1-shrink));g.globalAlpha=1}}
   const gl=g.createLinearGradient(0,0,W*cs,0);gl.addColorStop(0,'#ffd23a00');gl.addColorStop(.5,'#ffd23a');gl.addColorStop(1,'#ffd23a00');
   if(u<.6){g.globalAlpha=1-u/.6;g.fillStyle=gl;for(const y of c.rows)g.fillRect(0,y*cs+cs/2-1.5,W*cs,3);g.globalAlpha=1}}
