@@ -1,0 +1,151 @@
+# Mathematische Grundlagen von Polimetris
+
+Dieses Dokument beweist die Aussagen, auf denen das Spiel beruht, und nennt die Grenzen dessen, was sich beweisen lässt. Jede Aussage wird von `tests/run.js` gegen den echten Spielcode (`engine.js`) geprüft. Das letzte Ergebnis steht in [tests/ERGEBNIS.md](tests/ERGEBNIS.md).
+
+**Kurzfassung**
+
+1. Die Erzeugung liefert jedes Polyomino einer Größe genau einmal (Satz 1, 2, 3; geprüft bis Größe 10 gegen OEIS und eine unabhängige Zählung).
+2. Zwei Polyominos sind genau dann gleich, gedreht oder gespiegelt, wenn ihre kanonischen Matrix-Hashes übereinstimmen (Satz 2).
+3. Auf einem Feld, das die Vorberechnung besteht, kann man **immer** volle Reihen bilden: Ein leeres Feld und jedes Profil aus lückenlosen Säulen mit passenden Höhen räumt der gerade Stein allein restlos ab (Satz 4, 5).
+4. Eine Garantie, dass man **jede** Steinfolge überlebt, gibt es nicht. Für Tetrominos ist das bewiesen (Satz 7). Für den Beutel im Spiel messen wir deshalb, statt zu beweisen.
+
+---
+
+## 1. Begriffe
+
+Ein **n-Polyomino** ist eine Menge von n Zellen des Gitters ℤ², die über gemeinsame Kanten zusammenhängt.
+
+Drei Gleichheitsbegriffe, jeweils durch eine Gruppe von Abbildungen gegeben:
+
+| Begriff | erlaubt | Gruppe G | im Spiel |
+| --- | --- | --- | --- |
+| fest | Verschiebung | {id} | jede Lage zählt einzeln |
+| einseitig, *orientierungsgleich* | Verschiebung, Drehung um 90° | C₄ (4 Elemente) | Steinsatz „einseitig“, wie Tetris |
+| frei, *kongruent* | zusätzlich Spiegelung | D₄ (8 Elemente) | Steinsatz „frei“, mit Spiegeltaste |
+
+Zwei Polyominos P, Q heißen G-äquivalent (P ~ Q), wenn Q = g(P) + v für ein g ∈ G und einen Verschiebungsvektor v gilt. Weil G eine Gruppe ist, ist ~ eine Äquivalenzrelation: Sie ist reflexiv (id ∈ G), symmetrisch (g⁻¹ ∈ G) und transitiv (g·h ∈ G).
+
+**Normierung.** N(P) verschiebt P so, dass die kleinste x- und die kleinste y-Koordinate 0 sind. Es gilt N(P + v) = N(P).
+
+**Matrix-Hash.** Für normiertes P mit Breite w und Höhe h ist h(P) der Text `w×h:` gefolgt von der Bitmatrix, zeilenweise gelesen und als Hexadezimalzahl geschrieben. Beispiel T-Tetromino: Matrix `111/010`, Bits `111010` = 3A, also `3×2:3A`.
+
+**Kanonischer Schlüssel.** k_G(P) = min { h(N(g(P))) : g ∈ G }, das kleinste Element bezüglich der Textordnung.
+
+---
+
+## 2. Erzeugung
+
+### Satz 1 (Vollständigkeit)
+Jedes (n+1)-Polyomino Q entsteht aus einem n-Polyomino durch Anfügen einer Nachbarzelle.
+
+**Beweis.** Der Nachbarschaftsgraph von Q (Knoten: Zellen, Kanten: gemeinsame Seiten) ist zusammenhängend und hat daher einen Spannbaum T. Ein Baum mit mindestens zwei Knoten hat mindestens zwei Blätter. Sei c ein Blatt. T − c ist wieder ein Baum, also ist Q − c zusammenhängend, d. h. ein n-Polyomino. c ist Nachbar seines Elternknotens, also Q = (Q − c) ∪ {c} mit c benachbart zu Q − c. ∎
+
+**Folgerung (der Algorithmus verliert keine Klasse).** Das Programm speichert pro Klasse nur einen Vertreter R und erweitert R um jede freie Nachbarzelle. Sei Q ein (n+1)-Polyomino und Q − c wie oben. Q − c ist äquivalent zu seinem gespeicherten Vertreter: R = g(Q − c) + v. Dann ist g(c) + v eine freie Nachbarzelle von R, und R ∪ {g(c) + v} = g(Q) + v ~ Q. Also wird die Klasse von Q erzeugt. Induktion über n ab dem Monomino liefert alle Klassen. ∎
+
+Doppelte entfernt der kanonische Schlüssel (Satz 2): Eine neue Form wird nur aufgenommen, wenn ihr Schlüssel noch fehlt.
+
+### Satz 2 (Kanonischer Schlüssel)
+(a) h ist auf normierten Formen injektiv.
+(b) P ~ Q ⟺ k_G(P) = k_G(Q).
+
+**Beweis.** (a) Aus `w×h:` und der Bitfolge der Länge w·h lässt sich jede Zelle zurücklesen (Bit i ↔ Zelle (i mod w, ⌊i/w⌋)). Verschiedene normierte Formen haben also verschiedene Hashes.
+
+(b) „⟹“: Sei Q = g₀(P) + v. Die Menge der Kandidaten für Q ist {h(N(g(Q)))} = {h(N(g·g₀(P)))}. Die Abbildung g ↦ g·g₀ ist eine Bijektion von G auf sich. Darum ist das dieselbe Menge wie für P, und die Minima sind gleich.
+
+„⟸“: Aus k_G(P) = k_G(Q) folgt h(N(g(P))) = h(N(g'(Q))) für passende g, g'. Wegen (a) ist N(g(P)) = N(g'(Q)), also g(P) = g'(Q) + v und damit Q = g'⁻¹g(P) − g'⁻¹(v) ~ P. ∎
+
+Damit ist der **Vergleich zweier Polyominos** im Spiel (Abschnitt „Gleich, gedreht oder gespiegelt?“) korrekt: gleich verschoben ⟺ gleicher Hash; orientierungsgleich ⟺ gleicher C₄-Schlüssel; kongruent ⟺ gleicher D₄-Schlüssel. Kosten: |G| · O(n) Schritte statt einer Suche.
+
+### Satz 3 (Zusammenhang der Anzahlen)
+Sei F die Menge der freien Klassen. Dann gilt
+- fest = Σ_{P∈F} |D₄ · P| (Größe der Bahn von P),
+- einseitig = |F| + #{P ∈ F : P chiral}, wobei *chiral* heißt, dass das Spiegelbild nicht durch Drehung erreichbar ist.
+
+**Beweis.** Jede feste Form gehört zu genau einer freien Klasse, und die festen Formen einer Klasse sind genau die verschiedenen Lagen, also die Bahn. Eine freie Klasse zerfällt in eine oder zwei einseitige Klassen: in zwei genau dann, wenn Spiegelung die C₄-Bahn verlässt. Nach dem Bahnensatz ist |D₄ · P| = 8 / |Stab(P)| ∈ {1, 2, 4, 8}. ∎
+
+Das Programm zählt genau so (Funktion `build`). Die Werte stimmen bis n = 10 mit den OEIS-Folgen A000105 (frei), A000988 (einseitig) und A001168 (fest) überein:
+
+| n | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| frei | 1 | 1 | 2 | 5 | 12 | 35 | 108 | 369 | 1285 | 4655 |
+| einseitig | 1 | 1 | 2 | 7 | 18 | 60 | 196 | 704 | 2500 | 9189 |
+| fest | 1 | 2 | 6 | 19 | 63 | 216 | 760 | 2725 | 9910 | 36446 |
+
+Als unabhängige Gegenprobe zählt der Test die festen Polyominos zusätzlich mit dem Algorithmus von Redelmeier (1981). Er kommt ohne Hashing aus, liefert dieselben Zahlen und für n = 8 dieselben 369 Klassen.
+
+---
+
+## 3. Reihen lassen sich immer füllen
+
+Im Feld der Breite W und Höhe H fällt jeder Stein, bis er aufliegt. Eine Reihe ist **voll**, wenn alle W Zellen belegt sind; sie wird gelöscht, und alles darüber rutscht eine Reihe nach unten. I_n ist der gerade Stein (1 × n). Er ist in jedem Steinsatz enthalten, denn die gerade Linie ist zusammenhängend.
+
+**Voraussetzungen, die die Vorberechnung vor jedem Spiel prüft** (siehe `analyze` in `engine.js`):
+
+- (V1) Jeder Stein kann oben mittig erscheinen.
+- (V2) W ≥ größte Ausdehnung aller Lagen (bei geradem Stein: n).
+- (V3) H ≥ 2·Ausdehnung + 2.
+- (V4) Mit jedem Stein ist jede Spalte erreichbar, und jede Lage hat einen Ablageort.
+- (V5) Die Pfadsuche findet für den senkrechten geraden Stein in jeder Spalte x einen Weg bis auf den Boden.
+
+### Satz 4 (Reihen-Garantie)
+Gilt (V5), dann löschen W senkrechte gerade Steine, einer pro Spalte, auf dem leeren Feld genau n Reihen, und das Feld ist danach wieder leer.
+
+**Beweis.** Der senkrechte gerade Stein in Spalte x landet auf dem Boden und belegt dort die Zellen (x, H−n), …, (x, H−1). Bis zum W-ten Stein ist keine der untersten n Reihen voll, weil mindestens eine Spalte noch leer ist; es wird also nichts gelöscht und nichts verschoben. Nach dem W-ten Stein sind alle W·n Zellen der untersten n Reihen belegt, alle n Reihen sind voll und werden gelöscht. Außerhalb dieser Reihen lag nie eine Zelle, also ist das Feld leer. ∎
+
+Folgerung: Mit dem geraden Stein allein lässt sich unbegrenzt weiterspielen.
+
+### Satz 5 (Säulen-Lemma)
+Das Feld bestehe aus lückenlosen Säulen der Höhen h₀, …, h_{W−1} (keine Löcher), alle Höhen seien kongruent modulo n (hₓ ≡ c mod n), und es gelte M = max hₓ ≤ H − (2n + 2). Dann räumt die Strategie „senkrechter gerader Stein in eine niedrigste Spalte“ das Feld nach höchstens Σₓ (M − hₓ)/n Steinen vollständig ab, und keine Säule wächst dabei über M.
+
+**Beweis.** Sei x eine niedrigste Spalte. Sind alle Höhen gleich, so sind alle Reihen bis zu dieser Höhe voll und gelöscht, das Feld ist leer. Andernfalls ist M − hₓ ein Vielfaches von n und größer als 0, also mindestens n. Der Stein hebt Spalte x auf hₓ + n ≤ M; das Maximum wächst nicht. Die Kongruenz bleibt erhalten, weil sich hₓ um n ändert, und das Löschen voller Reihen senkt alle Höhen gleichmäßig. Die Größe Φ = Σₓ (M − hₓ) fällt bei jedem Stein um n, solange nichts gelöscht wird; Löschen verändert Φ nicht, weil es M und alle hₓ um denselben Betrag senkt. Nach höchstens Φ/n Steinen ist Φ = 0, alle Höhen sind gleich, und das Feld ist leer. Erreichbarkeit: Über der höchsten Säule liegen mindestens 2n + 2 freie Reihen, genug, um den Stein oben zu drehen und senkrecht in die Lücke fallen zu lassen. Der Test prüft das für jeden Schritt mit der echten Pfadsuche. ∎
+
+Satz 4 ist der Sonderfall aller Höhen 0.
+
+### Satz 6 (Flächenbilanz)
+Nach k Steinen und r gelöschten Reihen liegen genau k·n − r·W Zellen im Feld. Das Feld kann also nur dann wieder ganz leer sein, wenn k·n = r·W gilt, d. h. wenn k ein Vielfaches von W / ggT(n, W) ist.
+
+**Beweis.** Jeder Stein bringt n Zellen, jede gelöschte Reihe entfernt W. ∎
+
+Beispiel: n = 4, W = 10 → ggT = 2 → leer frühestens nach 5, 10, 15, … Steinen. n = 8, W = 18 → leer frühestens nach 9, 18, … Steinen.
+
+---
+
+## 4. Grenzen: Was sich nicht garantieren lässt
+
+### Satz 7 (keine Garantie für jede Folge; Burgiel 1997)
+Es gibt Steinfolgen, gegen die jede Strategie verliert. Heidi Burgiel hat gezeigt, dass eine lange genug abwechselnde Folge von S- und Z-Tetrominos im Standardfeld der Breite 10 jedes Spiel beendet, gleich wie man spielt (*How to lose at Tetris*, The Mathematical Gazette 81, 1997). Werden die Steine unabhängig und gleichverteilt gezogen, tritt eine solche Folge irgendwann mit Wahrscheinlichkeit 1 auf: Ein rein zufälliges Spiel endet also fast sicher.
+
+Für die Größen 5 bis 8 gibt es ähnliche schwierige Steine; einen Beweis für jede Größe führen wir hier nicht.
+
+**Was das Spiel dagegen tut.**
+- **Beutel:** Jede Runde enthält jeden Stein genau einmal. Lange S-Z-Folgen wie bei Burgiel sind damit ausgeschlossen, und der gerade Stein kommt mindestens einmal pro Runde. Ob man mit Beutel beliebig lange überleben kann, ist für allgemeines n nach unserem Kenntnisstand nicht bewiesen.
+- **Fairer Tausch:** Hat ein gezogener Stein keinen Ablageort, wird er gegen einen spielbaren aus der Warteschlange getauscht. Das verhindert ein Ende durch einen einzelnen unpassenden Stein, garantiert aber keine vollen Reihen.
+
+### Messung statt Beweis
+Weil sich das Überleben mit Beutel nicht allgemein beweisen lässt, spielt der Test mit dem Autopiloten viele Steine pro Größe und zählt die gelöschten Reihen (Tabelle in [tests/ERGEBNIS.md](tests/ERGEBNIS.md)). Ergebnis in Worten: Bei Tetrominos und Pentominos füllt der Autopilot regelmäßig Reihen. Ab Größe 6 entstehen schnell Löcher, und die Spiele werden kurz.
+
+Breitere Felder helfen kaum. Bei Hexominos in 14, 18 und 24 Spalten blieb die Fülleffizienz bei 24 bis 32 %, bei Oktominos in 18, 24 und 32 Spalten unter 3 %. Die Spiele werden nur länger, weil mehr Platz zum Stapeln da ist.
+
+Das passt zu Satz 4 und 5: Volle Reihen sind immer *möglich*, aber im Beutel ist der gerade Stein bei großen n selten (1 von 60, 196 bzw. 704 Steinen), und die übrigen Formen lassen sich kaum lückenlos stapeln.
+
+---
+
+## 5. Pfadsuche
+
+### Satz 8 (Korrektheit der Breitensuche)
+Ein Zustand ist (Lage, x, y). Züge sind links, rechts, runter, drehen (mit festen Wandsprüngen) und im freien Modus spiegeln. Die Breitensuche ab dem Startzustand findet genau die erreichbaren Zustände; zu jedem liefert sie einen Weg mit minimaler Zugzahl. Ablageorte sind die erreichbaren Zustände, von denen „runter“ nicht möglich ist.
+
+**Beweis.** Der Zustandsraum ist endlich (höchstens 8 · (W + n) · (H + n + 2) Zustände), die Züge sind die Kanten eines gerichteten Graphen. Breitensuche besucht in einem endlichen Graphen genau die vom Start erreichbaren Knoten, und der Vorgängerbaum enthält zu jedem einen kürzesten Weg (Standardergebnis). Ein Stein liegt auf, genau wenn der Zug „runter“ nicht erlaubt ist. ∎
+
+Der Test prüft zusätzlich, dass jeder gelieferte Weg nur aus erlaubten Einzelzügen besteht und jeder Ablageort tatsächlich aufliegt.
+
+---
+
+## Tests ausführen
+
+```sh
+node tests/run.js          # vollständig, schreibt tests/ERGEBNIS.md
+node tests/run.js --quick  # schneller, kleinere Simulation
+```
+
+Keine Abhängigkeiten außer Node.js ab Version 18.

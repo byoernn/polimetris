@@ -2,7 +2,7 @@
 
 **Spielen:** https://byoernn.github.io/polimetris/
 
-Ein Fallblock-Puzzle mit Polyominos frei wählbarer Größe (1–8). Größe 4 ergibt die sieben Tetrominos.
+Ein Fallblock-Puzzle mit Polyominos der Größe 4 bis 8. Größe 4 ergibt die sieben Tetrominos.
 
 - **Erzeugung:** Ab dem Monomino wird jede Form um ein Nachbarfeld erweitert. Duplikate werden über einen kanonischen Matrix-Hash erkannt: der kleinste Hash aller 4 Drehlagen bei „einseitig“, aller 8 Lagen bei „frei“.
 - **Vergleich:** Ein Werkzeug zeigt, ob zwei Formen gleich, orientierungsgleich (gedreht) oder kongruent (auch gespiegelt) sind.
@@ -18,12 +18,27 @@ Keine Werbung, keine Käufe, kein Tracking, keine externen Quellen.
 
 | Datei | Zweck |
 | --- | --- |
-| `index.html` | Das ganze Spiel (HTML, CSS, JS, Übersetzungstabelle `I18N`) |
+| `index.html` | Oberfläche (HTML, CSS, JS, Übersetzungstabelle `I18N`) |
+| `engine.js` | Spiellogik ohne DOM: Erzeugung, Hashing, Züge, Pfadsuche, Vorberechnung |
+| `BEWEIS.md` | Mathematische Beweise und ihre Grenzen |
+| `tests/run.js` | Tests gegen `engine.js` (OEIS, Redelmeier, Reihen-Garantie, Simulation) |
+| `tests/ERGEBNIS.md` | Letztes Testergebnis |
 | `manifest.json` | PWA-Manifest (Vollbild, Hochformat, Icons) |
 | `sw.js` | Service Worker für den Offline-Betrieb |
 | `icons/` | App-Icons 192/512, maskable, Apple-Touch, Favicon |
 | `store/` | Katalogbilder: 5 Screenshots (1080 × 1920) und Cover (1920 × 1080) |
 | `fonts/` | Inter und Chakra Petch (SIL Open Font License, siehe `OFL-*.txt`) |
+
+## Tests
+
+```sh
+node tests/run.js          # vollständig (einige Minuten), schreibt tests/ERGEBNIS.md
+node tests/run.js --quick  # etwa 20 Sekunden
+```
+
+## Bedienung auf dem Handy
+
+„Spielen“ öffnet einen Vollbildmodus. Auf dem Feld: wischen verschiebt, tippen dreht, schnell nach unten wischen lässt fallen, nach oben wischen hält. Darunter liegen Knöpfe für beide Daumen, oben ein Pause-Knopf. Die Zurück-Geste pausiert und verlässt den Vollbildmodus.
 
 ## Lokal starten
 

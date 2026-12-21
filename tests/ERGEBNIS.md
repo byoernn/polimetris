@@ -1,0 +1,159 @@
+# Testergebnis
+
+Erzeugt von `node tests/run.js` am 2026-12-21. Die Sätze stehen in [BEWEIS.md](../BEWEIS.md).
+
+**113 von 113 Prüfungen bestanden.**
+
+## Satz 3: Anzahlen
+
+- ✅ n = 1 (frei 1, einseitig 1, fest 1)
+- ✅ n = 1: Spielsatz frei hat 1 Steine
+- ✅ n = 2 (frei 1, einseitig 1, fest 2)
+- ✅ n = 2: Spielsatz frei hat 1 Steine
+- ✅ n = 3 (frei 2, einseitig 2, fest 6)
+- ✅ n = 3: Spielsatz frei hat 2 Steine
+- ✅ n = 4 (frei 5, einseitig 7, fest 19)
+- ✅ n = 4: Spielsatz frei hat 5 Steine
+- ✅ n = 5 (frei 12, einseitig 18, fest 63)
+- ✅ n = 5: Spielsatz frei hat 12 Steine
+- ✅ n = 6 (frei 35, einseitig 60, fest 216)
+- ✅ n = 6: Spielsatz frei hat 35 Steine
+- ✅ n = 7 (frei 108, einseitig 196, fest 760)
+- ✅ n = 7: Spielsatz frei hat 108 Steine
+- ✅ n = 8 (frei 369, einseitig 704, fest 2725)
+- ✅ n = 8: Spielsatz frei hat 369 Steine
+- ✅ n = 9 (frei 1285, einseitig 2500, fest 9910)
+- ✅ n = 9: Spielsatz frei hat 1285 Steine
+- ✅ n = 10 (frei 4655, einseitig 9189, fest 36446)
+- ✅ n = 10: Spielsatz frei hat 4655 Steine
+
+## Unabhängige Zählung
+
+- ✅ Redelmeier n = 1: 1 feste Formen
+- ✅ Redelmeier n = 2: 2 feste Formen
+- ✅ Redelmeier n = 3: 6 feste Formen
+- ✅ Redelmeier n = 4: 19 feste Formen
+- ✅ Redelmeier n = 5: 63 feste Formen
+- ✅ Redelmeier n = 6: 216 feste Formen
+- ✅ Redelmeier n = 7: 760 feste Formen
+- ✅ Redelmeier n = 8: 2725 feste Formen
+- ✅ Redelmeier n = 9: 9910 feste Formen
+- ✅ Redelmeier n = 10: 36446 feste Formen
+- ✅ n = 8: gleiche 369 Klassen wie die Erzeugung (369 Klassen, 78 ms)
+
+## Satz 1: Erzeugung
+
+- ✅ n = 1: alle Formen zusammenhängend, normiert, 1 Zellen
+- ✅ n = 1: keine zwei Formen äquivalent
+- ✅ n = 2: alle Formen zusammenhängend, normiert, 2 Zellen
+- ✅ n = 2: keine zwei Formen äquivalent
+- ✅ n = 3: alle Formen zusammenhängend, normiert, 3 Zellen
+- ✅ n = 3: keine zwei Formen äquivalent
+- ✅ n = 4: alle Formen zusammenhängend, normiert, 4 Zellen
+- ✅ n = 4: keine zwei Formen äquivalent
+- ✅ n = 5: alle Formen zusammenhängend, normiert, 5 Zellen
+- ✅ n = 5: keine zwei Formen äquivalent
+- ✅ n = 6: alle Formen zusammenhängend, normiert, 6 Zellen
+- ✅ n = 6: keine zwei Formen äquivalent
+- ✅ n = 7: alle Formen zusammenhängend, normiert, 7 Zellen
+- ✅ n = 7: keine zwei Formen äquivalent
+- ✅ n = 8: alle Formen zusammenhängend, normiert, 8 Zellen
+- ✅ n = 8: keine zwei Formen äquivalent
+
+## Satz 2: Matrix-Hash
+
+- ✅ n = 1: Hash lässt sich eindeutig zurückrechnen (8 Lagen)
+- ✅ n = 2: Hash lässt sich eindeutig zurückrechnen (8 Lagen)
+- ✅ n = 3: Hash lässt sich eindeutig zurückrechnen (16 Lagen)
+- ✅ n = 4: Hash lässt sich eindeutig zurückrechnen (40 Lagen)
+- ✅ n = 5: Hash lässt sich eindeutig zurückrechnen (96 Lagen)
+- ✅ n = 6: Hash lässt sich eindeutig zurückrechnen (280 Lagen)
+- ✅ n = 7: Hash lässt sich eindeutig zurückrechnen (864 Lagen)
+- ✅ n = 8: Hash lässt sich eindeutig zurückrechnen (2952 Lagen)
+- ✅ Zufallstest: gleicher Schlüssel unter Verschiebung, Drehung, Spiegelung (3000 Fälle)
+- ✅ Spiegelbild hat genau dann denselben einseitigen Schlüssel, wenn die Form achsensymmetrisch ist
+
+## Satz 4: Reihen-Garantie
+
+- ✅ einseitig, n = 4, Feld 10 × 20: 10 senkrechte Striche löschen 4 Reihen, Feld danach leer
+- ✅ einseitig, n = 5, Feld 12 × 24: 12 senkrechte Striche löschen 5 Reihen, Feld danach leer
+- ✅ einseitig, n = 6, Feld 14 × 28: 14 senkrechte Striche löschen 6 Reihen, Feld danach leer
+- ✅ einseitig, n = 7, Feld 16 × 32: 16 senkrechte Striche löschen 7 Reihen, Feld danach leer
+- ✅ einseitig, n = 8, Feld 18 × 36: 18 senkrechte Striche löschen 8 Reihen, Feld danach leer
+- ✅ frei, n = 4, Feld 10 × 20: 10 senkrechte Striche löschen 4 Reihen, Feld danach leer
+- ✅ frei, n = 5, Feld 12 × 24: 12 senkrechte Striche löschen 5 Reihen, Feld danach leer
+- ✅ frei, n = 6, Feld 14 × 28: 14 senkrechte Striche löschen 6 Reihen, Feld danach leer
+- ✅ frei, n = 7, Feld 16 × 32: 16 senkrechte Striche löschen 7 Reihen, Feld danach leer
+- ✅ frei, n = 8, Feld 18 × 36: 18 senkrechte Striche löschen 8 Reihen, Feld danach leer
+
+## Satz 5: Säulen-Lemma
+
+- ✅ einseitig, n = 4: 40 zufällige Profile (Höhen ≡ c mod 4) restlos abgeräumt, 204 Reihen
+- ✅ einseitig, n = 5: 40 zufällige Profile (Höhen ≡ c mod 5) restlos abgeräumt, 265 Reihen
+- ✅ einseitig, n = 6: 40 zufällige Profile (Höhen ≡ c mod 6) restlos abgeräumt, 300 Reihen
+- ✅ einseitig, n = 7: 40 zufällige Profile (Höhen ≡ c mod 7) restlos abgeräumt, 343 Reihen
+- ✅ einseitig, n = 8: 40 zufällige Profile (Höhen ≡ c mod 8) restlos abgeräumt, 392 Reihen
+- ✅ frei, n = 4: 40 zufällige Profile (Höhen ≡ c mod 4) restlos abgeräumt, 204 Reihen
+- ✅ frei, n = 5: 40 zufällige Profile (Höhen ≡ c mod 5) restlos abgeräumt, 265 Reihen
+- ✅ frei, n = 6: 40 zufällige Profile (Höhen ≡ c mod 6) restlos abgeräumt, 300 Reihen
+- ✅ frei, n = 7: 40 zufällige Profile (Höhen ≡ c mod 7) restlos abgeräumt, 343 Reihen
+- ✅ frei, n = 8: 40 zufällige Profile (Höhen ≡ c mod 8) restlos abgeräumt, 392 Reihen
+
+## Vorberechnung
+
+- ✅ einseitig, n = 4: Standardfeld 10 × 20 spielbar (5654 Zustände, 17 ms)
+- ✅ einseitig, n = 4: Breite 3 < Ausdehnung wird abgelehnt
+- ✅ einseitig, n = 4: Höhe 9 wird abgelehnt
+- ✅ einseitig, n = 5: Standardfeld 12 × 24 spielbar (17054 Zustände, 21 ms)
+- ✅ einseitig, n = 5: Breite 4 < Ausdehnung wird abgelehnt
+- ✅ einseitig, n = 5: Höhe 11 wird abgelehnt
+- ✅ einseitig, n = 6: Standardfeld 14 × 28 spielbar (86360 Zustände, 108 ms)
+- ✅ einseitig, n = 6: Breite 5 < Ausdehnung wird abgelehnt
+- ✅ einseitig, n = 6: Höhe 13 wird abgelehnt
+- ✅ einseitig, n = 7: Standardfeld 16 × 32 spielbar (353624 Zustände, 495 ms)
+- ✅ einseitig, n = 7: Breite 6 < Ausdehnung wird abgelehnt
+- ✅ einseitig, n = 7: Höhe 15 wird abgelehnt
+- ✅ einseitig, n = 8: Standardfeld 18 × 36 spielbar (1586722 Zustände, 2402 ms)
+- ✅ einseitig, n = 8: Breite 7 < Ausdehnung wird abgelehnt
+- ✅ einseitig, n = 8: Höhe 17 wird abgelehnt
+- ✅ frei, n = 4: Standardfeld 10 × 20 spielbar (7980 Zustände, 11 ms)
+- ✅ frei, n = 4: Breite 3 < Ausdehnung wird abgelehnt
+- ✅ frei, n = 4: Höhe 9 wird abgelehnt
+- ✅ frei, n = 5: Standardfeld 12 × 24 spielbar (22724 Zustände, 32 ms)
+- ✅ frei, n = 5: Breite 4 < Ausdehnung wird abgelehnt
+- ✅ frei, n = 5: Höhe 11 wird abgelehnt
+- ✅ frei, n = 6: Standardfeld 14 × 28 spielbar (100440 Zustände, 161 ms)
+- ✅ frei, n = 6: Breite 5 < Ausdehnung wird abgelehnt
+- ✅ frei, n = 6: Höhe 13 wird abgelehnt
+- ✅ frei, n = 7: Standardfeld 16 × 32 spielbar (386984 Zustände, 710 ms)
+- ✅ frei, n = 7: Breite 6 < Ausdehnung wird abgelehnt
+- ✅ frei, n = 7: Höhe 15 wird abgelehnt
+- ✅ frei, n = 8: Standardfeld 18 × 36 spielbar (1665364 Zustände, 3254 ms)
+- ✅ frei, n = 8: Breite 7 < Ausdehnung wird abgelehnt
+- ✅ frei, n = 8: Höhe 17 wird abgelehnt
+
+## Pfadsuche
+
+- ✅ Pentominos frei auf unebenem Feld: 987 Wege bestehen nur aus gültigen Einzelzügen
+
+## Simulation
+
+- ✅ n = 4: Autopilot mit Beutel löscht Reihen (3000 Steine, 1199 Reihen, 1 Spiel(e))
+- ✅ n = 5: Autopilot mit Beutel löscht Reihen (2000 Steine, 528 Reihen, 16 Spiel(e))
+- ✅ n = 6: Autopilot mit Beutel löscht Reihen (1500 Steine, 189 Reihen, 23 Spiel(e))
+- ✅ n = 7: Autopilot mit Beutel löscht Reihen (1000 Steine, 48 Reihen, 19 Spiel(e))
+- ✅ n = 8: Autopilot mit Beutel löscht Reihen (700 Steine, 14 Reihen, 13 Spiel(e))
+
+## Simulation im Detail
+
+Autopilot, einseitiger Steinsatz, Beutel mit jedem Stein einmal pro Runde, fairer Tausch, Standardfeld. Ein Spiel endet, wenn kein Stein mehr passt; dann beginnt ein neues, bis das Budget an Steinen verbraucht ist.
+
+| Größe | Feld | Steine | Reihen | Spiele | Längstes Spiel (Steine) | Fülleffizienz | Faire Tausche |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 4 | 10 × 20 | 3000 | 1199 | 1 | 3000 | 99.9 % | 0 |
+| 5 | 12 × 24 | 2000 | 528 | 16 | 173 | 63.4 % | 58 |
+| 6 | 14 × 28 | 1500 | 189 | 23 | 85 | 29.4 % | 37 |
+| 7 | 16 × 32 | 1000 | 48 | 19 | 69 | 11.0 % | 68 |
+| 8 | 18 × 36 | 700 | 14 | 13 | 66 | 4.5 % | 17 |
+
+Fülleffizienz = gelöschte Zellen (Reihen × Breite) geteilt durch gesetzte Zellen (Steine × n). 100 % hieße: keine Zelle bleibt liegen.

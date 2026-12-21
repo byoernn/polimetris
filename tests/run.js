@@ -1,0 +1,223 @@
+#!/usr/bin/env node
+/* Polimetris test suite: checks engine.js against the statements proved in BEWEIS.md.
+   Run: node tests/run.js        (writes tests/ERGEBNIS.md, exit code 1 on any failure)
+   Options: --quick (fewer simulated pieces) */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const E = require('../engine.js');
+
+const QUICK = process.argv.includes('--quick');
+const results = [];
+let failed = 0;
+function check(group, name, ok, detail = '') {
+  results.push({ group, name, ok: !!ok, detail });
+  if (!ok) failed++;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} [${group}] ${name}${detail ? ' – ' + detail : ''}`);
+}
+// Seeded random numbers, so every run is reproducible.
+function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+/* ---------- 1. Anzahlen gegen OEIS ---------- */
+// A000105 (free), A000988 (one-sided), A001168 (fixed), n = 1..10
+const OEIS = {
+  free: [1, 1, 2, 5, 12, 35, 108, 369, 1285, 4655],
+  one: [1, 1, 2, 7, 18, 60, 196, 704, 2500, 9189],
+  fixed: [1, 2, 6, 19, 63, 216, 760, 2725, 9910, 36446],
+};
+const NMAX = 10;
+for (let n = 1; n <= NMAX; n++) {
+  const { stat } = E.build(n, 'einseitig');
+  const ok = stat.free === OEIS.free[n - 1] && stat.one === OEIS.one[n - 1] && stat.fixed === OEIS.fixed[n - 1];
+  check('Satz 3: Anzahlen', `n = ${n}`, ok, `frei ${stat.free}, einseitig ${stat.one}, fest ${stat.fixed}`);
+  const freeSet = E.build(n, 'frei').P.length;
+  check('Satz 3: Anzahlen', `n = ${n}: Spielsatz frei hat ${freeSet} Steine`, freeSet === OEIS.free[n - 1]);
+}
+
+/* ---------- 2. Unabhängige Zählung (Redelmeier) ---------- */
+// Redelmeier's algorithm counts fixed polyominoes without any hashing. Cells (x, y) with y > 0, or y = 0 and x >= 0.
+function redelmeier(nmax, collect) {
+  const counts = Array(nmax + 1).fill(0), shapes = [];
+  const key = (x, y) => (y + nmax) * 4 * nmax + (x + 2 * nmax);
+  const valid = (x, y) => y > 0 || (y === 0 && x >= 0);
+  const used = new Set(), poly = [];
+  function rec(untried) {
+    while (untried.length) {
+      const c = untried.pop();
+      poly.push(c);
+      const n = poly.length; counts[n]++;
+      if (collect && n === collect) shapes.push(poly.slice());
+      if (n < nmax) {
+        const add = [];
+        for (const [dx, dy] of E.D4) {
+          const x = c[0] + dx, y = c[1] + dy, k = key(x, y);
+          if (!valid(x, y) || used.has(k)) continue;
+          // only cells that are neighbours of the new cell and of no earlier cell of the polyomino
+          if (poly.slice(0, -1).some(([px, py]) => Math.abs(px - x) + Math.abs(py - y) === 1)) continue;
+          used.add(k); add.push([x, y]);
+        }
+        rec(untried.concat(add));
+        for (const [x, y] of add) used.delete(key(x, y));
+      }
+      poly.pop();
+    }
+  }
+  used.add(key(0, 0));
+  rec([[0, 0]]);
+  return { counts, shapes };
+}
+{
+  const t0 = Date.now(), R = redelmeier(NMAX, 8);
+  for (let n = 1; n <= NMAX; n++) check('Unabhängige Zählung', `Redelmeier n = ${n}: ${R.counts[n]} feste Formen`, R.counts[n] === OEIS.fixed[n - 1]);
+  // Same classes: every Redelmeier 8-omino maps to a generated key and vice versa.
+  const genKeys = new Set(E.gen(8).map(c => E.canon(c, true)[0]));
+  const redKeys = new Set(R.shapes.map(c => E.canon(E.norm(c), true)[0]));
+  const same = genKeys.size === redKeys.size && [...genKeys].every(k => redKeys.has(k));
+  check('Unabhängige Zählung', 'n = 8: gleiche 369 Klassen wie die Erzeugung', same, `${redKeys.size} Klassen, ${Date.now() - t0} ms`);
+}
+
+/* ---------- 3. Eigenschaften jeder erzeugten Form ---------- */
+for (let n = 1; n <= 8; n++) {
+  const free = E.gen(n);
+  const okShape = free.every(c => c.length === n && E.connected(c) && Math.min(...c.map(p => p[0])) === 0 && Math.min(...c.map(p => p[1])) === 0 && new Set(c.map(p => p + '')).size === n);
+  check('Satz 1: Erzeugung', `n = ${n}: alle Formen zusammenhängend, normiert, ${n} Zellen`, okShape);
+  const keys = free.map(c => E.canon(c, true)[0]);
+  check('Satz 1: Erzeugung', `n = ${n}: keine zwei Formen äquivalent`, new Set(keys).size === keys.length);
+  // Hash is injective: decode it back to the cell set.
+  const decode = h => { const [, w, hh, hex] = h.match(/^(\d+)×(\d+):([0-9A-F]+)$/); const bits = BigInt('0x' + hex).toString(2).padStart(w * hh, '0'); const c = []; [...bits].forEach((b, i) => { if (b === '1') c.push([i % w, Math.floor(i / w)]); }); return E.norm(c); };
+  const fixedAll = free.flatMap(c => E.all8(c));
+  const roundtrip = fixedAll.every(c => JSON.stringify(decode(E.hash(c))) === JSON.stringify(c));
+  check('Satz 2: Matrix-Hash', `n = ${n}: Hash lässt sich eindeutig zurückrechnen (${fixedAll.length} Lagen)`, roundtrip);
+}
+{
+  // Random property test: equivalent shapes get the same key, the key detects exactly the right group.
+  const r = rng(42), free = E.gen(7);
+  let okInv = true, okSep = true, cases = 0;
+  for (let i = 0; i < 3000; i++) {
+    const c = free[Math.floor(r() * free.length)];
+    const g = Math.floor(r() * 8), dx = Math.floor(r() * 20) - 10, dy = Math.floor(r() * 20) - 10;
+    const moved = E.all8(c)[g].map(([x, y]) => [x + dx, y + dy]);
+    const m = E.norm(moved);
+    if (E.canon(m, true)[0] !== E.canon(c, true)[0]) okInv = false;
+    if (g < 4 && E.canon(m, false)[0] !== E.canon(c, false)[0]) okInv = false;
+    // a reflection keeps the one-sided key only if the shape is achiral
+    if (g >= 4) { const achiral = E.rots(c).some(o => E.hash(o) === E.hash(E.refl(c))); if ((E.canon(m, false)[0] === E.canon(c, false)[0]) !== achiral) okSep = false; }
+    cases++;
+  }
+  check('Satz 2: Matrix-Hash', `Zufallstest: gleicher Schlüssel unter Verschiebung, Drehung, Spiegelung (${cases} Fälle)`, okInv);
+  check('Satz 2: Matrix-Hash', 'Spiegelbild hat genau dann denselben einseitigen Schlüssel, wenn die Form achsensymmetrisch ist', okSep);
+}
+
+/* ---------- 4. Reihen-Garantie ---------- */
+// Place piece p into column x in orientation o via a path found by the search; returns false if unreachable.
+function dropAt(F, p, wantO, x) {
+  const s = E.spawnAt(F, p);
+  if (!E.fits(F, s)) return false;
+  const R = E.search(F, s);
+  const t = R.locks.find(l => l.x === x && E.P[p].d[l.o][0] === 1 && (wantO == null || l.o === wantO));
+  if (!t) return false;
+  const pathOk = E.route(R, t).length >= 1;
+  return pathOk && E.place(F, t);
+}
+const SIZES = [4, 5, 6, 7, 8];
+for (const mode of ['einseitig', 'frei']) for (const n of SIZES) {
+  E.build(n, mode);
+  const W = E.defW(n), H = E.defH(n), I = E.P.findIndex(pc => pc.line);
+  // Satz 4: W vertical I-pieces clear exactly n rows from the empty field.
+  const F = E.field(W, H, n); let cleared = 0, reach = true;
+  for (let x = 0; x < W; x++) { const k = dropAt(F, I, null, x); if (k === false) { reach = false; break; } cleared += k; }
+  const empty = F.B.every(r => r.every(v => !v));
+  check('Satz 4: Reihen-Garantie', `${mode}, n = ${n}, Feld ${W} × ${H}: ${W} senkrechte Striche löschen ${cleared} Reihen, Feld danach leer`, reach && cleared === n && empty);
+  // Satz 5: any profile of solid columns whose heights are congruent mod n is cleared by vertical I-pieces alone.
+  const r = rng(1000 + n), trials = QUICK ? 10 : 40; let okAll = true, totalRows = 0, worst = '';
+  for (let tr = 0; tr < trials && okAll; tr++) {
+    const G = E.field(W, H, n), c = Math.floor(r() * n), hs = [];
+    for (let x = 0; x < W; x++) hs.push(c + n * Math.floor(r() * ((H / 2 - c) / n)));
+    hs[Math.floor(r() * W)] = c; // at least one lowest column
+    for (let x = 0; x < W; x++) for (let k = 0; k < hs[x]; k++) G.B[H - 1 - k][x] = 99;
+    // remove rows that are already full (solid columns of height >= c)
+    const keep = G.B.filter(row => !row.every(v => v)); while (keep.length < H) keep.unshift(Array(W).fill(0)); G.B = keep;
+    let guard = 0;
+    while (G.B.some(row => row.some(v => v)) && guard++ < 500) {
+      const heights = [...Array(W).keys()].map(x => { for (let y = 0; y < H; y++) if (G.B[y][x]) return H - y; return 0; });
+      const x = heights.indexOf(Math.min(...heights));
+      const k = dropAt(G, I, null, x);
+      if (k === false || k < 0) { okAll = false; worst = `Profil ${hs.join(',')} Spalte ${x} unerreichbar`; break; }
+      totalRows += k;
+    }
+    if (G.B.some(row => row.some(v => v))) okAll = false;
+  }
+  check('Satz 5: Säulen-Lemma', `${mode}, n = ${n}: ${trials} zufällige Profile (Höhen ≡ c mod ${n}) restlos abgeräumt, ${totalRows} Reihen`, okAll, worst);
+}
+
+/* ---------- 5. Vorberechnung ---------- */
+for (const mode of ['einseitig', 'frei']) for (const n of SIZES) {
+  E.build(n, mode);
+  const W = E.defW(n), H = E.defH(n), A = E.analyze(n, W, H);
+  check('Vorberechnung', `${mode}, n = ${n}: Standardfeld ${W} × ${H} spielbar`, A.ok, `${A.states} Zustände, ${A.ms} ms`);
+  const ext = Math.max(...E.P.flatMap(p => p.d.flat()));
+  check('Vorberechnung', `${mode}, n = ${n}: Breite ${ext - 1} < Ausdehnung wird abgelehnt`, !E.analyze(n, ext - 1, H).ok);
+  check('Vorberechnung', `${mode}, n = ${n}: Höhe ${2 * ext + 1} wird abgelehnt`, !E.analyze(n, W, 2 * ext + 1).ok);
+}
+
+/* ---------- 6. Pfadsuche ---------- */
+{
+  // Every route the search returns consists of legal single moves, and every landing spot is grounded.
+  E.build(5, 'frei');
+  const F = E.field(12, 24, 5), r = rng(7);
+  for (let i = 0; i < 40; i++) { const x = Math.floor(r() * 12), y = 23 - Math.floor(r() * 6); F.B[y][x] = 1; }
+  let ok = true, routes = 0;
+  for (let p = 0; p < E.P.length; p++) {
+    const R = E.search(F, E.spawnAt(F, p));
+    for (const l of R.locks) {
+      if (!E.grounded(F, l)) ok = false;
+      const path = E.route(R, l);
+      for (let k = 1; k < path.length; k++) if (!E.next(F, path[k - 1]).some(s => E.K(s) === E.K(path[k]))) ok = false;
+      routes++;
+    }
+  }
+  check('Pfadsuche', `Pentominos frei auf unebenem Feld: ${routes} Wege bestehen nur aus gültigen Einzelzügen`, ok);
+}
+
+/* ---------- 7. Simulation (kein Beweis, sondern Messung) ---------- */
+const sim = [];
+for (const n of SIZES) {
+  E.build(n, 'einseitig');
+  const W = E.defW(n), H = E.defH(n), r = rng(2024 + n), budget = QUICK ? 150 : { 4: 3000, 5: 2000, 6: 1500, 7: 1000, 8: 700 }[n];
+  let pieces = 0, lines = 0, games = 0, maxPieces = 0, swaps = 0, t0 = Date.now();
+  while (pieces < budget) {
+    games++; const F = E.field(W, H, n); let bag = [], gp = 0, alive = true;
+    const pull = () => { if (!bag.length) { bag = [...E.P.keys()]; for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } } return bag.shift(); };
+    while (alive && pieces < budget) {
+      let p = pull();
+      const viable = q => { const s = E.spawnAt(F, q); return E.fits(F, s) && E.search(F, s).locks.some(l => E.cellsOf(l).every(c => c[1] >= 0)); };
+      if (!viable(p)) { const i = bag.slice(0, 20).findIndex(viable); if (i < 0) { alive = false; break; } const alt = bag[i]; bag[i] = p; p = alt; swaps++; }
+      const pl = E.plan(F, E.spawnAt(F, p));
+      if (!pl) { alive = false; break; }
+      const k = E.place(F, pl.t);
+      pieces++; gp++;
+      if (k < 0) { alive = false; break; }
+      lines += k;
+    }
+    maxPieces = Math.max(maxPieces, gp);
+  }
+  sim.push({ n, W, H, pieces, lines, games, maxPieces, swaps, fill: (lines * W) / (pieces * n), ms: Date.now() - t0 });
+  check('Simulation', `n = ${n}: Autopilot mit Beutel löscht Reihen`, lines > 0, `${pieces} Steine, ${lines} Reihen, ${games} Spiel(e)`);
+}
+
+/* ---------- Bericht ---------- */
+const groups = [...new Set(results.map(r => r.group))];
+let md = `# Testergebnis\n\nErzeugt von \`node tests/run.js\`${QUICK ? ' --quick' : ''} am ${new Date().toISOString().slice(0, 10)}. Die Sätze stehen in [BEWEIS.md](../BEWEIS.md).\n\n`;
+md += `**${results.length - failed} von ${results.length} Prüfungen bestanden.**\n\n`;
+for (const g of groups) {
+  md += `## ${g}\n\n`;
+  for (const r of results.filter(x => x.group === g)) md += `- ${r.ok ? '✅' : '❌'} ${r.name}${r.detail ? ` (${r.detail})` : ''}\n`;
+  md += '\n';
+}
+md += `## Simulation im Detail\n\nAutopilot, einseitiger Steinsatz, Beutel mit jedem Stein einmal pro Runde, fairer Tausch, Standardfeld. Ein Spiel endet, wenn kein Stein mehr passt; dann beginnt ein neues, bis das Budget an Steinen verbraucht ist.\n\n`;
+md += `| Größe | Feld | Steine | Reihen | Spiele | Längstes Spiel (Steine) | Fülleffizienz | Faire Tausche |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n`;
+for (const s of sim) md += `| ${s.n} | ${s.W} × ${s.H} | ${s.pieces} | ${s.lines} | ${s.games} | ${s.maxPieces} | ${(s.fill * 100).toFixed(1)} % | ${s.swaps} |\n`;
+md += `\nFülleffizienz = gelöschte Zellen (Reihen × Breite) geteilt durch gesetzte Zellen (Steine × n). 100 % hieße: keine Zelle bleibt liegen.\n`;
+fs.writeFileSync(path.join(__dirname, 'ERGEBNIS.md'), md);
+console.log(`\n${results.length - failed}/${results.length} bestanden. Bericht: tests/ERGEBNIS.md`);
+process.exit(failed ? 1 : 0);

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Polimetris</title>
-<meta name="claude:search" content="Polimetris ist ein Fallblock-Puzzlespiel, dessen Steine Polyominos einstellbarer Größe sind; Größe 4 ergibt die sieben Tetrominos. Man dreht, verschiebt und lässt Steine fallen, um Reihen zu füllen, während eine Pfadsuche erreichbare Ablageorte zeigt und ein Autopilot spielen kann. Dazu kommen eine Vorberechnung der Spielbarkeit, ein Katalog aller Polyominos mit Matrix-Hash und ein Vergleichswerkzeug für gleiche, gedrehte oder gespiegelte Formen sowie Erfolge und Statistiken, auf Deutsch und Englisch. Dunkles Gehäuse mit farbig schattierten Blöcken.">
+<meta name="claude:search" content="Polimetris ist ein Fallblock-Puzzlespiel, dessen Steine Polyominos der Größe 4 bis 8 sind; Größe 4 ergibt die sieben Tetrominos. Man dreht, verschiebt und lässt Steine fallen, auf dem Handy auch per Wischgeste im Vollbild, um Reihen zu füllen, während eine Pfadsuche erreichbare Ablageorte zeigt und ein Autopilot spielen kann. Dazu kommen eine Vorberechnung der Spielbarkeit, ein Katalog aller Polyominos mit Matrix-Hash und ein Vergleichswerkzeug für gleiche, gedrehte oder gespiegelte Formen sowie Erfolge und Statistiken, auf Deutsch und Englisch. Dunkles Gehäuse mit farbig schattierten Blöcken.">
 <meta name="description" content="Fallblock-Puzzle mit Polyominos frei wählbarer Größe, Pfadsuche und Spielbarkeitsprüfung. / Falling-block puzzle with polyominoes of any size, path finding and playability check.">
 <meta name="theme-color" content="#1a1411">
 <link rel="manifest" href="manifest.json">
@@ -33,9 +33,19 @@ footer.band{padding-bottom:max(clamp(24px,3.5vw,52px),env(safe-area-inset-bottom
 #game{display:grid;grid-template-columns:minmax(0,620px) minmax(270px,350px);justify-content:center;gap:20px;align-items:start}
 @media(max-width:780px){#game{grid-template-columns:minmax(0,1fr)}}
 .case{background:var(--case);border-radius:22px;padding:14px;box-shadow:inset 0 2px 0 #ffffff12,inset 0 -3px 0 #00000040,0 20px 44px #0008}
-#mstat{display:none;justify-content:space-between;gap:8px;margin:0 4px 10px;font-size:15px;color:var(--mute)}
-#mstat b{color:var(--sand);font-family:"Chakra Petch",sans-serif;font-size:18px}
+#mstat{display:none;align-items:center;gap:8px;margin:0 2px 10px;font-size:14px;color:var(--mute)}
+#mstat>span{flex:1;text-align:center;line-height:1.2}
+#mstat b{display:block;color:var(--sand);font-family:"Chakra Petch",sans-serif;font-size:19px}
+#pz{min-width:52px;padding:0;font-size:16px}
+#nx1{width:60px;height:44px;background:var(--well);border-radius:10px}
 @media(max-width:780px){#mstat{display:flex}}
+body.play{overflow:hidden;overscroll-behavior:none}
+body.play #mstat{display:flex}
+body.play #boardcase{position:fixed;inset:0;z-index:20;border-radius:0;display:flex;flex-direction:column;padding:max(8px,env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+body.play #well{flex:1 1 auto;min-height:0;align-items:center;overflow:hidden}
+body.play #keys{display:none}
+body.play #cv{touch-action:none}
+.ovr{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 #well{position:relative;display:flex;justify-content:center;background:var(--well);border-radius:14px;padding:8px;box-shadow:inset 0 4px 14px #000c}
 #cv{display:block;touch-action:manipulation;border-radius:4px}
 #ov{position:absolute;inset:0;display:grid;place-items:center;background:#0e0b09b8;border-radius:14px;text-align:center;padding:16px}
@@ -51,8 +61,10 @@ select,input[type=number]{background:var(--well);border:1px solid #ffffff24;bord
 input[type=range]{width:100%;accent-color:var(--acc);min-height:44px}
 input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
 label{display:block}
-#pad{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px}
-#pad button{padding:6px 0;font-size:20px;min-height:52px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#pad{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 14px minmax(0,1fr) minmax(0,1fr);grid-template-areas:"l r . ccw cw" "d d . drop hold";gap:8px;margin-top:10px}
+#pad button{padding:4px 0;font-size:24px;min-height:58px;touch-action:none;user-select:none;-webkit-user-select:none}
+#pad [data-m=l]{grid-area:l}#pad [data-m=r]{grid-area:r}#pad [data-m=d]{grid-area:d}#pad [data-m=ccw]{grid-area:ccw}#pad [data-m=cw]{grid-area:cw}#pad [data-m=drop]{grid-area:drop}#pad [data-m=hold]{grid-area:hold;font-size:17px}
+#pad [data-m=cw],#pad [data-m=drop]{background:#4a3529}
 #keys{color:var(--mute);font-size:14px;margin:12px 4px 0}
 @media(pointer:fine){#pad{display:none}}
 @media(pointer:coarse){#keys{display:none}}
@@ -111,6 +123,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--sand);overflo
 .how{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
 .how div{background:var(--case);border-radius:16px;padding:16px 18px}
 .how p{color:var(--mute);font-size:15px;margin:0}
+.how a{color:var(--sand)}
 footer{color:var(--mute);font-size:14px}
 #rank{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:28px;align-items:start}
 @media(max-width:800px){#rank{grid-template-columns:minmax(0,1fr)}}
@@ -139,9 +152,9 @@ footer{color:var(--mute);font-size:14px}
 
 <section class="band" style="padding-top:12px"><div class="wrap" id="game">
 <div class="case" id="boardcase">
-<div id="mstat"><span><span data-i="score">Punkte</span> <b id="msc">0</b></span><span><span data-i="lines">Reihen</span> <b id="mln">0</b></span><span><span data-i="level">Level</span> <b id="mlv">1</b></span></div>
+<div id="mstat"><button id="pz" data-ia="aPause" aria-label="Pause">❚❚</button><span><span data-i="score">Punkte</span> <b id="msc">0</b></span><span><span data-i="lines">Reihen</span> <b id="mln">0</b></span><span><span data-i="level">Level</span> <b id="mlv">1</b></span><canvas id="nx1" aria-hidden="true"></canvas></div>
 <div id="well"><canvas id="cv" data-ia="board" aria-label="Spielfeld"></canvas>
-<div id="ov"><div><p id="ovt">…</p><p id="ovs"></p><button class="pri" id="ovb"></button></div></div></div>
+<div id="ov"><div><p id="ovt">…</p><p id="ovs"></p><div class="ovr"><button class="pri" id="ovb"></button><button id="ovb2"></button></div></div></div></div>
 <div id="pad">
 <button data-m="ccw" data-ia="aRotL" aria-label="Links drehen">⟲</button>
 <button data-m="l" data-ia="aLeft" aria-label="Links">◀</button>
@@ -149,7 +162,7 @@ footer{color:var(--mute);font-size:14px}
 <button data-m="r" data-ia="aRight" aria-label="Rechts">▶</button>
 <button data-m="cw" data-ia="aRotR" aria-label="Rechts drehen">⟳</button>
 <button data-m="drop" data-ia="aDrop" aria-label="Fallen lassen">⤓</button>
-<button data-m="hold" data-ia="aHold" aria-label="Halten">H</button>
+<button data-m="hold" data-ia="aHold" aria-label="Halten" data-i="hold">Halten</button>
 </div>
 <p id="keys" data-i="keys">← → bewegen · ↓ schneller · ↑ oder X rechts drehen · Z/Y links drehen · F spiegeln (Modus frei) · Leertaste fallen lassen · C halten · P Pause · H Hinweis · A Autopilot</p>
 </div>
@@ -170,10 +183,11 @@ footer{color:var(--mute);font-size:14px}
 <label><input type="checkbox" id="fair" checked> <span data-i="fair">Fairer Beutel</span></label>
 </div>
 <p id="pinfo"></p>
+<div class="row" style="margin:0 0 14px"><button id="pz2">Pause</button></div>
 <fieldset>
 <legend data-i="settings">Einstellungen</legend>
 <label class="full" for="n"><span data-i="size">Größe</span>: <span id="nv">4 · Tetrominos</span></label>
-<input class="full" type="range" id="n" min="1" max="8" value="4" data-ia="size" aria-label="Größe">
+<input class="full" type="range" id="n" min="4" max="8" value="4" data-ia="size" aria-label="Größe">
 <label class="full"><span class="lab" data-i="set">Steinsatz</span>
 <select id="mode"><option value="einseitig" data-i="modeOne">Einseitig: drehen, nicht spiegeln</option><option value="frei" data-i="modeFree">Frei: drehen und spiegeln</option></select></label>
 <label><span class="lab" data-i="width">Breite</span><input type="number" id="w" min="1" max="30" value="10"></label>
@@ -227,11 +241,13 @@ footer{color:var(--mute);font-size:14px}
 <div><h3 data-i="h2">Matrix-Hash</h3><p data-ih="p2"></p></div>
 <div><h3 data-i="h3">Pfadsuche</h3><p data-i="p3"></p></div>
 <div><h3 data-i="h4">Spielbarkeit</h3><p data-i="p4"></p></div>
+<div><h3 data-i="h5">Beweis und Tests</h3><p data-ih="p5"></p></div>
 </div>
 </div></section>
 
 <footer class="band"><div class="wrap" data-i="foot">Bewertung des Autopiloten: Gesamthöhe, gelöschte Reihen, Löcher und Unebenheit der Oberfläche. Keine Werbung, keine Käufe, kein Tracking.</div></footer>
 
+<script src="engine.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -270,11 +286,13 @@ de:{
  diffSize:'Verschieden: {a} gegen {b} Zellen',same:'Identisch: gleiche Matrix, gleicher Hash',rotEq:'Orientierungsgleich: B ist A um {a} gedreht',mirEq:'Kongruent: B ist A {a}',diff:'Verschieden: kein Hash der 8 Lagen passt',
  pSame:'gleich verschoben',pRot:'orientierungsgleich',pCong:'kongruent',keyOne:'Schlüssel einseitig',keyFree:'Schlüssel frei',allA:'Alle Lagen von A',
  lbl:['0°','90°','180°','270°','gespiegelt','gespiegelt + 90°','gespiegelt + 180°','gespiegelt + 270°'],
+ h5:'Beweis und Tests',p5:'Satz: Auf jedem Feld, das die Vorberechnung besteht, räumt der gerade Stein jedes Profil aus lückenlosen Säulen mit Höhen gleichen Rests mod n restlos ab. Eine Garantie gegen jede Steinfolge gibt es nicht (Burgiel 1997). Alle Sätze und 113 automatische Prüfungen gegen den Spielcode: <a href="https://github.com/byoernn/polimetris/blob/main/BEWEIS.md">BEWEIS.md</a>.',
  howH:'So rechnet Polimetris',h1:'Erzeugung',h2:'Matrix-Hash',h3:'Pfadsuche',h4:'Spielbarkeit',
- p1:'Ab dem Monomino wird jede Form um ein Nachbarfeld erweitert. Neue Formen landen nur dann im Satz, wenn ihr kanonischer Schlüssel noch fehlt. So entstehen 1, 1, 2, 5, 12, 35, 108, 369 freie Formen für Größe 1 bis 8.',
+ p1:'Ab dem Monomino wird jede Form um ein Nachbarfeld erweitert. Neue Formen landen nur dann im Satz, wenn ihr kanonischer Schlüssel noch fehlt. So entstehen 1, 1, 2, 5, 12, 35, 108, 369 freie Formen für Größe 1 bis 8; gespielt wird ab Größe 4.',
  p2:'Zellen werden in die linke obere Ecke geschoben und zeilenweise als Bits gelesen: <code>Breite×Höhe:Hex</code>. Der kleinste Hash aller 4 Drehlagen ist der Schlüssel für einseitig, der kleinste aller 8 Lagen der für frei.',
  p3:'Eine Breitensuche über Zustände (Lage, x, y) mit den Zügen links, rechts, runter, drehen und spiegeln, inklusive Wandsprüngen. Jeder Zustand, der nicht weiter fallen kann, ist ein erreichbarer Ablageort; der Weg dorthin wird rückwärts rekonstruiert.',
  p4:'Vor dem Start prüft die Suche jeden Stein im leeren Feld: Startplatz frei, jede Spalte erreichbar, alle Drehlagen passen. Der gerade Stein muss senkrecht in jede Spalte fallen können, denn Breite mal ein senkrechter Strich füllt n Reihen restlos.',
+ aPause:'Pause',pauseBtn:'Pause',menu:'Zum Menü',gest:'Auf dem Feld: wischen verschiebt, tippen dreht, schnell nach unten wischen lässt fallen, nach oben wischen hält.',
  achH:'Erfolge',achLede:'Spiele mit Autopilot zählen nicht. Für „ohne Hinweis“ muss der Hinweis das ganze Spiel über aus sein.',achGot:'Erfolg: {t}',rank:'Stufe {l}: {t}',rankNext:'Noch {n} Reihen bis „{t}“.',rankMax:'Höchste Stufe erreicht.',since:'seit {d}',locked:'noch offen',
  foot:'Bewertung des Autopiloten: Gesamthöhe, gelöschte Reihen, Löcher und Unebenheit der Oberfläche. Keine Werbung, keine Käufe, kein Tracking.'
 },
@@ -310,11 +328,13 @@ en:{
  diffSize:'Different: {a} vs {b} cells',same:'Identical: same matrix, same hash',rotEq:'Rotation-equivalent: B is A rotated by {a}',mirEq:'Congruent: B is A {a}',diff:'Different: no hash of the 8 orientations matches',
  pSame:'equal by translation',pRot:'rotation-equivalent',pCong:'congruent',keyOne:'One-sided key',keyFree:'Free key',allA:'All orientations of A',
  lbl:['0°','90°','180°','270°','mirrored','mirrored + 90°','mirrored + 180°','mirrored + 270°'],
+ h5:'Proof and tests',p5:'Theorem: on every field that passes the pre-check, the straight piece alone clears any profile of solid columns whose heights agree mod n. No strategy survives every piece sequence (Burgiel 1997). All theorems and 113 automated checks against the game code (in German): <a href="https://github.com/byoernn/polimetris/blob/main/BEWEIS.md">BEWEIS.md</a>.',
  howH:'How Polimetris computes',h1:'Generation',h2:'Matrix hash',h3:'Path finding',h4:'Playability',
- p1:'Starting from the monomino, every shape is extended by one neighbouring cell. A new shape joins the set only if its canonical key is not there yet. This yields 1, 1, 2, 5, 12, 35, 108, 369 free shapes for sizes 1 to 8.',
+ p1:'Starting from the monomino, every shape is extended by one neighbouring cell. A new shape joins the set only if its canonical key is not there yet. This yields 1, 1, 2, 5, 12, 35, 108, 369 free shapes for sizes 1 to 8; the game uses sizes 4 and up.',
  p2:'Cells are pushed into the top-left corner and read row by row as bits: <code>width×height:hex</code>. The smallest hash of the 4 rotations is the one-sided key; the smallest of all 8 orientations is the free key.',
  p3:'A breadth-first search over states (orientation, x, y) with the moves left, right, down, rotate and mirror, including wall kicks. Every state that cannot fall further is a reachable landing spot; the route there is rebuilt backwards.',
  p4:'Before the game starts, the search tests every piece on the empty field: spawn free, every column reachable, all orientations fit. The straight piece must drop vertically into every column, because width times one vertical bar fills n rows completely.',
+ aPause:'Pause',pauseBtn:'Pause',menu:'Back to menu',gest:'On the board: swipe to move, tap to rotate, flick down to drop, swipe up to hold.',
  achH:'Achievements',achLede:'Games with the autopilot don’t count. For “without hints” the hint must stay off for the whole game.',achGot:'Achievement: {t}',rank:'Rank {l}: {t}',rankNext:'{n} more lines to “{t}”.',rankMax:'Top rank reached.',since:'since {d}',locked:'locked',
  foot:'Autopilot scoring: aggregate height, cleared lines, holes and surface bumpiness. No ads, no purchases, no tracking.'
 }};
@@ -330,58 +350,11 @@ function applyStatic(){document.documentElement.lang=lang;$('lang').value=lang;
  for(const e of document.querySelectorAll('[data-ia]'))e.setAttribute('aria-label',t(e.dataset.ia));
  for(const b of document.querySelectorAll('.ed button')){const i=+b.dataset.cell;b.setAttribute('aria-label',t('cell',{x:i%6+1,y:((i/6)|0)+1}))}}
 
-const D4=[[1,0],[-1,0],[0,1],[0,-1]];
-
-/* ---------- Geometrie und Hashing ---------- */
-const norm=c=>{const mx=Math.min(...c.map(p=>p[0])),my=Math.min(...c.map(p=>p[1]));return c.map(([x,y])=>[x-mx,y-my]).sort((a,b)=>a[1]-b[1]||a[0]-b[0])};
-const dims=c=>[Math.max(...c.map(p=>p[0]))+1,Math.max(...c.map(p=>p[1]))+1];
-const rot=c=>norm(c.map(([x,y])=>[-y,x]));
-const refl=c=>norm(c.map(([x,y])=>[-x,y]));
-const rots=c=>{const r=[c];for(let i=1;i<4;i++)r.push(rot(r[i-1]));return r};
-const all8=c=>[...rots(c),...rots(refl(c))];
-function hash(c){const[w,h]=dims(c),s=new Set(c.map(([x,y])=>y*w+x));let b=0n;for(let i=0;i<w*h;i++)b=b*2n+(s.has(i)?1n:0n);return w+'×'+h+':'+b.toString(16).toUpperCase()}
-function canon(c,mirror){let best=null,bh='';for(const o of mirror?all8(c):rots(c)){const h=hash(o);if(!best||h<bh){bh=h;best=o}}return[bh,best]}
-const mtx=c=>{const[w,h]=dims(c),m=Array.from({length:h},()=>Array(w).fill('0'));c.forEach(([x,y])=>m[y][x]='1');return m.map(r=>r.join(' ')).join('\n')};
-
-const GEN={};
-function gen(n){if(GEN[n])return GEN[n];let cur=new Map([['1×1:1',[[0,0]]]]);
- for(let k=2;k<=n;k++){const nx=new Map();for(const c of cur.values()){const s=new Set(c.map(p=>p+''));for(const[x,y]of c)for(const[dx,dy]of D4){const q=[x+dx,y+dy];if(s.has(q+''))continue;const[h,r]=canon(norm([...c,q]),true);if(!nx.has(h))nx.set(h,r)}}cur=nx}
- return GEN[n]=[...cur.values()]}
-
+/* ---------- Engine (engine.js) ---------- */
+const EN=window.PolyEngine;
+const{D4,norm,dims,rot,refl,rots,all8,hash,canon,mtx,gen,blank,fits,turn,grounded,cellsOf,search,plan,analyze,defW,defH}=EN;
 let P=[],stat={};
-function mk(c,flip){const o=flip?all8(c):rots(c),d=o.map(dims);let sp=0;for(let i=1;i<4;i++)if(d[i][1]<d[sp][1])sp=i;
- return{o,d,sp,flip,key:canon(c,flip)[0],line:Math.max(...d[0])===c.length,size:c.length}}
-function build(n,mode){const free=gen(n);let fixed=0,one=0;const L=[];
- for(const f of free){const r=new Set(rots(f).map(hash)).size,a=new Set(all8(f).map(hash)).size;fixed+=a;const ch=a>r;one+=ch?2:1;
-  if(mode==='frei')L.push(mk(f,true));else{L.push(mk(f,false));if(ch)L.push(mk(canon(refl(f),false)[1],false))}}
- L.sort((a,b)=>a.d[a.sp][1]-b.d[b.sp][1]||(a.key<b.key?-1:1));
- const N=L.length;L.forEach((p,i)=>{const h=Math.round(N<=12?(i*360/N+8)%360:(i*137.508+8)%360);p.c={b:`hsl(${h} 68% 56%)`,l:`hsl(${h} 85% 75%)`,d:`hsl(${h} 58% 34%)`}});
- P=L;stat={free:free.length,one,fixed}}
-
-/* ---------- Feld, Züge, Pfadsuche ---------- */
-const blank=(W,H)=>Array.from({length:H},()=>Array(W).fill(0));
-const fits=(E,s)=>{for(const[cx,cy]of P[s.p].o[s.o]){const X=s.x+cx,Y=s.y+cy;if(X<0||X>=E.W||Y>=E.H||Y<E.top||(Y>=0&&E.B[Y][X]))return false}return true};
-const KICK=[[0,0],[-1,0],[1,0],[0,-1],[-2,0],[2,0],[-1,-1],[1,-1],[0,1]];
-const flipO=o=>o<4?4+((4-o)&3):(8-o)&3;
-function turn(E,s,dir){const pc=P[s.p];if(!dir&&!pc.flip)return null;
- const no=dir?(s.o&4)|((s.o+dir+4)&3):flipO(s.o);const[w,h]=pc.d[s.o],[w2,h2]=pc.d[no],r=dir<0?Math.ceil:Math.floor;
- const bx=s.x+r((w-w2)/2),by=s.y+r((h-h2)/2);
- for(const[kx,ky]of KICK){const t={p:s.p,o:no,x:bx+kx,y:by+ky};if(fits(E,t))return t}return null}
-function next(E,s){const out=[],add=t=>{if(t&&fits(E,t))out.push(t)};
- add({...s,x:s.x-1});add({...s,x:s.x+1});add({...s,y:s.y+1});add(turn(E,s,1));add(turn(E,s,-1));if(P[s.p].flip)add(turn(E,s,0));return out}
-const K=s=>s.o+','+s.x+','+s.y;
-const grounded=(E,s)=>!fits(E,{...s,y:s.y+1});
-const cellsOf=s=>P[s.p].o[s.o].map(([x,y])=>[s.x+x,s.y+y]);
-function search(E,s){const prev=new Map([[K(s),null]]),q=[s],locks=[];
- for(let i=0;i<q.length;i++){const c=q[i];if(grounded(E,c))locks.push(c);for(const n of next(E,c)){const k=K(n);if(!prev.has(k)){prev.set(k,c);q.push(n)}}}
- return{prev,locks,size:q.length}}
-function route(R,t){const p=[t];let c=R.prev.get(K(t));while(c){p.unshift(c);c=R.prev.get(K(c))}return p}
-function rate(E,s){const B=E.B.map(r=>r.slice());for(const[x,y]of cellsOf(s)){if(y<0)return-1e9;B[y][x]=1}
- const rows=B.filter(r=>!r.every(v=>v)),lines=E.H-rows.length;let agg=0,holes=0,bump=0,ph=-1;
- for(let x=0;x<E.W;x++){let h=0;for(let y=0;y<rows.length;y++){if(rows[y][x]){if(!h)h=rows.length-y}else if(h)holes++}agg+=h;if(ph>=0)bump+=Math.abs(h-ph);ph=h}
- return-.51*agg+.76*lines-.36*holes-.18*bump}
-function plan(E,s){const R=search(E,s);let b=null,v=-Infinity;for(const l of R.locks){const r=rate(E,l);if(r>v){v=r;b=l}}
- return b&&{R,t:b,path:route(R,b)}}
+function build(n,mode){const r=EN.build(n,mode);P=r.P;stat=r.stat}
 
 /* ---------- Spiel ---------- */
 const cfg={n:4,mode:'einseitig',W:10,H:20,auto:true},opt={hint:true,pilot:false,fair:true};
@@ -390,7 +363,7 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a
 function pull(){if(!G.bag.length)G.bag=shuffle([...P.keys()]);return G.bag.shift()}
 function newGame(){G={W:cfg.W,H:cfg.H,top:-(cfg.n+2),B:blank(cfg.W,cfg.H),bag:[],q:[],hold:null,canHold:true,score:0,lines:0,level:1,pieces:0,swaps:0,acc:0,lock:0,resets:0,over:false,paused:true,plan:null,pi:1,pacc:0};
  for(let i=0;i<3;i++)G.q.push(pull());spawn();ui();fit()}
-const spawnAt=p=>{const o=P[p].sp;return{p,o,x:Math.floor((G.W-P[p].d[o][0])/2),y:0}};
+const spawnAt=p=>EN.spawnAt(G,p);
 const viable=p=>{const s=spawnAt(p);return fits(G,s)&&search(G,s).locks.some(l=>cellsOf(l).every(c=>c[1]>=0))};
 function spawn(p){
  if(p==null){p=G.q.shift();G.q.push(pull())}
@@ -423,7 +396,7 @@ function tile(g,x,y,s,c){const p=Math.max(1,s*.06);x+=p;y+=p;s-=2*p;const e=Math
  g.fillStyle=c.b;g.fillRect(x,y,s,s);
  g.fillStyle=c.l;g.beginPath();g.moveTo(x,y);g.lineTo(x+s,y);g.lineTo(x+s-e,y+e);g.lineTo(x+e,y+e);g.lineTo(x+e,y+s-e);g.lineTo(x,y+s);g.closePath();g.fill();
  g.fillStyle=c.d;g.beginPath();g.moveTo(x+s,y+s);g.lineTo(x,y+s);g.lineTo(x+e,y+s-e);g.lineTo(x+s-e,y+s-e);g.lineTo(x+s-e,y+e);g.lineTo(x+s,y);g.closePath();g.fill()}
-function fit(){if(!G)return;const aw=$('well').clientWidth-16,ah=coarse.matches?Math.max(260,innerHeight-190):Math.max(300,innerHeight*.76);
+function fit(){if(!G)return;const wl=$('well'),aw=wl.clientWidth-16,ah=inPlay()?Math.max(120,wl.clientHeight-16):coarse.matches?Math.max(260,innerHeight-230):Math.max(300,innerHeight*.76);
  const c=Math.max(8,Math.min(34,Math.floor(Math.min(aw/G.W,ah/G.H)))),dpr=devicePixelRatio||1;
  if(c===cs&&cv.width===Math.round(G.W*c*dpr)&&cv.height===Math.round(G.H*c*dpr))return;
  cs=c;cv.width=Math.round(G.W*cs*dpr);cv.height=Math.round(G.H*cs*dpr);cv.style.width=G.W*cs+'px';cv.style.height=G.H*cs+'px';cx.setTransform(dpr,0,0,dpr,0,0)}
@@ -447,7 +420,7 @@ function mini(c,ps,dim){const r=c.getBoundingClientRect(),dpr=devicePixelRatio||
  ps.forEach((p,i)=>{if(p==null)return;const pc=P[p],[pw,ph]=pc.d[pc.sp],s=Math.min(16,(w-12)/pw,(slot-8)/ph),ox=(w-pw*s)/2,oy=i*slot+(slot-ph*s)/2;
   pc.o[pc.sp].forEach(([x,y])=>tile(g,ox+x*s,oy+y*s,s,pc.c))});g.globalAlpha=1}
 function ui(){if(!G)return;for(const[a,b,v]of[['sc','msc',G.score],['ln','mln',G.lines],['lv','mlv',G.level]]){$(a).textContent=fmt(v);$(b).textContent=fmt(v)}
- mini($('hold'),[G.hold],!G.canHold);mini($('nx'),G.q.slice(0,3));info()}
+ mini($('hold'),[G.hold],!G.canHold);mini($('nx'),G.q.slice(0,3));mini($('nx1'),[G.q[0]]);info()}
 function info(){const e=$('pinfo');if(!G||G.over){e.textContent='';return}
  const sw=G.swaps?t('swaps',{n:G.swaps}):'';
  if(G.plan){const{R,path}=G.plan,n=new Set(R.locks.map(l=>cellsOf(l).map(c=>c+'').sort().join(';'))).size;
@@ -457,18 +430,33 @@ function info(){const e=$('pinfo');if(!G||G.over){e.textContent='';return}
 /* ---------- Overlay und Schleife ---------- */
 let ov='calc';
 function showOv(k){ov=k;renderOv()}
-function renderOv(){const e=$('ov');if(!ov){e.hidden=true;return}e.hidden=false;let s='',b='';
+function pzLabel(){$('pz2').textContent=G&&!G.paused&&!G.over?t('pauseBtn'):ov==='ready'?t('play'):t('resume');$('pz2').disabled=!ok||!!(G&&G.over);$('pz').textContent=G&&G.paused?'▶':'❚❚'}
+function renderOv(){const e=$('ov');if(!ov){e.hidden=true;pzLabel();return}e.hidden=false;let s='',b='';
  if(k('calc')){s=t('calcS')}
  else if(k('ready')){s=t('readyS',{n:P.length,name:nm(cfg.n,P.length!==1),w:cfg.W,h:cfg.H});b=t('play')}
  else if(k('pause')){s=t('pauseS');b=t('resume')}
  else if(k('unplay')){s=t('unplayS')}
  else if(k('over')){const i=G.endInfo;s=t('overS',{s:fmt(i.s),l:i.l,p:i.p})+(i.sw?t('overSwaps',{n:i.sw}):'')+(i.nb?t('newBest'):i.b?t('best',{b:fmt(i.b)}):'');b=t('newGame')}
- $('ovt').textContent=t(ov);$('ovs').textContent=s;$('ovb').hidden=!b;$('ovb').textContent=b;
+ if(ov==='ready'&&coarse.matches)s+=' '+t('gest');
+ const b2=document.body.classList.contains('play')&&(ov==='pause'||ov==='over')?t('menu'):'';
+ $('ovt').textContent=t(ov);$('ovs').textContent=s;$('ovb').hidden=!b;$('ovb').textContent=b;$('ovb2').hidden=!b2;$('ovb2').textContent=b2;pzLabel();
  function k(x){return ov===x}}
 function pause(){if(!G||G.over)return;G.paused=true;showOv('pause')}
 function go(){if(!ok)return;if(!G||G.over)newGame();G.paused=false;showOv(null);last=0;
- if(coarse.matches){const r=$('boardcase').getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)$('boardcase').scrollIntoView({block:'start'})}}
-$('ovb').onclick=go;
+ enterPlay()}
+$('ovb').onclick=go;$('ovb2').onclick=()=>exitPlay();
+$('pz').onclick=()=>act('p');$('pz2').onclick=()=>{if(G&&G.paused)go();else act('p')};
+const inPlay=()=>document.body.classList.contains('play');
+function enterPlay(){if(!coarse.matches||inPlay())return;document.body.classList.add('play');
+ try{const d=document.documentElement;if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(e){}
+ try{history.pushState({polPlay:1},'')}catch(e){}
+ requestAnimationFrame(()=>{fit();ui()})}
+function exitPlay(fromPop){if(!inPlay())return;document.body.classList.remove('play');
+ try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}
+ if(!fromPop)try{if(history.state&&history.state.polPlay)history.back()}catch(e){}
+ renderOv();requestAnimationFrame(()=>{fit();ui();$('boardcase').scrollIntoView({block:'start'})})}
+addEventListener('popstate',()=>{if(inPlay()){pause();exitPlay(true)}});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&inPlay()&&G&&!G.paused&&!G.over)pause()});
 let last=0;
 function loop(ts){const dt=last?Math.min(100,ts-last):0;last=ts;
  if(G&&!G.over&&!G.paused){
@@ -490,7 +478,7 @@ const ACH=[
  ['level_5_solo','Level 5 ohne Hinweis','Reach level 5 without hints'],
  ['free_line','Reihe im Modus frei gelöscht','Clear a line in free mode'],
  ['octo_line','Reihe mit Oktominos gelöscht','Clear a line with octominoes'],
- ['all_sizes','Alle Größen von 1 bis 8 gespielt','Play every size from 1 to 8'],
+ ['all_sizes','Alle Größen von 4 bis 8 gespielt','Play every size from 4 to 8'],
  ['mirror_pair','Spiegelpaar im Vergleich gefunden','Find a mirrored pair in the comparison']];
 const STATS=[['games','Spiele','Games'],['lines','Reihen gesamt','Lines in total'],['pieces','Steine gesetzt','Pieces placed'],['best','Bestwert','Best score'],['multi','Meiste Reihen auf einmal','Most lines at once'],['sizes','Größen gespielt','Sizes played']];
 const PG=store.get('progress',null)||{};PG.st={games:0,lines:0,pieces:0,best:0,multi:0,...(PG.st||{})};PG.ach=PG.ach||{};PG.sizes=Array.isArray(PG.sizes)?PG.sizes:[];
@@ -511,7 +499,7 @@ function progLock(k){if(G.pilotUsed)return;const st=PG.st;st.pieces++;
  if(st.lines>=100)unlock('lines_100');if(st.lines>=1000)unlock('lines_1000');
  if(G.score>=10000)unlock('score_10k');if(G.level>=5&&!G.hintUsed)unlock('level_5_solo');
  st.best=Math.max(st.best,G.score);
- if(G.pieces>=10&&!PG.sizes.includes(cfg.n)){PG.sizes.push(cfg.n);PG.sizes.sort();if(PG.sizes.length>=8)unlock('all_sizes')}
+ if(G.pieces>=10&&!PG.sizes.includes(cfg.n)){PG.sizes.push(cfg.n);PG.sizes.sort();if([4,5,6,7,8].every(x=>PG.sizes.includes(x)))unlock('all_sizes')}
  saveProg()}
 function progEnd(){if(G.pilotUsed)return;PG.st.games++;PG.st.best=Math.max(PG.st.best,G.score);saveProg()}
 function renderProg(){const l=tier(),T=TIERS[l],N=TIERS[l+1],nmT=x=>lang==='de'?x[1]:x[2];
@@ -525,18 +513,7 @@ function renderProg(){const l=tier(),T=TIERS[l],N=TIERS[l+1],nmT=x=>lang==='de'?
 /* ---------- Vorberechnung ---------- */
 let PR=null;
 const svgShape=(p,s=7)=>{const pc=P[p],[w,h]=pc.d[0];return`<svg width="${w*s}" height="${h*s}" viewBox="0 0 ${w*s} ${h*s}" aria-hidden="true">${pc.o[0].map(([x,y])=>`<rect x="${x*s+.5}" y="${y*s+.5}" width="${s-1}" height="${s-1}" fill="${pc.c.b}"/>`).join('')}</svg>`};
-function precheck(){const{n,W,H}=cfg,t0=performance.now(),E={W,H,top:-(n+2),B:blank(W,H)};
- const ext=Math.max(...P.flatMap(p=>p.d.flat()));let states=0,spawnOk=true,lineCols=0,minCols=W,minOr=1;const per=[];
- P.forEach((pc,i)=>{const o=pc.sp,s={p:i,o,x:Math.floor((W-pc.d[o][0])/2),y:0};
-  if(!fits(E,s)){spawnOk=false;per.push({i,pl:0});minCols=0;return}
-  const R=search(E,s);states+=R.size;const set=new Set(),cols=new Set(),ors=new Set();
-  for(const l of R.locks){const cl=cellsOf(l);if(cl.some(c=>c[1]<0))continue;set.add(cl.map(c=>c+'').sort().join(';'));cl.forEach(c=>cols.add(c[0]));ors.add(hash(pc.o[l.o]))}
-  const need=new Set(pc.o.map(hash)).size;minOr=Math.min(minOr,ors.size/need);
-  if(pc.line)lineCols=new Set(R.locks.filter(l=>pc.d[l.o][0]===1&&l.y===H-n).map(l=>l.x)).size;
-  minCols=Math.min(minCols,cols.size);per.push({i,pl:set.size})});
- per.sort((a,b)=>a.pl-b.pl);
- const C=[[spawnOk,'c1',{n:P.length}],[W>=ext,'c2',{w:W,e:ext}],[H>=2*ext+2,'c3',{h:H,m:2*ext+2}],[minCols===W,'c4',{w:W,m:minCols}],[minOr===1,'c5',{}],[lineCols===W,'c6',{n,w:W,c:lineCols}]];
- ok=C.every(c=>c[0]);PR={W,H,n,C,states,ms:Math.round(performance.now()-t0),per};renderPre();return ok}
+function precheck(){PR=analyze(cfg.n,cfg.W,cfg.H);ok=PR.ok;renderPre();return ok}
 function renderPre(){if(!PR){$('verdict').textContent=t('running');$('presum').textContent='';return}
  const{W,H,n,C,states,ms,per}=PR;
  $('verdict').textContent=ok?t(P.length>1?'vOk':'vOk1',{w:W,h:H,n:P.length}):t('vBad',{w:W,h:H});
@@ -589,11 +566,10 @@ $('bFlip').onclick=()=>{const c=cellsSet(B);if(c.length){setGrid(B,refl(norm(c))
 $('bCopy').onclick=()=>{setGrid(B,cellsSet(A));paintEd();comp()};
 $('aClr').onclick=()=>{A.clear();paintEd();comp()};
 $('bClr').onclick=()=>{B.clear();paintEd();comp()};
-$('aRnd').onclick=()=>{const L=gen(Math.min(6,Math.max(2,cfg.n))).filter(c=>Math.max(...dims(c))<=S),c=L[Math.random()*L.length|0];setGrid(A,rots(c)[Math.random()*4|0]);
+$('aRnd').onclick=()=>{const L=gen(Math.min(6,Math.max(4,cfg.n))).filter(c=>Math.max(...dims(c))<=S),c=L[Math.random()*L.length|0];setGrid(A,rots(c)[Math.random()*4|0]);
  let d=rots(c)[Math.random()*4|0];if(Math.random()<.4)d=refl(d);setGrid(B,d);paintEd();comp()};
 
 /* ---------- Einstellungen ---------- */
-const defW=n=>Math.max(10,2*n+2),defH=n=>Math.max(20,2*defW(n));
 const save=()=>store.set('settings',{cfg,opt:{hint:opt.hint,fair:opt.fair}});
 function syncIn(){$('n').value=cfg.n;$('nv').textContent=t('sizeVal',{n:cfg.n,name:nm(cfg.n,cfg.n>1)});$('mode').value=cfg.mode;$('w').value=cfg.W;$('h').value=cfg.H;$('auto').checked=cfg.auto;$('hint').checked=opt.hint;$('pilot').checked=opt.pilot;$('fair').checked=opt.fair}
 let tm=0;
@@ -628,7 +604,16 @@ let rep=0;
 for(const b of document.querySelectorAll('#pad button')){const m=b.dataset.m;
  b.addEventListener('pointerdown',e=>{e.preventDefault();act(m);clearInterval(rep);if(/^[lrd]$/.test(m))rep=setInterval(()=>act(m),110)});
  for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>clearInterval(rep))}
-cv.addEventListener('click',()=>{if(G&&!G.paused&&!G.over)act('cw')});
+let gs=null;
+cv.addEventListener('pointerdown',e=>{if(!G||G.paused||G.over)return;e.preventDefault();gs={x:e.clientX,y:e.clientY,t:performance.now(),mx:0,my:0,moved:false,id:e.pointerId};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{if(!gs||e.pointerId!==gs.id||!G||G.paused||G.over)return;const dx=e.clientX-gs.x,dy=e.clientY-gs.y,st=Math.max(14,cs*.9);
+ if(Math.abs(dx)>Math.abs(dy)*.6||gs.mx){while(dx-gs.mx>=st){act('r');gs.mx+=st;gs.moved=true}while(dx-gs.mx<=-st){act('l');gs.mx-=st;gs.moved=true}}
+ if(dy>0&&Math.abs(dy)>Math.abs(dx)){while(dy-gs.my>=st*1.2){act('d');gs.my+=st*1.2;gs.moved=true}}});
+cv.addEventListener('pointerup',e=>{if(!gs||e.pointerId!==gs.id)return;const dt=performance.now()-gs.t,dx=e.clientX-gs.x,dy=e.clientY-gs.y,g0=gs;gs=null;
+ if(dy>cs*2&&dy/dt>.8&&dy>Math.abs(dx)*1.5)act('drop');
+ else if(dy<-cs*2&&-dy>Math.abs(dx)*1.5)act('hold');
+ else if(!g0.moved&&Math.hypot(dx,dy)<14&&dt<400)act('cw')});
+cv.addEventListener('pointercancel',()=>{gs=null});
 
 const roBoard=new ResizeObserver(()=>{fit();G&&ui()});roBoard.observe($('boardcase'));
 let cw0=0;const roCat=new ResizeObserver(()=>{const w=$('catbox').clientWidth;if(w!==cw0&&P.length){cw0=w;catalog()}});roCat.observe($('catbox'));
@@ -643,7 +628,7 @@ hot?.snapshot?.(()=>({cfg,opt,lang,A:[...A],B:[...B],g:G&&{B:G.B,score:G.score,l
 function start(d){d=d||{};const saved=store.get('settings',null);
  if(saved?.cfg)Object.assign(cfg,saved.cfg);if(saved?.opt)Object.assign(opt,saved.opt);
  if(d.cfg)Object.assign(cfg,d.cfg);if(d.opt)Object.assign(opt,d.opt);if(I18N[d.lang])lang=d.lang;opt.pilot=false;
- cfg.n=clampIn(+cfg.n,1,8,4);if(cfg.mode!=='frei')cfg.mode='einseitig';cfg.W=clampIn(+cfg.W,1,30,10);cfg.H=clampIn(+cfg.H,2,60,20);
+ cfg.n=clampIn(+cfg.n,4,8,4);if(cfg.auto){cfg.W=defW(cfg.n);cfg.H=defH(cfg.n)};if(cfg.mode!=='frei')cfg.mode='einseitig';cfg.W=clampIn(+cfg.W,1,30,10);cfg.H=clampIn(+cfg.H,2,60,20);
  if(Array.isArray(d.A)){d.A.forEach(i=>A.add(i));(d.B||[]).forEach(i=>B.add(i))}else{setGrid(A,[[0,0],[1,0],[2,0],[1,1]]);setGrid(B,[[0,0],[0,1],[0,2],[1,1]])}
  applyStatic();renderProg();paintEd();comp();setup(d.g);requestAnimationFrame(loop)}
 hot?.ready?hot.ready(start):start(hot?.data??{});

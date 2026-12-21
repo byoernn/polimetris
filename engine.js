@@ -1,0 +1,201 @@
+/* Polimetris engine: polyomino generation, matrix hashing, moves, path search and playability check.
+   Shared by the game (index.html) and the tests (tests/run.js). No DOM access here. */
+(function (root, factory) {
+  const E = factory();
+  if (typeof module === 'object' && module.exports) module.exports = E;
+  else root.PolyEngine = E;
+})(this, function () {
+  'use strict';
+  const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+  /* ---------- Geometrie und Hashing ---------- */
+  // Shift a cell list into the top-left corner and sort it row by row.
+  const norm = c => {
+    const mx = Math.min(...c.map(p => p[0])), my = Math.min(...c.map(p => p[1]));
+    return c.map(([x, y]) => [x - mx, y - my]).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+  };
+  const dims = c => [Math.max(...c.map(p => p[0])) + 1, Math.max(...c.map(p => p[1])) + 1];
+  const rot = c => norm(c.map(([x, y]) => [-y, x]));   // 90° clockwise (y points down)
+  const refl = c => norm(c.map(([x, y]) => [-x, y]));  // mirror at the vertical axis
+  const rots = c => { const r = [c]; for (let i = 1; i < 4; i++) r.push(rot(r[i - 1])); return r; };
+  const all8 = c => [...rots(c), ...rots(refl(c))];
+  // Matrix hash of a normalised shape: "width×height:" + bit matrix read row by row, as hex.
+  function hash(c) {
+    const [w, h] = dims(c), s = new Set(c.map(([x, y]) => y * w + x));
+    let b = 0n;
+    for (let i = 0; i < w * h; i++) b = b * 2n + (s.has(i) ? 1n : 0n);
+    return w + '×' + h + ':' + b.toString(16).toUpperCase();
+  }
+  // Canonical key: smallest hash over the group (C4 = rotations, D4 = rotations and reflections).
+  function canon(c, mirror) {
+    let best = null, bh = '';
+    for (const o of mirror ? all8(c) : rots(c)) { const h = hash(o); if (!best || h < bh) { bh = h; best = o; } }
+    return [bh, best];
+  }
+  const mtx = c => {
+    const [w, h] = dims(c), m = Array.from({ length: h }, () => Array(w).fill('0'));
+    c.forEach(([x, y]) => (m[y][x] = '1'));
+    return m.map(r => r.join(' ')).join('\n');
+  };
+  const connected = c => {
+    if (!c.length) return false;
+    const s = new Set(c.map(p => p + '')), seen = new Set([c[0] + '']), st = [c[0]];
+    while (st.length) {
+      const [x, y] = st.pop();
+      for (const [dx, dy] of D4) { const q = [x + dx, y + dy], k = q + ''; if (s.has(k) && !seen.has(k)) { seen.add(k); st.push(q); } }
+    }
+    return seen.size === c.length;
+  };
+
+  /* ---------- Erzeugung ---------- */
+  // Free n-ominoes: grow every (n-1)-omino by one neighbour cell, keep one representative per D4 class.
+  const GEN = {};
+  function gen(n) {
+    if (GEN[n]) return GEN[n];
+    let cur = new Map([['1×1:1', [[0, 0]]]]);
+    for (let k = 2; k <= n; k++) {
+      const nx = new Map();
+      for (const c of cur.values()) {
+        const s = new Set(c.map(p => p + ''));
+        for (const [x, y] of c) for (const [dx, dy] of D4) {
+          const q = [x + dx, y + dy];
+          if (s.has(q + '')) continue;
+          const [h, r] = canon(norm([...c, q]), true);
+          if (!nx.has(h)) nx.set(h, r);
+        }
+      }
+      cur = nx;
+    }
+    return (GEN[n] = [...cur.values()]);
+  }
+
+  let P = [];
+  function mk(c, flip) {
+    const o = flip ? all8(c) : rots(c), d = o.map(dims);
+    let sp = 0;
+    for (let i = 1; i < 4; i++) if (d[i][1] < d[sp][1]) sp = i; // spawn in the flattest orientation
+    return { o, d, sp, flip, key: canon(c, flip)[0], line: Math.max(...d[0]) === c.length, size: c.length };
+  }
+  // Piece set for the game: 'einseitig' (one-sided, C4) or 'frei' (free, D4 with a mirror move).
+  function build(n, mode) {
+    const free = gen(n); let fixed = 0, one = 0; const L = [];
+    for (const f of free) {
+      const r = new Set(rots(f).map(hash)).size, a = new Set(all8(f).map(hash)).size;
+      fixed += a; const ch = a > r; one += ch ? 2 : 1;
+      if (mode === 'frei') L.push(mk(f, true));
+      else { L.push(mk(f, false)); if (ch) L.push(mk(canon(refl(f), false)[1], false)); }
+    }
+    L.sort((a, b) => a.d[a.sp][1] - b.d[b.sp][1] || (a.key < b.key ? -1 : 1));
+    const N = L.length;
+    L.forEach((p, i) => {
+      const h = Math.round(N <= 12 ? (i * 360 / N + 8) % 360 : (i * 137.508 + 8) % 360);
+      p.c = { b: `hsl(${h} 68% 56%)`, l: `hsl(${h} 85% 75%)`, d: `hsl(${h} 58% 34%)` };
+    });
+    P = L;
+    return { P: L, stat: { free: free.length, one, fixed } };
+  }
+
+  /* ---------- Feld, Züge, Pfadsuche ---------- */
+  // A field E is {W, H, top, B}: B[y][x] is 0 (empty) or a piece number; cells above row 0 down to E.top are allowed.
+  const blank = (W, H) => Array.from({ length: H }, () => Array(W).fill(0));
+  const field = (W, H, n) => ({ W, H, top: -(n + 2), B: blank(W, H) });
+  const fits = (E, s) => {
+    for (const [cx, cy] of P[s.p].o[s.o]) {
+      const X = s.x + cx, Y = s.y + cy;
+      if (X < 0 || X >= E.W || Y >= E.H || Y < E.top || (Y >= 0 && E.B[Y][X])) return false;
+    }
+    return true;
+  };
+  const KICK = [[0, 0], [-1, 0], [1, 0], [0, -1], [-2, 0], [2, 0], [-1, -1], [1, -1], [0, 1]];
+  const flipO = o => (o < 4 ? 4 + ((4 - o) & 3) : (8 - o) & 3);
+  // Rotate (dir 1 / -1) or mirror (dir 0) around the bounding-box centre, trying wall kicks.
+  function turn(E, s, dir) {
+    const pc = P[s.p];
+    if (!dir && !pc.flip) return null;
+    const no = dir ? (s.o & 4) | ((s.o + dir + 4) & 3) : flipO(s.o);
+    const [w, h] = pc.d[s.o], [w2, h2] = pc.d[no], r = dir < 0 ? Math.ceil : Math.floor;
+    const bx = s.x + r((w - w2) / 2), by = s.y + r((h - h2) / 2);
+    for (const [kx, ky] of KICK) { const t = { p: s.p, o: no, x: bx + kx, y: by + ky }; if (fits(E, t)) return t; }
+    return null;
+  }
+  function next(E, s) {
+    const out = [], add = t => { if (t && fits(E, t)) out.push(t); };
+    add({ ...s, x: s.x - 1 }); add({ ...s, x: s.x + 1 }); add({ ...s, y: s.y + 1 });
+    add(turn(E, s, 1)); add(turn(E, s, -1)); if (P[s.p].flip) add(turn(E, s, 0));
+    return out;
+  }
+  const K = s => s.o + ',' + s.x + ',' + s.y;
+  const grounded = (E, s) => !fits(E, { ...s, y: s.y + 1 });
+  const cellsOf = s => P[s.p].o[s.o].map(([x, y]) => [s.x + x, s.y + y]);
+  const spawnAt = (E, p) => { const o = P[p].sp; return { p, o, x: Math.floor((E.W - P[p].d[o][0]) / 2), y: 0 }; };
+  // Breadth-first search over (orientation, x, y). Every state that cannot fall further is a landing spot.
+  function search(E, s) {
+    const prev = new Map([[K(s), null]]), q = [s], locks = [];
+    for (let i = 0; i < q.length; i++) {
+      const c = q[i];
+      if (grounded(E, c)) locks.push(c);
+      for (const n of next(E, c)) { const k = K(n); if (!prev.has(k)) { prev.set(k, c); q.push(n); } }
+    }
+    return { prev, locks, size: q.length };
+  }
+  function route(R, t) { const p = [t]; let c = R.prev.get(K(t)); while (c) { p.unshift(c); c = R.prev.get(K(c)); } return p; }
+  // Write a piece into the field and clear full rows; returns the number of cleared rows (-1 if it sticks out at the top).
+  function place(E, s, id) {
+    let out = false;
+    for (const [x, y] of cellsOf(s)) { if (y < 0) out = true; else E.B[y][x] = id ?? s.p + 1; }
+    const keep = E.B.filter(r => !r.every(v => v)), k = E.H - keep.length;
+    while (keep.length < E.H) keep.unshift(Array(E.W).fill(0));
+    E.B = keep;
+    return out ? -1 : k;
+  }
+  // Autopilot rating: aggregate height, cleared lines, holes and bumpiness.
+  function rate(E, s) {
+    const B = E.B.map(r => r.slice());
+    for (const [x, y] of cellsOf(s)) { if (y < 0) return -1e9; B[y][x] = 1; }
+    const rows = B.filter(r => !r.every(v => v)), lines = E.H - rows.length;
+    let agg = 0, holes = 0, bump = 0, ph = -1;
+    for (let x = 0; x < E.W; x++) {
+      let h = 0;
+      for (let y = 0; y < rows.length; y++) { if (rows[y][x]) { if (!h) h = rows.length - y; } else if (h) holes++; }
+      agg += h; if (ph >= 0) bump += Math.abs(h - ph); ph = h;
+    }
+    return -0.51 * agg + 0.76 * lines - 0.36 * holes - 0.18 * bump;
+  }
+  function plan(E, s) {
+    const R = search(E, s); let b = null, v = -Infinity;
+    for (const l of R.locks) { const r = rate(E, l); if (r > v) { v = r; b = l; } }
+    return b && { R, t: b, path: route(R, b) };
+  }
+
+  /* ---------- Vorberechnung der Spielbarkeit ---------- */
+  function analyze(n, W, H) {
+    const t0 = Date.now(), E = field(W, H, n);
+    const ext = Math.max(...P.flatMap(p => p.d.flat()));
+    let states = 0, spawnOk = true, lineCols = 0, minCols = W, minOr = 1; const per = [];
+    P.forEach((pc, i) => {
+      const s = spawnAt(E, i);
+      if (!fits(E, s)) { spawnOk = false; per.push({ i, pl: 0 }); minCols = 0; return; }
+      const R = search(E, s); states += R.size;
+      const set = new Set(), cols = new Set(), ors = new Set();
+      for (const l of R.locks) {
+        const cl = cellsOf(l); if (cl.some(c => c[1] < 0)) continue;
+        set.add(cl.map(c => c + '').sort().join(';')); cl.forEach(c => cols.add(c[0])); ors.add(hash(pc.o[l.o]));
+      }
+      const need = new Set(pc.o.map(hash)).size; minOr = Math.min(minOr, ors.size / need);
+      if (pc.line) lineCols = new Set(R.locks.filter(l => pc.d[l.o][0] === 1 && l.y === H - n).map(l => l.x)).size;
+      minCols = Math.min(minCols, cols.size); per.push({ i, pl: set.size });
+    });
+    per.sort((a, b) => a.pl - b.pl);
+    const C = [[spawnOk, 'c1', { n: P.length }], [W >= ext, 'c2', { w: W, e: ext }], [H >= 2 * ext + 2, 'c3', { h: H, m: 2 * ext + 2 }],
+      [minCols === W, 'c4', { w: W, m: minCols }], [minOr === 1, 'c5', {}], [lineCols === W, 'c6', { n, w: W, c: lineCols }]];
+    return { ok: C.every(c => c[0]), W, H, n, C, states, ms: Date.now() - t0, per };
+  }
+
+  const defW = n => Math.max(10, 2 * n + 2), defH = n => Math.max(20, 2 * defW(n));
+
+  return {
+    D4, norm, dims, rot, refl, rots, all8, hash, canon, mtx, connected, gen, build, mk,
+    blank, field, fits, KICK, flipO, turn, next, K, grounded, cellsOf, spawnAt, search, route, place, rate, plan, analyze,
+    defW, defH, get P() { return P; }
+  };
+});
