@@ -379,7 +379,7 @@ function spawn(p){
 function replan(){if(opt.hint)G.hintUsed=true;G.plan=(opt.hint||opt.pilot)&&!G.over?plan(G,G.cur):null;G.pi=1;info()}
 // Full rows are scored at once, then shown for CLR ms (flash, sparks, rows above slide down) before they leave the board.
 // HOLD: the completed rows first stay visible as they are, so the player sees them full; then they dissolve.
-const calm=matchMedia('(prefers-reduced-motion: reduce)'),HOLD=()=>calm.matches?140:200,CLR=()=>HOLD()+(calm.matches?160:560);
+const calm=matchMedia('(prefers-reduced-motion: reduce)'),HOLD=()=>calm.matches?100:120,CLR=()=>HOLD()+(calm.matches?140:340);
 function lock(){const s=G.cur;let over=false;for(const[x,y]of cellsOf(s)){if(y<0)over=true;else G.B[y][x]=s.p+1}
  const rows=[];G.B.forEach((r,y)=>{if(r.every(v=>v))rows.push(y)});const k=rows.length;
  G.pieces++;
@@ -395,7 +395,7 @@ const fxc=$('fxc'),fg=fxc.getContext('2d');
 const scoreEl=()=>[$('msc'),$('sc')].find(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.bottom>0&&r.top<innerHeight})||$('sc');
 const fx={parts:[],pops:[],dust:[],pend:0,
  burst(rows,B){if(calm.matches)return;const W=B[0].length;for(const y of rows)for(let x=0;x<W;x++){const c=P[B[y][x]-1].c;
-  for(let i=0;i<3;i++)this.parts.push({x:x+.5,y:y+.5,vx:(Math.random()-.5)*7+(x-W/2)/W*4,vy:-Math.random()*6-1.5,l:-HOLD(),L:500+Math.random()*450,c:i?c.l:'#fff'})}},
+  for(let i=0;i<3;i++)this.parts.push({x:x+.5,y:y+.5,vx:(Math.random()-.5)*7+(x-W/2)/W*4,vy:-Math.random()*6-1.5,l:-HOLD(),L:380+Math.random()*320,c:i?c.l:'#fff'})}},
  pop(k,pts,lvUp,rows){const y=rows.reduce((a,b)=>a+b,0)/rows.length+.5;
   this.pops.push({t:-HOLD(),y:Math.min(y,G.H-3),big:t('clr'+Math.min(k,8)),small:'+'+fmt(pts),k,lv:lvUp?t('lvUp',{n:lvUp}):''});
   this.collect(rows,pts)},
@@ -405,7 +405,7 @@ const fx={parts:[],pops:[],dust:[],pend:0,
   const step=Math.max(1,Math.ceil(cells.length/70)),use=cells.filter((_,i)=>i%step===0);let left=pts;
   use.forEach(([x,y,c],i)=>{const v=i===use.length-1?left:Math.floor(pts/use.length);left-=v;
    const sx=r.left+(x+.5)*cs,sy=r.top+(y+.5)*cs,a=Math.random()*Math.PI*2,sp=30+Math.random()*50;
-   this.dust.push({sx,sy,bx:sx+Math.cos(a)*sp,by:sy+Math.sin(a)*sp-30,t:-(HOLD()+140+Math.random()*120),T:520+Math.random()*260+i*6,v,c:c.l})});
+   this.dust.push({sx,sy,bx:sx+Math.cos(a)*sp,by:sy+Math.sin(a)*sp-30,t:-(HOLD()+80+Math.random()*80),T:380+Math.random()*180+i*4,v,c:c.l})});
   this.pend+=pts;ui()},
  dustStep(dt){if(!this.dust.length)return this.dust.length;const tg=scoreEl().getBoundingClientRect(),tx=tg.left+tg.width/2,ty=tg.top+tg.height/2;let hit=0;
   this.dust=this.dust.filter(d=>{d.t+=dt;d.tx=tx;d.ty=ty;if(d.t>=d.T){this.pend-=d.v;hit++;return false}return true});
