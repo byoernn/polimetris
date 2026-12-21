@@ -224,6 +224,39 @@ for (const mode of ['einseitig', 'frei']) for (const n of SIZES) {
   }
 }
 
+/* ---------- 6c. Ein Regelwerk für alle Größen ---------- */
+{
+  // No piece carries a size-specific rule; the kick list depends only on the box size and the direction.
+  let uniform = true;
+  for (const mode of ['einseitig', 'frei']) for (const n of [4, 5, 6, 7, 8]) { E.build(n, mode); if (E.P.some(pc => 'srs' in pc)) uniform = false; }
+  check('Satz 10: Einheitliche Regeln', 'kein Stein und keine Größe hat Sonderregeln (Ausweichliste hängt nur von Boxgröße und Richtung ab)', uniform);
+  // Mirror symmetry: mirroring field and piece, then turning the other way, gives the mirror image of the original turn.
+  const r = rng(77);
+  for (const n of [4, 5, 6, 7, 8]) {
+    E.build(n, 'frei');
+    const W = E.defW(n), H = E.defH(n);
+    let ok = true, cases = 0;
+    for (let t = 0; t < 300; t++) {
+      const F = E.field(W, H, n);
+      for (let i = 0; i < W * H * 0.25; i++) F.B[H - 1 - Math.floor(r() * H / 2)][Math.floor(r() * W)] = 1;
+      const M = E.field(W, H, n); M.B = F.B.map(row => row.slice().reverse());
+      const p = Math.floor(r() * E.P.length), o = Math.floor(r() * 8), pc = E.P[p];
+      const s = { p, o, x: Math.floor(r() * (W - pc.d[o][0] + 1)), y: Math.floor(r() * (H - pc.d[o][1])) };
+      if (!E.fits(F, s)) continue;
+      const fo = E.flipO(o), ms = { p, o: fo, x: W - s.x - pc.d[o][0], y: s.y };
+      const mirrorCells = st => E.cellsOf(st).map(([x, y]) => [W - 1 - x, y].join()).sort().join(';');
+      if (!E.fits(M, ms) || mirrorCells(ms) !== E.cellsOf(s).map(c => c.join()).sort().join(';')) { ok = false; break; }
+      for (const dir of [1, -1]) {
+        const a1 = E.turn(F, s, dir), b1 = E.turn(M, ms, -dir);
+        if (!a1 !== !b1) { ok = false; break; }
+        if (a1 && mirrorCells(b1) !== E.cellsOf(a1).map(c => c.join()).sort().join(';')) { ok = false; break; }
+      }
+      cases++;
+    }
+    check('Satz 10: Einheitliche Regeln', `n = ${n}: gespiegelte Lage dreht sich exakt gespiegelt (${cases} Zufallslagen)`, ok);
+  }
+}
+
 /* ---------- 7. Simulation (kein Beweis, sondern Messung) ---------- */
 const sim = [];
 for (const n of SIZES) {

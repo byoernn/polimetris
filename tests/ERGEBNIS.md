@@ -2,7 +2,7 @@
 
 Erzeugt von `node tests/run.js` am 2026-12-21. Die Sätze stehen in [BEWEIS.md](../BEWEIS.md).
 
-**140 von 140 Prüfungen bestanden.**
+**146 von 146 Prüfungen bestanden.**
 
 ## Satz 3: Anzahlen
 
@@ -39,7 +39,7 @@ Erzeugt von `node tests/run.js` am 2026-12-21. Die Sätze stehen in [BEWEIS.md](
 - ✅ Redelmeier n = 8: 2725 feste Formen
 - ✅ Redelmeier n = 9: 9910 feste Formen
 - ✅ Redelmeier n = 10: 36446 feste Formen
-- ✅ n = 8: gleiche 369 Klassen wie die Erzeugung (369 Klassen, 111 ms)
+- ✅ n = 8: gleiche 369 Klassen wie die Erzeugung (369 Klassen, 126 ms)
 
 ## Satz 1: Erzeugung
 
@@ -104,37 +104,37 @@ Erzeugt von `node tests/run.js` am 2026-12-21. Die Sätze stehen in [BEWEIS.md](
 - ✅ einseitig, n = 4: Standardfeld 10 × 20 spielbar (4417 Zustände, 16 ms)
 - ✅ einseitig, n = 4: Breite 3 < Ausdehnung wird abgelehnt
 - ✅ einseitig, n = 4: Höhe 9 wird abgelehnt
-- ✅ einseitig, n = 5: Standardfeld 12 × 24 spielbar (16142 Zustände, 28 ms)
+- ✅ einseitig, n = 5: Standardfeld 12 × 24 spielbar (16142 Zustände, 31 ms)
 - ✅ einseitig, n = 5: Breite 4 < Ausdehnung wird abgelehnt
 - ✅ einseitig, n = 5: Höhe 11 wird abgelehnt
-- ✅ einseitig, n = 6: Standardfeld 14 × 28 spielbar (72063 Zustände, 130 ms)
+- ✅ einseitig, n = 6: Standardfeld 14 × 28 spielbar (72063 Zustände, 148 ms)
 - ✅ einseitig, n = 6: Breite 5 < Ausdehnung wird abgelehnt
 - ✅ einseitig, n = 6: Höhe 13 wird abgelehnt
-- ✅ einseitig, n = 7: Standardfeld 16 × 32 spielbar (306765 Zustände, 602 ms)
+- ✅ einseitig, n = 7: Standardfeld 16 × 32 spielbar (306765 Zustände, 665 ms)
 - ✅ einseitig, n = 7: Breite 6 < Ausdehnung wird abgelehnt
 - ✅ einseitig, n = 7: Höhe 15 wird abgelehnt
-- ✅ einseitig, n = 8: Standardfeld 18 × 36 spielbar (1392846 Zustände, 2857 ms)
+- ✅ einseitig, n = 8: Standardfeld 18 × 36 spielbar (1392846 Zustände, 3115 ms)
 - ✅ einseitig, n = 8: Breite 7 < Ausdehnung wird abgelehnt
 - ✅ einseitig, n = 8: Höhe 17 wird abgelehnt
-- ✅ frei, n = 4: Standardfeld 10 × 20 spielbar (6354 Zustände, 12 ms)
+- ✅ frei, n = 4: Standardfeld 10 × 20 spielbar (6354 Zustände, 13 ms)
 - ✅ frei, n = 4: Breite 3 < Ausdehnung wird abgelehnt
 - ✅ frei, n = 4: Höhe 9 wird abgelehnt
-- ✅ frei, n = 5: Standardfeld 12 × 24 spielbar (21508 Zustände, 42 ms)
+- ✅ frei, n = 5: Standardfeld 12 × 24 spielbar (21508 Zustände, 46 ms)
 - ✅ frei, n = 5: Breite 4 < Ausdehnung wird abgelehnt
 - ✅ frei, n = 5: Höhe 11 wird abgelehnt
-- ✅ frei, n = 6: Standardfeld 14 × 28 spielbar (84356 Zustände, 194 ms)
+- ✅ frei, n = 6: Standardfeld 14 × 28 spielbar (84356 Zustände, 206 ms)
 - ✅ frei, n = 6: Breite 5 < Ausdehnung wird abgelehnt
 - ✅ frei, n = 6: Höhe 13 wird abgelehnt
-- ✅ frei, n = 7: Standardfeld 16 × 32 spielbar (338294 Zustände, 816 ms)
+- ✅ frei, n = 7: Standardfeld 16 × 32 spielbar (338294 Zustände, 899 ms)
 - ✅ frei, n = 7: Breite 6 < Ausdehnung wird abgelehnt
 - ✅ frei, n = 7: Höhe 15 wird abgelehnt
-- ✅ frei, n = 8: Standardfeld 18 × 36 spielbar (1461578 Zustände, 4060 ms)
+- ✅ frei, n = 8: Standardfeld 18 × 36 spielbar (1461578 Zustände, 4330 ms)
 - ✅ frei, n = 8: Breite 7 < Ausdehnung wird abgelehnt
 - ✅ frei, n = 8: Höhe 17 wird abgelehnt
 
 ## Pfadsuche
 
-- ✅ Pentominos frei auf unebenem Feld: 983 Wege bestehen nur aus gültigen Einzelzügen
+- ✅ Pentominos frei auf unebenem Feld: 996 Wege bestehen nur aus gültigen Einzelzügen
 
 ## Satz 9: Drehen
 
@@ -166,12 +166,21 @@ Erzeugt von `node tests/run.js` am 2026-12-21. Die Sätze stehen in [BEWEIS.md](
 - ✅ frei, n = 8: viermal drehen (rechts wie links) ergibt exakt die Ausgangslage
 - ✅ frei, n = 8: Mittelpunkt wandert pro Drehung höchstens eine halbe Zelle (größte Verschiebung 0.5)
 
+## Satz 10: Einheitliche Regeln
+
+- ✅ kein Stein und keine Größe hat Sonderregeln (Ausweichliste hängt nur von Boxgröße und Richtung ab)
+- ✅ n = 4: gespiegelte Lage dreht sich exakt gespiegelt (170 Zufallslagen)
+- ✅ n = 5: gespiegelte Lage dreht sich exakt gespiegelt (154 Zufallslagen)
+- ✅ n = 6: gespiegelte Lage dreht sich exakt gespiegelt (152 Zufallslagen)
+- ✅ n = 7: gespiegelte Lage dreht sich exakt gespiegelt (153 Zufallslagen)
+- ✅ n = 8: gespiegelte Lage dreht sich exakt gespiegelt (152 Zufallslagen)
+
 ## Simulation
 
 - ✅ n = 4: Autopilot mit Beutel löscht Reihen (3000 Steine, 1198 Reihen, 1 Spiel(e))
-- ✅ n = 5: Autopilot mit Beutel löscht Reihen (2000 Steine, 466 Reihen, 21 Spiel(e))
-- ✅ n = 6: Autopilot mit Beutel löscht Reihen (1500 Steine, 186 Reihen, 23 Spiel(e))
-- ✅ n = 7: Autopilot mit Beutel löscht Reihen (1000 Steine, 48 Reihen, 19 Spiel(e))
+- ✅ n = 5: Autopilot mit Beutel löscht Reihen (2000 Steine, 507 Reihen, 19 Spiel(e))
+- ✅ n = 6: Autopilot mit Beutel löscht Reihen (1500 Steine, 183 Reihen, 23 Spiel(e))
+- ✅ n = 7: Autopilot mit Beutel löscht Reihen (1000 Steine, 45 Reihen, 19 Spiel(e))
 - ✅ n = 8: Autopilot mit Beutel löscht Reihen (700 Steine, 14 Reihen, 13 Spiel(e))
 
 ## Simulation im Detail
@@ -181,9 +190,9 @@ Autopilot, einseitiger Steinsatz, Beutel mit jedem Stein einmal pro Runde, faire
 | Größe | Feld | Steine | Reihen | Spiele | Längstes Spiel (Steine) | Fülleffizienz | Faire Tausche |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 4 | 10 × 20 | 3000 | 1198 | 1 | 3000 | 99.8 % | 0 |
-| 5 | 12 × 24 | 2000 | 466 | 21 | 158 | 55.9 % | 35 |
-| 6 | 14 × 28 | 1500 | 186 | 23 | 92 | 28.9 % | 29 |
-| 7 | 16 × 32 | 1000 | 48 | 19 | 65 | 11.0 % | 51 |
+| 5 | 12 × 24 | 2000 | 507 | 19 | 184 | 60.8 % | 25 |
+| 6 | 14 × 28 | 1500 | 183 | 23 | 92 | 28.5 % | 30 |
+| 7 | 16 × 32 | 1000 | 45 | 19 | 65 | 10.3 % | 51 |
 | 8 | 18 × 36 | 700 | 14 | 13 | 66 | 4.5 % | 28 |
 
 Fülleffizienz = gelöschte Zellen (Reihen × Breite) geteilt durch gesetzte Zellen (Steine × n). 100 % hieße: keine Zelle bleibt liegen.

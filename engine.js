@@ -103,8 +103,6 @@
       const h = Math.round(N <= 12 ? (i * 360 / N + 8) % 360 : (i * 137.508 + 8) % 360);
       p.c = { b: `hsl(${h} 68% 56%)`, l: `hsl(${h} 85% 75%)`, d: `hsl(${h} 58% 34%)` };
     });
-    // Tetrominoes in the one-sided set (the Tetris set) use the official SRS wall-kick tables.
-    if (n === 4 && mode !== 'frei') L.forEach(p => { p.srs = p.line ? 'I' : p.d[0][0] === p.d[0][1] ? 'O' : 'JLSTZ'; });
     P = L;
     return { P: L, stat: { free: free.length, one, fixed } };
   }
@@ -120,25 +118,20 @@
     }
     return true;
   };
-  const KICK = [[0, 0], [-1, 0], [1, 0], [0, -1], [-2, 0], [2, 0], [-1, -1], [1, -1], [0, 1]];
-  // SRS wall kicks (Tetris guideline), written with y pointing up as in the guideline; key 'from>to',
-  // states 0 = spawn, 1 = R (one turn clockwise), 2, 3 = L.
-  const SRS = {
-    JLSTZ: { '0>1': [[0, 0], [-1, 0], [-1, 1], [0, -2], [-1, -2]], '1>0': [[0, 0], [1, 0], [1, -1], [0, 2], [1, 2]],
-      '1>2': [[0, 0], [1, 0], [1, -1], [0, 2], [1, 2]], '2>1': [[0, 0], [-1, 0], [-1, 1], [0, -2], [-1, -2]],
-      '2>3': [[0, 0], [1, 0], [1, 1], [0, -2], [1, -2]], '3>2': [[0, 0], [-1, 0], [-1, -1], [0, 2], [-1, 2]],
-      '3>0': [[0, 0], [-1, 0], [-1, -1], [0, 2], [-1, 2]], '0>3': [[0, 0], [1, 0], [1, 1], [0, -2], [1, -2]] },
-    I: { '0>1': [[0, 0], [-2, 0], [1, 0], [-2, -1], [1, 2]], '1>0': [[0, 0], [2, 0], [-1, 0], [2, 1], [-1, -2]],
-      '1>2': [[0, 0], [-1, 0], [2, 0], [-1, 2], [2, -1]], '2>1': [[0, 0], [1, 0], [-2, 0], [1, -2], [-2, 1]],
-      '2>3': [[0, 0], [2, 0], [-1, 0], [2, 1], [-1, -2]], '3>2': [[0, 0], [-2, 0], [1, 0], [-2, -1], [1, 2]],
-      '3>0': [[0, 0], [1, 0], [-2, 0], [1, -2], [-2, 1]], '0>3': [[0, 0], [-1, 0], [2, 0], [-1, 2], [2, -1]] },
-    O: null
-  };
-  function kicks(pc, from, to) {
-    if (!pc.srs) return KICK;
-    if (pc.srs === 'O') return [[0, 0]];
-    const t = SRS[pc.srs][((from - pc.sp) & 3) + '>' + ((to - pc.sp) & 3)];
-    return t.map(([x, y]) => [x, -y]);
+  // Wall kicks: one rule for every size, depending only on the box size k. Candidates are all shifts (dx, dy)
+  // with |dx| + |dy| <= ceil(k/2) and at most one row down. Order: shorter shift first; at equal length shifts
+  // without a downward step first, then the more horizontal one, then the preferred side: a clockwise turn tries
+  // left first, a counter-clockwise turn right first. So a mirrored situation behaves exactly mirrored.
+  const KC = {};
+  function kickList(k, dir) {
+    const key = k + ',' + dir;
+    if (KC[key]) return KC[key];
+    const D = Math.ceil(k / 2), L = [], pref = dir > 0 ? -1 : 1;
+    for (let dx = -D; dx <= D; dx++) for (let dy = -D; dy <= 1; dy++) if (Math.abs(dx) + Math.abs(dy) <= D) L.push([dx, dy]);
+    const len = v => Math.abs(v[0]) + Math.abs(v[1]);
+    L.sort((a, b) => len(a) - len(b) || (a[1] > 0) - (b[1] > 0) || Math.abs(a[1]) - Math.abs(b[1]) ||
+      (Math.sign(b[0]) === pref) - (Math.sign(a[0]) === pref));
+    return (KC[key] = L);
   }
   const flipO = o => (o < 4 ? 4 + ((4 - o) & 3) : (8 - o) & 3);
   // Rotate (dir 1 / -1) or mirror (dir 0) inside the fixed rotation box: the box stays where it is,
@@ -148,7 +141,7 @@
     if (!dir && !pc.flip) return null;
     const no = dir ? (s.o & 4) | ((s.o + dir + 4) & 3) : flipO(s.o);
     const bx = s.x - pc.off[s.o][0] + pc.off[no][0], by = s.y - pc.off[s.o][1] + pc.off[no][1];
-    for (const [kx, ky] of dir ? kicks(pc, s.o, no) : KICK) { const t = { p: s.p, o: no, x: bx + kx, y: by + ky }; if (fits(E, t)) return t; }
+    for (const [kx, ky] of kickList(pc.k, dir)) { const t = { p: s.p, o: no, x: bx + kx, y: by + ky }; if (fits(E, t)) return t; }
     return null;
   }
   function next(E, s) {
@@ -228,7 +221,7 @@
 
   return {
     D4, norm, dims, rot, refl, rots, all8, hash, canon, mtx, connected, gen, build, mk,
-    blank, field, fits, KICK, SRS, kicks, flipO, turn, next, K, grounded, cellsOf, spawnAt, search, route, place, rate, plan, analyze,
+    blank, field, fits, kickList, flipO, turn, next, K, grounded, cellsOf, spawnAt, search, route, place, rate, plan, analyze,
     defW, defH, get P() { return P; }
   };
 });

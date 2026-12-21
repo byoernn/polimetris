@@ -8,7 +8,8 @@ Ein Fallblock-Puzzle mit Polyominos der Größe 4 bis 8. Größe 4 ergibt die si
 - **Vergleich:** Ein Werkzeug zeigt, ob zwei Formen gleich, orientierungsgleich (gedreht) oder kongruent (auch gespiegelt) sind.
 - **Pfadsuche:** Eine Breitensuche über (Lage, x, y), mit Wandsprüngen beim Drehen, findet alle erreichbaren Ablageorte. Sie treibt den Hinweis und den Autopiloten an.
 - **Spielbarkeit:** Vor dem Start wird jeder Stein im leeren Feld geprüft (Startplatz, Breite, Höhe, alle Spalten, alle Drehlagen, Linien-Garantie).
-- **Drehen wie in Tetris:** Jeder Stein dreht sich in einer festen Box (Prinzip des Super Rotation System), ohne zu wandern; Tetrominos nutzen die offiziellen SRS-Ausweichtabellen.
+- **Ein Regelwerk für alle Größen:** Nichts ist für eine Größe gesondert geregelt; deshalb gelten die Beweise für jede Größe.
+- **Drehen nach dem Prinzip von Tetris:** Jeder Stein dreht sich in einer festen Box (wie im Super Rotation System), ohne zu wandern. Das Ausweichen an Wänden folgt einer Regel, die nur von der Boxgröße abhängt.
 - **Fairer Beutel:** Hat ein Stein keinen Ablageort mehr, wird er gegen einen spielbaren getauscht.
 
 Sprachen: Deutsch und Englisch. Die Sprache folgt dem Browser (Rückfall Deutsch) und lässt sich in den Einstellungen wählen.
