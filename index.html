@@ -37,6 +37,7 @@ footer.band{padding-bottom:max(clamp(24px,3.5vw,52px),env(safe-area-inset-bottom
 #mstat>span{flex:1;text-align:center;line-height:1.2}
 #mstat b{display:block;color:var(--sand);font-family:"Chakra Petch",sans-serif;font-size:19px}
 #pz{min-width:52px;padding:0;font-size:16px}
+#snd{min-width:44px;padding:0;font-size:17px}
 #nx1{width:60px;height:44px;background:var(--well);border-radius:10px}
 @media(max-width:780px){#mstat{display:flex}}
 body.play{overflow:hidden;overscroll-behavior:none}
@@ -155,7 +156,7 @@ footer{color:var(--mute);font-size:14px}
 
 <section class="band" style="padding-top:12px"><div class="wrap" id="game">
 <div class="case" id="boardcase">
-<div id="mstat"><button id="pz" data-ia="aPause" aria-label="Pause">❚❚</button><span><span data-i="score">Punkte</span> <b id="msc">0</b></span><span><span data-i="lines">Reihen</span> <b id="mln">0</b></span><span><span data-i="level">Level</span> <b id="mlv">1</b></span><canvas id="nx1" aria-hidden="true"></canvas></div>
+<div id="mstat"><button id="pz" data-ia="aPause" aria-label="Pause">❚❚</button><button id="snd" aria-label="Ton aus" aria-pressed="true">🔊</button><span><span data-i="score">Punkte</span> <b id="msc">0</b></span><span><span data-i="lines">Reihen</span> <b id="mln">0</b></span><span><span data-i="level">Level</span> <b id="mlv">1</b></span><canvas id="nx1" aria-hidden="true"></canvas></div>
 <div id="well"><canvas id="cv" data-ia="board" aria-label="Spielfeld"></canvas>
 <canvas id="fxc" aria-hidden="true"></canvas><div id="ov"><div><p id="ovt">…</p><p id="ovs"></p><div class="ovr"><button class="pri" id="ovb"></button><button id="ovb2"></button></div></div></div></div>
 <div id="pad">
@@ -184,6 +185,7 @@ footer{color:var(--mute);font-size:14px}
 <label><input type="checkbox" id="hint" checked> <span data-i="hint">Hinweis mit Pfad</span></label>
 <label><input type="checkbox" id="pilot"> <span data-i="pilot">Autopilot</span></label>
 <label><input type="checkbox" id="fair" checked> <span data-i="fair">Fairer Beutel</span></label>
+<label><input type="checkbox" id="sndc" checked> <span data-i="sound">Ton</span></label>
 </div>
 <p id="pinfo"></p>
 <div class="row" style="margin:0 0 14px"><button id="pz2">Pause</button></div>
@@ -272,7 +274,7 @@ de:{
  over:'Spiel vorbei',overS:'{s} Punkte, {l} Reihen, {p} Steine.',overSwaps:' {n} faire Tausche.',best:' Bestwert: {b}.',newBest:' Neuer Bestwert!',
  calc:'Rechne …',calcS:'Steine werden erzeugt und das Feld wird geprüft.',unplay:'Nicht spielbar',unplayS:'Die Vorberechnung hat Fehler gefunden. Details unter dem Spielfeld.',
  running:'Vorberechnung läuft …',vOk:'Das Feld {w} × {h} ist mit allen {n} Steinen spielbar',vOk1:'Das Feld {w} × {h} ist mit dem einen Stein spielbar',vBad:'Das Feld {w} × {h} ist nicht spielbar',
- presum:'Breitensuche für jeden Stein im leeren Feld: {s} Zustände in {ms} ms.',clr1:'Reihe!',clr2:'Doppel!',clr3:'Dreifach!',clr4:'Vierfach!',clr5:'Fünffach!',clr6:'Sechsfach!',clr7:'Siebenfach!',clr8:'Achtfach!',lvUp:'Level {n}',presumC:'Breitensuche für jeden Stein im leeren Feld: {s} Zustände – vorberechnet und im Programm hinterlegt.',calcP:'Feld wird geprüft … {p} %',fix:' Passe Breite oder Höhe an, oder schalte die automatische Feldgröße ein.',
+ presum:'Breitensuche für jeden Stein im leeren Feld: {s} Zustände in {ms} ms.',clr1:'Reihe!',clr2:'Doppel!',clr3:'Dreifach!',clr4:'Vierfach!',clr5:'Fünffach!',clr6:'Sechsfach!',clr7:'Siebenfach!',clr8:'Achtfach!',lvUp:'Level {n}',combo:'Kombo ×{n}',sound:'Ton',sndOn:'Ton an',sndOff:'Ton aus',presumC:'Breitensuche für jeden Stein im leeren Feld: {s} Zustände – vorberechnet und im Programm hinterlegt.',calcP:'Feld wird geprüft … {p} %',fix:' Passe Breite oder Höhe an, oder schalte die automatische Feldgröße ein.',
  c1:'Startplatz frei',c1d:'Jeder der {n} Steine erscheint in seiner flachsten Lage oben mittig, ohne den Rand zu berühren.',
  c2:'Breite {w} ≥ größte Ausdehnung {e}',c2d:'Jede Drehlage jedes Steins passt waagerecht ins Feld.',
  c3:'Höhe {h} ≥ {m}',c3d:'Doppelte Ausdehnung plus zwei Reihen: Raum zum Drehen über einem Stapel.',
@@ -314,7 +316,7 @@ en:{
  over:'Game over',overS:'{s} points, {l} lines, {p} pieces.',overSwaps:' {n} fair swaps.',best:' Best: {b}.',newBest:' New best!',
  calc:'Computing …',calcS:'Generating pieces and checking the field.',unplay:'Not playable',unplayS:'The pre-check found problems. Details below the field.',
  running:'Pre-check running …',vOk:'The {w} × {h} field is playable with all {n} pieces',vOk1:'The {w} × {h} field is playable with its single piece',vBad:'The {w} × {h} field is not playable',
- presum:'Breadth-first search for every piece on the empty field: {s} states in {ms} ms.',clr1:'Line!',clr2:'Double!',clr3:'Triple!',clr4:'Quad!',clr5:'Penta!',clr6:'Hexa!',clr7:'Hepta!',clr8:'Octa!',lvUp:'Level {n}',presumC:'Breadth-first search for every piece on the empty field: {s} states – precomputed and stored in the program.',calcP:'Checking the field … {p} %',fix:' Adjust width or height, or turn on automatic field size.',
+ presum:'Breadth-first search for every piece on the empty field: {s} states in {ms} ms.',clr1:'Line!',clr2:'Double!',clr3:'Triple!',clr4:'Quad!',clr5:'Penta!',clr6:'Hexa!',clr7:'Hepta!',clr8:'Octa!',lvUp:'Level {n}',combo:'Combo ×{n}',sound:'Sound',sndOn:'Sound on',sndOff:'Sound off',presumC:'Breadth-first search for every piece on the empty field: {s} states – precomputed and stored in the program.',calcP:'Checking the field … {p} %',fix:' Adjust width or height, or turn on automatic field size.',
  c1:'Spawn position free',c1d:'Each of the {n} pieces appears in its flattest orientation at the top centre without touching a wall.',
  c2:'Width {w} ≥ largest extent {e}',c2d:'Every rotation of every piece fits horizontally.',
  c3:'Height {h} ≥ {m}',c3d:'Twice the extent plus two rows: room to rotate above a stack.',
@@ -361,11 +363,11 @@ let P=[],stat={};
 function build(n,mode){const r=EN.build(n,mode);P=r.P;stat=r.stat}
 
 /* ---------- Spiel ---------- */
-const cfg={n:4,mode:'einseitig',W:10,H:20,auto:true},opt={hint:true,pilot:false,fair:true};
+const cfg={n:4,mode:'einseitig',W:10,H:20,auto:true},opt={hint:true,pilot:false,fair:true,snd:true};
 let G=null,ok=false;
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function pull(){if(!G.bag.length)G.bag=shuffle([...P.keys()]);return G.bag.shift()}
-function newGame(){fx.parts=[];fx.pops=[];fx.dust=[];fx.pend=0;G={W:cfg.W,H:cfg.H,top:-(cfg.n+2),B:blank(cfg.W,cfg.H),bag:[],q:[],hold:null,canHold:true,score:0,lines:0,level:1,pieces:0,swaps:0,acc:0,lock:0,resets:0,over:false,paused:true,plan:null,pi:1,pacc:0};
+function newGame(){fx.parts=[];fx.pops=[];fx.dust=[];fx.pend=0;G={combo:-1,W:cfg.W,H:cfg.H,top:-(cfg.n+2),B:blank(cfg.W,cfg.H),bag:[],q:[],hold:null,canHold:true,score:0,lines:0,level:1,pieces:0,swaps:0,acc:0,lock:0,resets:0,over:false,paused:true,plan:null,pi:1,pacc:0};
  for(let i=0;i<3;i++)G.q.push(pull());spawn();ui();fit()}
 const spawnAt=p=>EN.spawnAt(G,p);
 const viable=p=>{const s=spawnAt(p);return fits(G,s)&&search(G,s).locks.some(l=>cellsOf(l).every(c=>c[1]>=0))};
@@ -378,15 +380,45 @@ function spawn(p){
  replan()}
 function replan(){if(opt.hint)G.hintUsed=true;G.plan=(opt.hint||opt.pilot)&&!G.over?plan(G,G.cur):null;G.pi=1;info()}
 // Full rows are scored at once, then shown for CLR ms (flash, sparks, rows above slide down) before they leave the board.
+/* ---------- Ton ----------
+   All sounds are synthesised with the Web Audio API: no audio files, works offline. Pentatonic notes so everything fits together. */
+const snd=(()=>{let ac=null,out=null,lastTink=0;const on=()=>opt.snd&&ac&&ac.state==='running',busy=()=>!on()||opt.pilot;
+ const PENTA=[0,2,4,7,9],note=i=>440*2**((PENTA[((i%5)+5)%5]+12*Math.floor(i/5)-9)/12);
+ function init(){if(ac){if(ac.state==='suspended')ac.resume();return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
+  ac=new A();out=ac.createDynamicsCompressor();const g=ac.createGain();g.gain.value=.55;out.connect(g);g.connect(ac.destination)}
+ function tone(f,d,{type='sine',v=.2,to=0,at=0,a=.004}={}){const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
+  if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(g);g.connect(out);o.start(t);o.stop(t+d+.02)}
+ function noise(d,{v=.15,f=1200,q=.8,to=0,at=0}={}){const t=ac.currentTime+at,n=Math.ceil(ac.sampleRate*d),b=ac.createBuffer(1,n,ac.sampleRate),c=b.getChannelData(0);
+  for(let i=0;i<n;i++)c[i]=Math.random()*2-1;const src=ac.createBufferSource(),bp=ac.createBiquadFilter(),g=ac.createGain();src.buffer=b;bp.type='bandpass';bp.frequency.setValueAtTime(f,t);
+  if(to)bp.frequency.exponentialRampToValueAtTime(to,t+d);bp.Q.value=q;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);src.connect(bp);bp.connect(g);g.connect(out);src.start(t)}
+ ['pointerdown','keydown','touchend'].forEach(e=>addEventListener(e,()=>opt.snd&&init(),{passive:true}));
+ return{init,
+  move(){!busy()&&tone(1500,.025,{type:'triangle',v:.05})},
+  rot(){if(busy())return;tone(620,.05,{type:'triangle',v:.08,to:930})},
+  hold(){if(!on())return;tone(520,.08,{type:'triangle',v:.09,to:390});tone(780,.08,{type:'sine',v:.05,at:.05,to:585})},
+  land(){if(busy())return;tone(150,.09,{v:.22,to:70});noise(.04,{v:.06,f:900})},
+  drop(d){if(!on())return;noise(.11,{v:.1,f:2400,to:500,q:1.2});tone(130,.13,{v:.3,to:55,at:.05});noise(.05,{v:.08,f:700,at:.05})},
+  // Rising pentatonic run: one note per cleared row plus one; a combo shifts everything up one step per link.
+  clear(k,combo){if(!on())return;const base=5+Math.max(0,combo);for(let i=0;i<=k;i++){const f=note(base+i*1);
+    tone(f,.22,{type:'triangle',v:.13,at:i*.045});tone(f*2,.16,{v:.05,at:i*.045+.01})}
+   if(k>=4){const f=note(base+k+1);[1,1.25,1.5].forEach((m,j)=>tone(f*m,.5,{type:'sine',v:.07,at:(k+1)*.045+j*.01}))}
+   noise(.25,{v:.04,f:6000,q:.5,at:.12})},
+  tink(){if(!on())return;const n=performance.now();if(n-lastTink<45)return;lastTink=n;tone(note(15+Math.floor(Math.random()*5)),.09,{v:.035})},
+  level(){if(!on())return;[0,2,4,5].forEach((s,i)=>tone(note(10+s),.18,{type:'square',v:.035,at:i*.08}));tone(note(15),.4,{type:'triangle',v:.1,at:.32})},
+  over(){if(!on())return;[4,3,2,0].forEach((s,i)=>tone(note(5+s),.3,{type:'triangle',v:.1,at:i*.16}));tone(note(0)/2,.8,{v:.12,at:.64})}}})();
+function sndLabel(){const b=$('snd');b.textContent=opt.snd?'🔊':'🔇';b.setAttribute('aria-label',t(opt.snd?'sndOff':'sndOn'));b.setAttribute('aria-pressed',opt.snd?'true':'false')}
 // HOLD: the completed rows first stay visible as they are, so the player sees them full; then they dissolve.
 const calm=matchMedia('(prefers-reduced-motion: reduce)'),HOLD=()=>calm.matches?100:120,CLR=()=>HOLD()+(calm.matches?140:340);
 function lock(){const s=G.cur;let over=false;for(const[x,y]of cellsOf(s)){if(y<0)over=true;else G.B[y][x]=s.p+1}
  const rows=[];G.B.forEach((r,y)=>{if(r.every(v=>v))rows.push(y)});const k=rows.length;
  G.pieces++;
- if(k){const lv=G.level,pts=100*k*k*lv;G.lines+=k;G.score+=pts;G.level=1+Math.floor(G.lines/10);
-  G.cur=null;G.plan=null;G.clr={rows,t:0,over};fx.burst(rows,G.B);fx.pop(k,pts,G.level>lv?G.level:0,rows);
+ // Combo as in the Tetris guideline: every further piece in a row that clears lines adds 50 × combo × level.
+ if(k){const lv=G.level;G.combo++;const cb=50*G.combo*lv,pts=100*k*k*lv+cb;G.lines+=k;G.score+=pts;G.level=1+Math.floor(G.lines/10);
+  G.cur=null;G.plan=null;G.clr={rows,t:0,over};fx.burst(rows,G.B);fx.pop(k,pts,G.level>lv?G.level:0,rows,G.combo);
+  snd.clear(k,G.combo);if(G.level>lv)setTimeout(()=>snd.level(),HOLD()+260);
   navigator.vibrate?.(k>=4?[25,40,45]:k>1?[20,30,25]:20);progLock(k);ui();return}
- progLock(0);if(over)return end();spawn();ui()}
+ G.combo=-1;if(!G.dropped)snd.land();G.dropped=false;progLock(0);if(over)return end();spawn();ui()}
 function clearDone(){const c=G.clr;G.clr=null;const rm=new Set(c.rows),keep=G.B.filter((r,y)=>!rm.has(y));
  while(keep.length<G.H)keep.unshift(Array(G.W).fill(0));G.B=keep;if(c.over)return end();spawn();ui()}
 /* Effects: sparks and floating labels in board cells, drawn on top of the board. */
@@ -396,8 +428,8 @@ const scoreEl=()=>[$('msc'),$('sc')].find(e=>{const r=e.getBoundingClientRect();
 const fx={parts:[],pops:[],dust:[],pend:0,
  burst(rows,B){if(calm.matches)return;const W=B[0].length;for(const y of rows)for(let x=0;x<W;x++){const c=P[B[y][x]-1].c;
   for(let i=0;i<3;i++)this.parts.push({x:x+.5,y:y+.5,vx:(Math.random()-.5)*7+(x-W/2)/W*4,vy:-Math.random()*6-1.5,l:-HOLD(),L:380+Math.random()*320,c:i?c.l:'#fff'})}},
- pop(k,pts,lvUp,rows){const y=rows.reduce((a,b)=>a+b,0)/rows.length+.5;
-  this.pops.push({t:-HOLD(),y:Math.min(y,G.H-3),big:t('clr'+Math.min(k,8)),small:'+'+fmt(pts),k,lv:lvUp?t('lvUp',{n:lvUp}):''});
+ pop(k,pts,lvUp,rows,combo){const y=rows.reduce((a,b)=>a+b,0)/rows.length+.5;
+  this.pops.push({t:-HOLD(),y:Math.min(y,G.H-3),big:t('clr'+Math.min(k,8)),small:'+'+fmt(pts),k,lv:[combo>0?t('combo',{n:combo}):'',lvUp?t('lvUp',{n:lvUp}):''].filter(Boolean).join(' · ')});
   this.collect(rows,pts)},
  // XP dust: one mote per cleared cell flies to the score; the shown score rises as the motes arrive.
  collect(rows,pts){if(calm.matches)return;const r=cv.getBoundingClientRect(),W=G.W,cells=[];
@@ -409,7 +441,7 @@ const fx={parts:[],pops:[],dust:[],pend:0,
   this.pend+=pts;ui()},
  dustStep(dt){if(!this.dust.length)return this.dust.length;const tg=scoreEl().getBoundingClientRect(),tx=tg.left+tg.width/2,ty=tg.top+tg.height/2;let hit=0;
   this.dust=this.dust.filter(d=>{d.t+=dt;d.tx=tx;d.ty=ty;if(d.t>=d.T){this.pend-=d.v;hit++;return false}return true});
-  if(hit){ui();const e=scoreEl();e.classList.remove('gain');void e.offsetWidth;e.classList.add('gain')}},
+  if(hit){ui();snd.tink();const e=scoreEl();e.classList.remove('gain');void e.offsetWidth;e.classList.add('gain')}},
  dustDraw(){const dpr=devicePixelRatio||1,w=innerWidth,h=innerHeight;
   if(fxc.width!==Math.round(w*dpr)||fxc.height!==Math.round(h*dpr)){fxc.width=Math.round(w*dpr);fxc.height=Math.round(h*dpr)}
   fg.setTransform(dpr,0,0,dpr,0,0);fg.clearRect(0,0,w,h);if(!this.dust.length)return;
@@ -434,16 +466,16 @@ const fx={parts:[],pops:[],dust:[],pend:0,
    if(p.lv){g.textAlign='center';g.font=`600 ${f*.75}px "Chakra Petch",sans-serif`;g.strokeText(p.lv,X,Y+f*1.05);g.fillStyle='#7fe0ff';g.fillText(p.lv,X,Y+f*1.05)}
    g.restore()}}};
 const bestKey=()=>`${cfg.n}-${cfg.mode}-${cfg.W}x${cfg.H}`;
-function end(){G.over=true;G.plan=null;
+function end(){G.over=true;G.plan=null;snd.over();
  const best=store.get('best',{}),k=bestKey(),old=best[k]|0,nb=G.score>old&&!G.pilotUsed;if(nb){best[k]=G.score;store.set('best',best)}
  progEnd();G.endInfo={s:G.score,l:G.lines,p:G.pieces,sw:G.swaps,b:Math.max(old,nb?G.score:0),nb};
  showOv('over');ui()}
 function act(m){if(!G||G.over)return;if(m==='p'){G.paused?go():pause();return}if(G.paused||G.clr)return;
  const s=G.cur;let n=null;
- if(m==='drop'){let d=0;while(fits(G,{...G.cur,y:G.cur.y+1})){G.cur={...G.cur,y:G.cur.y+1};d++}G.score+=2*d;return lock()}
- if(m==='hold'){if(!G.canHold)return;const h=G.hold;G.hold=s.p;spawn(h);G.canHold=false;return ui()}
+ if(m==='drop'){let d=0;while(fits(G,{...G.cur,y:G.cur.y+1})){G.cur={...G.cur,y:G.cur.y+1};d++}G.score+=2*d;snd.drop(d);G.dropped=true;return lock()}
+ if(m==='hold'){if(!G.canHold)return;const h=G.hold;G.hold=s.p;spawn(h);G.canHold=false;snd.hold();return ui()}
  if(m==='l')n={...s,x:s.x-1};else if(m==='r')n={...s,x:s.x+1};else if(m==='d')n={...s,y:s.y+1};else n=turn(G,s,m==='cw'?1:m==='ccw'?-1:0);
- if(!n||!fits(G,n))return;G.cur=n;if(m==='d'){G.score++;G.acc=0;ui()}if(G.resets<15){G.lock=0;G.resets++}replan()}
+ if(!n||!fits(G,n))return;G.cur=n;if(m==='l'||m==='r')snd.move();else if(m!=='d')snd.rot();if(m==='d'){G.score++;G.acc=0;ui()}if(G.resets<15){G.lock=0;G.resets++}replan()}
 
 /* ---------- Zeichnen ---------- */
 const cv=$('cv'),cx=cv.getContext('2d');let cs=24;
@@ -651,8 +683,8 @@ $('aRnd').onclick=()=>{const L=gen(Math.min(6,Math.max(4,cfg.n))).filter(c=>Math
  let d=rots(c)[Math.random()*4|0];if(Math.random()<.4)d=refl(d);setGrid(B,d);paintEd();comp()};
 
 /* ---------- Einstellungen ---------- */
-const save=()=>store.set('settings',{cfg,opt:{hint:opt.hint,fair:opt.fair}});
-function syncIn(){$('n').value=cfg.n;$('nv').textContent=t('sizeVal',{n:cfg.n,name:nm(cfg.n,cfg.n>1)});$('mode').value=cfg.mode;$('w').value=cfg.W;$('h').value=cfg.H;$('auto').checked=cfg.auto;$('hint').checked=opt.hint;$('pilot').checked=opt.pilot;$('fair').checked=opt.fair}
+const save=()=>store.set('settings',{cfg,opt:{hint:opt.hint,fair:opt.fair,snd:opt.snd}});
+function syncIn(){$('n').value=cfg.n;$('nv').textContent=t('sizeVal',{n:cfg.n,name:nm(cfg.n,cfg.n>1)});$('mode').value=cfg.mode;$('w').value=cfg.W;$('h').value=cfg.H;$('auto').checked=cfg.auto;$('hint').checked=opt.hint;$('pilot').checked=opt.pilot;$('fair').checked=opt.fair;$('sndc').checked=opt.snd;sndLabel()}
 let tm=0;
 function setup(restore){clearTimeout(tm);save();syncIn();PR=null;renderPre();showOv('calc');
  tm=setTimeout(()=>{build(cfg.n,cfg.mode);sel=-1;catalog();precheck(()=>{newGame();
@@ -670,6 +702,8 @@ $('new').onclick=()=>{if(!ok)return;newGame();go()};
 $('hint').onchange=()=>{opt.hint=$('hint').checked;save();G&&replan()};
 $('pilot').onchange=()=>{opt.pilot=$('pilot').checked;G&&replan()};
 $('fair').onchange=()=>{opt.fair=$('fair').checked;save()};
+const setSnd=v=>{opt.snd=v;save();syncIn();if(v){snd.init();snd.rot()}};
+$('sndc').onchange=()=>setSnd($('sndc').checked);$('snd').onclick=()=>setSnd(!opt.snd);
 
 /* ---------- Eingabe ---------- */
 const KEYS={ArrowLeft:'l',ArrowRight:'r',ArrowDown:'d',ArrowUp:'cw',x:'cw',X:'cw',z:'ccw',Z:'ccw',y:'ccw',Y:'ccw',f:'f',F:'f',' ':'drop',c:'hold',C:'hold',p:'p',P:'p',Escape:'p'};

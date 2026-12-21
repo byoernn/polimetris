@@ -92,5 +92,10 @@ Wie in den offiziellen Tetris-Regeln bringt ein Stein selbst keine Punkte, nur d
 | Schneller Fall (pro Feld) | 1 |
 | Sofort-Fall (pro Feld) | 2 |
 | k Reihen auf einmal | 100 · k² · Level |
+| Kombo (jeder weitere Stein in Folge, der Reihen abräumt) | 50 · Kombo · Level |
 
-Tetris zahlt 100 / 300 / 500 / 800 für 1 bis 4 Reihen. Polimetris nimmt k², weil bei n bis 8 bis zu 8 Reihen auf einmal möglich sind und die Formel für alle Größen gleich bleiben soll. Volle Reihen leuchten kurz auf und zerfallen, ihr „XP-Staub“ fliegt zur Punkteanzeige, die beim Ankommen hochzählt. Mit „Bewegung reduzieren“ im System ist das Ausblenden kurz und ohne Partikel.
+Der Kombo-Bonus entspricht den Tetris-Regeln: Der erste Abräumer startet die Kombo (0), jeder direkt folgende Stein, der wieder Reihen abräumt, erhöht sie um 1; ein Stein ohne Reihe setzt sie zurück. Tetris zahlt 100 / 300 / 500 / 800 für 1 bis 4 Reihen. Polimetris nimmt k², weil bei n bis 8 bis zu 8 Reihen auf einmal möglich sind und die Formel für alle Größen gleich bleiben soll. Volle Reihen leuchten kurz auf und zerfallen, ihr „XP-Staub“ fliegt zur Punkteanzeige, die beim Ankommen hochzählt. Mit „Bewegung reduzieren“ im System ist das Ausblenden kurz und ohne Partikel.
+
+## Ton
+
+Alle Klänge werden zur Laufzeit mit der Web Audio API erzeugt (keine Audiodateien, funktioniert offline): Verschieben, Drehen, Landen, Sofort-Fall, Halten, Abräumen (aufsteigende Tonfolge, eine Note pro Reihe, bei Kombo jeweils einen Ton höher), Staub an der Punkteanzeige, Levelaufstieg und Spielende. Schalter: 🔊 in der Leiste über dem Feld oder „Ton“ bei den Optionen, gespeichert in `polimetris.settings`. Beim Autopilot bleiben Bewegungsgeräusche stumm.
