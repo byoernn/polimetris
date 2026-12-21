@@ -1,5 +1,7 @@
 # Polimetris
 
+**Spielen:** https://byoernn.github.io/polimetris/
+
 Ein Fallblock-Puzzle mit Polyominos frei wählbarer Größe (1–8). Größe 4 ergibt die sieben Tetrominos.
 
 - **Erzeugung:** Ab dem Monomino wird jede Form um ein Nachbarfeld erweitert. Duplikate werden über einen kanonischen Matrix-Hash erkannt: der kleinste Hash aller 4 Drehlagen bei „einseitig“, aller 8 Lagen bei „frei“.
