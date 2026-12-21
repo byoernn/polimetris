@@ -179,6 +179,51 @@ for (const mode of ['einseitig', 'frei']) for (const n of SIZES) {
   check('Pfadsuche', `Pentominos frei auf unebenem Feld: ${routes} Wege bestehen nur aus gültigen Einzelzügen`, ok);
 }
 
+/* ---------- 6b. Drehen ---------- */
+{
+  // SRS reference: the four rotation states of each tetromino in its box (Tetris guideline, y pointing down).
+  const SRS_STATES = {
+    I: [[[0,1],[1,1],[2,1],[3,1]], [[2,0],[2,1],[2,2],[2,3]], [[0,2],[1,2],[2,2],[3,2]], [[1,0],[1,1],[1,2],[1,3]]],
+    J: [[[0,0],[0,1],[1,1],[2,1]], [[1,0],[2,0],[1,1],[1,2]], [[0,1],[1,1],[2,1],[2,2]], [[1,0],[1,1],[0,2],[1,2]]],
+    L: [[[2,0],[0,1],[1,1],[2,1]], [[1,0],[1,1],[1,2],[2,2]], [[0,1],[1,1],[2,1],[0,2]], [[0,0],[1,0],[1,1],[1,2]]],
+    S: [[[1,0],[2,0],[0,1],[1,1]], [[1,0],[1,1],[2,1],[2,2]], [[1,1],[2,1],[0,2],[1,2]], [[0,0],[0,1],[1,1],[1,2]]],
+    T: [[[1,0],[0,1],[1,1],[2,1]], [[1,0],[1,1],[2,1],[1,2]], [[0,1],[1,1],[2,1],[1,2]], [[1,0],[0,1],[1,1],[1,2]]],
+    Z: [[[0,0],[1,0],[1,1],[2,1]], [[2,0],[1,1],[2,1],[1,2]], [[0,1],[1,1],[1,2],[2,2]], [[1,0],[0,1],[1,1],[0,2]]],
+    O: [[[0,0],[1,0],[0,1],[1,1]], [[0,0],[1,0],[0,1],[1,1]], [[0,0],[1,0],[0,1],[1,1]], [[0,0],[1,0],[0,1],[1,1]]],
+  };
+  const setKey = c => c.map(p => p + '').sort().join(';');
+  E.build(4, 'einseitig');
+  const matched = [];
+  for (const [name, states] of Object.entries(SRS_STATES)) {
+    const pc = E.P.find(p => setKey(p.box[p.sp]) === setKey(states[0]));
+    const ok = !!pc && states.every((st, j) => setKey(pc.box[(pc.sp + j) & 3]) === setKey(st));
+    if (ok) matched.push(name);
+    check('Satz 9: Drehen', `Tetromino ${name}: Startlage und alle 4 Drehlagen wie im Tetris-SRS`, ok);
+  }
+  // Every piece of sizes 4..8, both sets: 4 turns return exactly; each turn keeps the box and moves the centre by at most half a cell.
+  for (const mode of ['einseitig', 'frei']) for (const n of [4, 5, 6, 7, 8]) {
+    E.build(n, mode);
+    const W = 3 * n + 6, H = 6 * n, F = E.field(W, H, n);
+    let back = true, drift = 0, boxOk = true;
+    E.P.forEach((pc, p) => {
+      if (!pc.box.every((b, i) => E.hash(E.norm(b)) === E.hash(pc.o[i]))) boxOk = false;
+      const start = { p, o: pc.sp, x: n + 2, y: 2 * n };
+      for (const dir of [1, -1]) {
+        let s = start;
+        for (let i = 0; i < 4; i++) {
+          const t = E.turn(F, s, dir);
+          const c0 = E.cellsOf(s), c1 = E.cellsOf(t), cx = c => (Math.min(...c.map(q => q[0])) + Math.max(...c.map(q => q[0]))) / 2, cy = c => (Math.min(...c.map(q => q[1])) + Math.max(...c.map(q => q[1]))) / 2;
+          drift = Math.max(drift, Math.abs(cx(c1) - cx(c0)), Math.abs(cy(c1) - cy(c0)));
+          s = t;
+        }
+        if (E.K(s) !== E.K(start)) back = false;
+      }
+    });
+    check('Satz 9: Drehen', `${mode}, n = ${n}: viermal drehen (rechts wie links) ergibt exakt die Ausgangslage`, back && boxOk);
+    check('Satz 9: Drehen', `${mode}, n = ${n}: Mittelpunkt wandert pro Drehung höchstens eine halbe Zelle`, drift <= 0.5, `größte Verschiebung ${drift}`);
+  }
+}
+
 /* ---------- 7. Simulation (kein Beweis, sondern Messung) ---------- */
 const sim = [];
 for (const n of SIZES) {

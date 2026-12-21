@@ -44,7 +44,7 @@ body.play #mstat{display:flex}
 body.play #boardcase{position:fixed;inset:0;z-index:20;border-radius:0;display:flex;flex-direction:column;padding:max(8px,env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
 body.play #well{flex:1 1 auto;min-height:0;align-items:center;overflow:hidden}
 body.play #keys{display:none}
-body.play #cv{touch-action:none}
+body.play #well,body.play #cv{touch-action:none}
 .ovr{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 #well{position:relative;display:flex;justify-content:center;background:var(--well);border-radius:14px;padding:8px;box-shadow:inset 0 4px 14px #000c}
 #cv{display:block;touch-action:manipulation;border-radius:4px}
@@ -286,7 +286,7 @@ de:{
  diffSize:'Verschieden: {a} gegen {b} Zellen',same:'Identisch: gleiche Matrix, gleicher Hash',rotEq:'Orientierungsgleich: B ist A um {a} gedreht',mirEq:'Kongruent: B ist A {a}',diff:'Verschieden: kein Hash der 8 Lagen passt',
  pSame:'gleich verschoben',pRot:'orientierungsgleich',pCong:'kongruent',keyOne:'Schlüssel einseitig',keyFree:'Schlüssel frei',allA:'Alle Lagen von A',
  lbl:['0°','90°','180°','270°','gespiegelt','gespiegelt + 90°','gespiegelt + 180°','gespiegelt + 270°'],
- h5:'Beweis und Tests',p5:'Satz: Auf jedem Feld, das die Vorberechnung besteht, räumt der gerade Stein jedes Profil aus lückenlosen Säulen mit Höhen gleichen Rests mod n restlos ab. Eine Garantie gegen jede Steinfolge gibt es nicht (Burgiel 1997). Alle Sätze und 113 automatische Prüfungen gegen den Spielcode: <a href="https://github.com/byoernn/polimetris/blob/main/BEWEIS.md">BEWEIS.md</a>.',
+ h5:'Beweis und Tests',p5:'Satz: Auf jedem Feld, das die Vorberechnung besteht, räumt der gerade Stein jedes Profil aus lückenlosen Säulen mit Höhen gleichen Rests mod n restlos ab. Eine Garantie gegen jede Steinfolge gibt es nicht (Burgiel 1997). Alle Sätze und 140 automatische Prüfungen gegen den Spielcode: <a href="https://github.com/byoernn/polimetris/blob/main/BEWEIS.md">BEWEIS.md</a>.',
  howH:'So rechnet Polimetris',h1:'Erzeugung',h2:'Matrix-Hash',h3:'Pfadsuche',h4:'Spielbarkeit',
  p1:'Ab dem Monomino wird jede Form um ein Nachbarfeld erweitert. Neue Formen landen nur dann im Satz, wenn ihr kanonischer Schlüssel noch fehlt. So entstehen 1, 1, 2, 5, 12, 35, 108, 369 freie Formen für Größe 1 bis 8; gespielt wird ab Größe 4.',
  p2:'Zellen werden in die linke obere Ecke geschoben und zeilenweise als Bits gelesen: <code>Breite×Höhe:Hex</code>. Der kleinste Hash aller 4 Drehlagen ist der Schlüssel für einseitig, der kleinste aller 8 Lagen der für frei.',
@@ -328,7 +328,7 @@ en:{
  diffSize:'Different: {a} vs {b} cells',same:'Identical: same matrix, same hash',rotEq:'Rotation-equivalent: B is A rotated by {a}',mirEq:'Congruent: B is A {a}',diff:'Different: no hash of the 8 orientations matches',
  pSame:'equal by translation',pRot:'rotation-equivalent',pCong:'congruent',keyOne:'One-sided key',keyFree:'Free key',allA:'All orientations of A',
  lbl:['0°','90°','180°','270°','mirrored','mirrored + 90°','mirrored + 180°','mirrored + 270°'],
- h5:'Proof and tests',p5:'Theorem: on every field that passes the pre-check, the straight piece alone clears any profile of solid columns whose heights agree mod n. No strategy survives every piece sequence (Burgiel 1997). All theorems and 113 automated checks against the game code (in German): <a href="https://github.com/byoernn/polimetris/blob/main/BEWEIS.md">BEWEIS.md</a>.',
+ h5:'Proof and tests',p5:'Theorem: on every field that passes the pre-check, the straight piece alone clears any profile of solid columns whose heights agree mod n. No strategy survives every piece sequence (Burgiel 1997). All theorems and 140 automated checks against the game code (in German): <a href="https://github.com/byoernn/polimetris/blob/main/BEWEIS.md">BEWEIS.md</a>.',
  howH:'How Polimetris computes',h1:'Generation',h2:'Matrix hash',h3:'Path finding',h4:'Playability',
  p1:'Starting from the monomino, every shape is extended by one neighbouring cell. A new shape joins the set only if its canonical key is not there yet. This yields 1, 1, 2, 5, 12, 35, 108, 369 free shapes for sizes 1 to 8; the game uses sizes 4 and up.',
  p2:'Cells are pushed into the top-left corner and read row by row as bits: <code>width×height:hex</code>. The smallest hash of the 4 rotations is the one-sided key; the smallest of all 8 orientations is the free key.',
@@ -604,16 +604,19 @@ let rep=0;
 for(const b of document.querySelectorAll('#pad button')){const m=b.dataset.m;
  b.addEventListener('pointerdown',e=>{e.preventDefault();act(m);clearInterval(rep);if(/^[lrd]$/.test(m))rep=setInterval(()=>act(m),110)});
  for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>clearInterval(rep))}
-let gs=null;
-cv.addEventListener('pointerdown',e=>{if(!G||G.paused||G.over)return;e.preventDefault();gs={x:e.clientX,y:e.clientY,t:performance.now(),mx:0,my:0,moved:false,id:e.pointerId};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
-cv.addEventListener('pointermove',e=>{if(!gs||e.pointerId!==gs.id||!G||G.paused||G.over)return;const dx=e.clientX-gs.x,dy=e.clientY-gs.y,st=Math.max(14,cs*.9);
+// Touch gestures on the whole well. One column per `step` pixels: the full width takes about 150 px of thumb travel,
+// whatever the field width, but never less than 9 px per column, so slow moves stay precise.
+let gs=null;const wl=$('well');
+const stepPx=()=>Math.max(9,Math.min(cs*.6,150/Math.max(1,G.W-1)));
+wl.addEventListener('pointerdown',e=>{if(!G||G.paused||G.over||e.target.closest('button'))return;e.preventDefault();gs={x:e.clientX,y:e.clientY,t:performance.now(),mx:0,my:0,moved:false,id:e.pointerId,st:stepPx()};try{wl.setPointerCapture(e.pointerId)}catch(_){}});
+wl.addEventListener('pointermove',e=>{if(!gs||e.pointerId!==gs.id||!G||G.paused||G.over)return;const dx=e.clientX-gs.x,dy=e.clientY-gs.y,st=gs.st;
  if(Math.abs(dx)>Math.abs(dy)*.6||gs.mx){while(dx-gs.mx>=st){act('r');gs.mx+=st;gs.moved=true}while(dx-gs.mx<=-st){act('l');gs.mx-=st;gs.moved=true}}
- if(dy>0&&Math.abs(dy)>Math.abs(dx)){while(dy-gs.my>=st*1.2){act('d');gs.my+=st*1.2;gs.moved=true}}});
-cv.addEventListener('pointerup',e=>{if(!gs||e.pointerId!==gs.id)return;const dt=performance.now()-gs.t,dx=e.clientX-gs.x,dy=e.clientY-gs.y,g0=gs;gs=null;
- if(dy>cs*2&&dy/dt>.8&&dy>Math.abs(dx)*1.5)act('drop');
- else if(dy<-cs*2&&-dy>Math.abs(dx)*1.5)act('hold');
+ if(dy>0&&Math.abs(dy)>Math.abs(dx)){const sv=Math.max(st*1.6,cs*.8);while(dy-gs.my>=sv){act('d');gs.my+=sv;gs.moved=true}}});
+wl.addEventListener('pointerup',e=>{if(!gs||e.pointerId!==gs.id)return;const dt=performance.now()-gs.t,dx=e.clientX-gs.x,dy=e.clientY-gs.y,g0=gs;gs=null;
+ if(dy>60&&dy/dt>.8&&dy>Math.abs(dx)*1.5)act('drop');
+ else if(dy<-50&&-dy>Math.abs(dx)*1.5)act('hold');
  else if(!g0.moved&&Math.hypot(dx,dy)<14&&dt<400)act('cw')});
-cv.addEventListener('pointercancel',()=>{gs=null});
+wl.addEventListener('pointercancel',()=>{gs=null});
 
 const roBoard=new ResizeObserver(()=>{fit();G&&ui()});roBoard.observe($('boardcase'));
 let cw0=0;const roCat=new ResizeObserver(()=>{const w=$('catbox').clientWidth;if(w!==cw0&&P.length){cw0=w;catalog()}});roCat.observe($('catbox'));

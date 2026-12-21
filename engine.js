@@ -70,11 +70,23 @@
   }
 
   let P = [];
+  // Rotation box (principle of the Super Rotation System used by modern Tetris): every piece sits in a
+  // fixed k×k box, k = its largest extent, and turns around the box centre. box[i] holds the cells of
+  // orientation i in box coordinates, off[i] the offset of its bounding box inside the box.
   function mk(c, flip) {
     const o = flip ? all8(c) : rots(c), d = o.map(dims);
+    // spawn: flattest orientation, flat side down (most cells in the bottom row)
+    const bottom = i => o[i].filter(p => p[1] === d[i][1] - 1).length;
     let sp = 0;
-    for (let i = 1; i < 4; i++) if (d[i][1] < d[sp][1]) sp = i; // spawn in the flattest orientation
-    return { o, d, sp, flip, key: canon(c, flip)[0], line: Math.max(...d[0]) === c.length, size: c.length };
+    for (let i = 1; i < 4; i++) if (d[i][1] < d[sp][1] || (d[i][1] === d[sp][1] && bottom(i) > bottom(sp))) sp = i;
+    const k = Math.max(...d[0]);
+    const boxRot = b => b.map(([x, y]) => [k - 1 - y, x]), boxMir = b => b.map(([x, y]) => [k - 1 - x, y]);
+    const box = [];
+    box[sp] = o[sp].map(([x, y]) => [x + Math.floor((k - d[sp][0]) / 2), y + Math.floor((k - d[sp][1]) / 2)]);
+    for (let j = 1; j < 4; j++) box[(sp + j) & 3] = boxRot(box[(sp + j - 1) & 3]);
+    if (flip) for (let i = 0; i < 4; i++) box[flipO(i)] = boxMir(box[i]);
+    const off = box.map(b => [Math.min(...b.map(p => p[0])), Math.min(...b.map(p => p[1]))]);
+    return { o, d, sp, flip, k, box, off, key: canon(c, flip)[0], line: Math.max(...d[0]) === c.length, size: c.length };
   }
   // Piece set for the game: 'einseitig' (one-sided, C4) or 'frei' (free, D4 with a mirror move).
   function build(n, mode) {
@@ -91,6 +103,8 @@
       const h = Math.round(N <= 12 ? (i * 360 / N + 8) % 360 : (i * 137.508 + 8) % 360);
       p.c = { b: `hsl(${h} 68% 56%)`, l: `hsl(${h} 85% 75%)`, d: `hsl(${h} 58% 34%)` };
     });
+    // Tetrominoes in the one-sided set (the Tetris set) use the official SRS wall-kick tables.
+    if (n === 4 && mode !== 'frei') L.forEach(p => { p.srs = p.line ? 'I' : p.d[0][0] === p.d[0][1] ? 'O' : 'JLSTZ'; });
     P = L;
     return { P: L, stat: { free: free.length, one, fixed } };
   }
@@ -107,15 +121,34 @@
     return true;
   };
   const KICK = [[0, 0], [-1, 0], [1, 0], [0, -1], [-2, 0], [2, 0], [-1, -1], [1, -1], [0, 1]];
+  // SRS wall kicks (Tetris guideline), written with y pointing up as in the guideline; key 'from>to',
+  // states 0 = spawn, 1 = R (one turn clockwise), 2, 3 = L.
+  const SRS = {
+    JLSTZ: { '0>1': [[0, 0], [-1, 0], [-1, 1], [0, -2], [-1, -2]], '1>0': [[0, 0], [1, 0], [1, -1], [0, 2], [1, 2]],
+      '1>2': [[0, 0], [1, 0], [1, -1], [0, 2], [1, 2]], '2>1': [[0, 0], [-1, 0], [-1, 1], [0, -2], [-1, -2]],
+      '2>3': [[0, 0], [1, 0], [1, 1], [0, -2], [1, -2]], '3>2': [[0, 0], [-1, 0], [-1, -1], [0, 2], [-1, 2]],
+      '3>0': [[0, 0], [-1, 0], [-1, -1], [0, 2], [-1, 2]], '0>3': [[0, 0], [1, 0], [1, 1], [0, -2], [1, -2]] },
+    I: { '0>1': [[0, 0], [-2, 0], [1, 0], [-2, -1], [1, 2]], '1>0': [[0, 0], [2, 0], [-1, 0], [2, 1], [-1, -2]],
+      '1>2': [[0, 0], [-1, 0], [2, 0], [-1, 2], [2, -1]], '2>1': [[0, 0], [1, 0], [-2, 0], [1, -2], [-2, 1]],
+      '2>3': [[0, 0], [2, 0], [-1, 0], [2, 1], [-1, -2]], '3>2': [[0, 0], [-2, 0], [1, 0], [-2, -1], [1, 2]],
+      '3>0': [[0, 0], [1, 0], [-2, 0], [1, -2], [-2, 1]], '0>3': [[0, 0], [-1, 0], [2, 0], [-1, 2], [2, -1]] },
+    O: null
+  };
+  function kicks(pc, from, to) {
+    if (!pc.srs) return KICK;
+    if (pc.srs === 'O') return [[0, 0]];
+    const t = SRS[pc.srs][((from - pc.sp) & 3) + '>' + ((to - pc.sp) & 3)];
+    return t.map(([x, y]) => [x, -y]);
+  }
   const flipO = o => (o < 4 ? 4 + ((4 - o) & 3) : (8 - o) & 3);
-  // Rotate (dir 1 / -1) or mirror (dir 0) around the bounding-box centre, trying wall kicks.
+  // Rotate (dir 1 / -1) or mirror (dir 0) inside the fixed rotation box: the box stays where it is,
+  // so turning four times returns the piece exactly to where it was. Then try the wall kicks.
   function turn(E, s, dir) {
     const pc = P[s.p];
     if (!dir && !pc.flip) return null;
     const no = dir ? (s.o & 4) | ((s.o + dir + 4) & 3) : flipO(s.o);
-    const [w, h] = pc.d[s.o], [w2, h2] = pc.d[no], r = dir < 0 ? Math.ceil : Math.floor;
-    const bx = s.x + r((w - w2) / 2), by = s.y + r((h - h2) / 2);
-    for (const [kx, ky] of KICK) { const t = { p: s.p, o: no, x: bx + kx, y: by + ky }; if (fits(E, t)) return t; }
+    const bx = s.x - pc.off[s.o][0] + pc.off[no][0], by = s.y - pc.off[s.o][1] + pc.off[no][1];
+    for (const [kx, ky] of dir ? kicks(pc, s.o, no) : KICK) { const t = { p: s.p, o: no, x: bx + kx, y: by + ky }; if (fits(E, t)) return t; }
     return null;
   }
   function next(E, s) {
@@ -195,7 +228,7 @@
 
   return {
     D4, norm, dims, rot, refl, rots, all8, hash, canon, mtx, connected, gen, build, mk,
-    blank, field, fits, KICK, flipO, turn, next, K, grounded, cellsOf, spawnAt, search, route, place, rate, plan, analyze,
+    blank, field, fits, KICK, SRS, kicks, flipO, turn, next, K, grounded, cellsOf, spawnAt, search, route, place, rate, plan, analyze,
     defW, defH, get P() { return P; }
   };
 });

@@ -2,7 +2,7 @@
 
 Erzeugt von `node tests/run.js` am 2026-12-21. Die Sätze stehen in [BEWEIS.md](../BEWEIS.md).
 
-**113 von 113 Prüfungen bestanden.**
+**140 von 140 Prüfungen bestanden.**
 
 ## Satz 3: Anzahlen
 
@@ -39,7 +39,7 @@ Erzeugt von `node tests/run.js` am 2026-12-21. Die Sätze stehen in [BEWEIS.md](
 - ✅ Redelmeier n = 8: 2725 feste Formen
 - ✅ Redelmeier n = 9: 9910 feste Formen
 - ✅ Redelmeier n = 10: 36446 feste Formen
-- ✅ n = 8: gleiche 369 Klassen wie die Erzeugung (369 Klassen, 78 ms)
+- ✅ n = 8: gleiche 369 Klassen wie die Erzeugung (369 Klassen, 111 ms)
 
 ## Satz 1: Erzeugung
 
@@ -101,46 +101,76 @@ Erzeugt von `node tests/run.js` am 2026-12-21. Die Sätze stehen in [BEWEIS.md](
 
 ## Vorberechnung
 
-- ✅ einseitig, n = 4: Standardfeld 10 × 20 spielbar (5654 Zustände, 17 ms)
+- ✅ einseitig, n = 4: Standardfeld 10 × 20 spielbar (4417 Zustände, 16 ms)
 - ✅ einseitig, n = 4: Breite 3 < Ausdehnung wird abgelehnt
 - ✅ einseitig, n = 4: Höhe 9 wird abgelehnt
-- ✅ einseitig, n = 5: Standardfeld 12 × 24 spielbar (17054 Zustände, 21 ms)
+- ✅ einseitig, n = 5: Standardfeld 12 × 24 spielbar (16142 Zustände, 28 ms)
 - ✅ einseitig, n = 5: Breite 4 < Ausdehnung wird abgelehnt
 - ✅ einseitig, n = 5: Höhe 11 wird abgelehnt
-- ✅ einseitig, n = 6: Standardfeld 14 × 28 spielbar (86360 Zustände, 108 ms)
+- ✅ einseitig, n = 6: Standardfeld 14 × 28 spielbar (72063 Zustände, 130 ms)
 - ✅ einseitig, n = 6: Breite 5 < Ausdehnung wird abgelehnt
 - ✅ einseitig, n = 6: Höhe 13 wird abgelehnt
-- ✅ einseitig, n = 7: Standardfeld 16 × 32 spielbar (353624 Zustände, 495 ms)
+- ✅ einseitig, n = 7: Standardfeld 16 × 32 spielbar (306765 Zustände, 602 ms)
 - ✅ einseitig, n = 7: Breite 6 < Ausdehnung wird abgelehnt
 - ✅ einseitig, n = 7: Höhe 15 wird abgelehnt
-- ✅ einseitig, n = 8: Standardfeld 18 × 36 spielbar (1586722 Zustände, 2402 ms)
+- ✅ einseitig, n = 8: Standardfeld 18 × 36 spielbar (1392846 Zustände, 2857 ms)
 - ✅ einseitig, n = 8: Breite 7 < Ausdehnung wird abgelehnt
 - ✅ einseitig, n = 8: Höhe 17 wird abgelehnt
-- ✅ frei, n = 4: Standardfeld 10 × 20 spielbar (7980 Zustände, 11 ms)
+- ✅ frei, n = 4: Standardfeld 10 × 20 spielbar (6354 Zustände, 12 ms)
 - ✅ frei, n = 4: Breite 3 < Ausdehnung wird abgelehnt
 - ✅ frei, n = 4: Höhe 9 wird abgelehnt
-- ✅ frei, n = 5: Standardfeld 12 × 24 spielbar (22724 Zustände, 32 ms)
+- ✅ frei, n = 5: Standardfeld 12 × 24 spielbar (21508 Zustände, 42 ms)
 - ✅ frei, n = 5: Breite 4 < Ausdehnung wird abgelehnt
 - ✅ frei, n = 5: Höhe 11 wird abgelehnt
-- ✅ frei, n = 6: Standardfeld 14 × 28 spielbar (100440 Zustände, 161 ms)
+- ✅ frei, n = 6: Standardfeld 14 × 28 spielbar (84356 Zustände, 194 ms)
 - ✅ frei, n = 6: Breite 5 < Ausdehnung wird abgelehnt
 - ✅ frei, n = 6: Höhe 13 wird abgelehnt
-- ✅ frei, n = 7: Standardfeld 16 × 32 spielbar (386984 Zustände, 710 ms)
+- ✅ frei, n = 7: Standardfeld 16 × 32 spielbar (338294 Zustände, 816 ms)
 - ✅ frei, n = 7: Breite 6 < Ausdehnung wird abgelehnt
 - ✅ frei, n = 7: Höhe 15 wird abgelehnt
-- ✅ frei, n = 8: Standardfeld 18 × 36 spielbar (1665364 Zustände, 3254 ms)
+- ✅ frei, n = 8: Standardfeld 18 × 36 spielbar (1461578 Zustände, 4060 ms)
 - ✅ frei, n = 8: Breite 7 < Ausdehnung wird abgelehnt
 - ✅ frei, n = 8: Höhe 17 wird abgelehnt
 
 ## Pfadsuche
 
-- ✅ Pentominos frei auf unebenem Feld: 987 Wege bestehen nur aus gültigen Einzelzügen
+- ✅ Pentominos frei auf unebenem Feld: 983 Wege bestehen nur aus gültigen Einzelzügen
+
+## Satz 9: Drehen
+
+- ✅ Tetromino I: Startlage und alle 4 Drehlagen wie im Tetris-SRS
+- ✅ Tetromino J: Startlage und alle 4 Drehlagen wie im Tetris-SRS
+- ✅ Tetromino L: Startlage und alle 4 Drehlagen wie im Tetris-SRS
+- ✅ Tetromino S: Startlage und alle 4 Drehlagen wie im Tetris-SRS
+- ✅ Tetromino T: Startlage und alle 4 Drehlagen wie im Tetris-SRS
+- ✅ Tetromino Z: Startlage und alle 4 Drehlagen wie im Tetris-SRS
+- ✅ Tetromino O: Startlage und alle 4 Drehlagen wie im Tetris-SRS
+- ✅ einseitig, n = 4: viermal drehen (rechts wie links) ergibt exakt die Ausgangslage
+- ✅ einseitig, n = 4: Mittelpunkt wandert pro Drehung höchstens eine halbe Zelle (größte Verschiebung 0.5)
+- ✅ einseitig, n = 5: viermal drehen (rechts wie links) ergibt exakt die Ausgangslage
+- ✅ einseitig, n = 5: Mittelpunkt wandert pro Drehung höchstens eine halbe Zelle (größte Verschiebung 0.5)
+- ✅ einseitig, n = 6: viermal drehen (rechts wie links) ergibt exakt die Ausgangslage
+- ✅ einseitig, n = 6: Mittelpunkt wandert pro Drehung höchstens eine halbe Zelle (größte Verschiebung 0.5)
+- ✅ einseitig, n = 7: viermal drehen (rechts wie links) ergibt exakt die Ausgangslage
+- ✅ einseitig, n = 7: Mittelpunkt wandert pro Drehung höchstens eine halbe Zelle (größte Verschiebung 0.5)
+- ✅ einseitig, n = 8: viermal drehen (rechts wie links) ergibt exakt die Ausgangslage
+- ✅ einseitig, n = 8: Mittelpunkt wandert pro Drehung höchstens eine halbe Zelle (größte Verschiebung 0.5)
+- ✅ frei, n = 4: viermal drehen (rechts wie links) ergibt exakt die Ausgangslage
+- ✅ frei, n = 4: Mittelpunkt wandert pro Drehung höchstens eine halbe Zelle (größte Verschiebung 0.5)
+- ✅ frei, n = 5: viermal drehen (rechts wie links) ergibt exakt die Ausgangslage
+- ✅ frei, n = 5: Mittelpunkt wandert pro Drehung höchstens eine halbe Zelle (größte Verschiebung 0.5)
+- ✅ frei, n = 6: viermal drehen (rechts wie links) ergibt exakt die Ausgangslage
+- ✅ frei, n = 6: Mittelpunkt wandert pro Drehung höchstens eine halbe Zelle (größte Verschiebung 0.5)
+- ✅ frei, n = 7: viermal drehen (rechts wie links) ergibt exakt die Ausgangslage
+- ✅ frei, n = 7: Mittelpunkt wandert pro Drehung höchstens eine halbe Zelle (größte Verschiebung 0.5)
+- ✅ frei, n = 8: viermal drehen (rechts wie links) ergibt exakt die Ausgangslage
+- ✅ frei, n = 8: Mittelpunkt wandert pro Drehung höchstens eine halbe Zelle (größte Verschiebung 0.5)
 
 ## Simulation
 
-- ✅ n = 4: Autopilot mit Beutel löscht Reihen (3000 Steine, 1199 Reihen, 1 Spiel(e))
-- ✅ n = 5: Autopilot mit Beutel löscht Reihen (2000 Steine, 528 Reihen, 16 Spiel(e))
-- ✅ n = 6: Autopilot mit Beutel löscht Reihen (1500 Steine, 189 Reihen, 23 Spiel(e))
+- ✅ n = 4: Autopilot mit Beutel löscht Reihen (3000 Steine, 1198 Reihen, 1 Spiel(e))
+- ✅ n = 5: Autopilot mit Beutel löscht Reihen (2000 Steine, 466 Reihen, 21 Spiel(e))
+- ✅ n = 6: Autopilot mit Beutel löscht Reihen (1500 Steine, 186 Reihen, 23 Spiel(e))
 - ✅ n = 7: Autopilot mit Beutel löscht Reihen (1000 Steine, 48 Reihen, 19 Spiel(e))
 - ✅ n = 8: Autopilot mit Beutel löscht Reihen (700 Steine, 14 Reihen, 13 Spiel(e))
 
@@ -150,10 +180,10 @@ Autopilot, einseitiger Steinsatz, Beutel mit jedem Stein einmal pro Runde, faire
 
 | Größe | Feld | Steine | Reihen | Spiele | Längstes Spiel (Steine) | Fülleffizienz | Faire Tausche |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 4 | 10 × 20 | 3000 | 1199 | 1 | 3000 | 99.9 % | 0 |
-| 5 | 12 × 24 | 2000 | 528 | 16 | 173 | 63.4 % | 58 |
-| 6 | 14 × 28 | 1500 | 189 | 23 | 85 | 29.4 % | 37 |
-| 7 | 16 × 32 | 1000 | 48 | 19 | 69 | 11.0 % | 68 |
-| 8 | 18 × 36 | 700 | 14 | 13 | 66 | 4.5 % | 17 |
+| 4 | 10 × 20 | 3000 | 1198 | 1 | 3000 | 99.8 % | 0 |
+| 5 | 12 × 24 | 2000 | 466 | 21 | 158 | 55.9 % | 35 |
+| 6 | 14 × 28 | 1500 | 186 | 23 | 92 | 28.9 % | 29 |
+| 7 | 16 × 32 | 1000 | 48 | 19 | 65 | 11.0 % | 51 |
+| 8 | 18 × 36 | 700 | 14 | 13 | 66 | 4.5 % | 28 |
 
 Fülleffizienz = gelöschte Zellen (Reihen × Breite) geteilt durch gesetzte Zellen (Steine × n). 100 % hieße: keine Zelle bleibt liegen.

@@ -7,7 +7,8 @@ Dieses Dokument beweist die Aussagen, auf denen das Spiel beruht, und nennt die 
 1. Die Erzeugung liefert jedes Polyomino einer Größe genau einmal (Satz 1, 2, 3; geprüft bis Größe 10 gegen OEIS und eine unabhängige Zählung).
 2. Zwei Polyominos sind genau dann gleich, gedreht oder gespiegelt, wenn ihre kanonischen Matrix-Hashes übereinstimmen (Satz 2).
 3. Auf einem Feld, das die Vorberechnung besteht, kann man **immer** volle Reihen bilden: Ein leeres Feld und jedes Profil aus lückenlosen Säulen mit passenden Höhen räumt der gerade Stein allein restlos ab (Satz 4, 5).
-4. Eine Garantie, dass man **jede** Steinfolge überlebt, gibt es nicht. Für Tetrominos ist das bewiesen (Satz 7). Für den Beutel im Spiel messen wir deshalb, statt zu beweisen.
+4. Drehen funktioniert wie in Tetris (SRS): Der Stein dreht sich in einer festen Box und wandert nicht (Satz 9).
+5. Eine Garantie, dass man **jede** Steinfolge überlebt, gibt es nicht. Für Tetrominos ist das bewiesen (Satz 7). Für den Beutel im Spiel messen wir deshalb, statt zu beweisen.
 
 ---
 
@@ -138,6 +139,29 @@ Ein Zustand ist (Lage, x, y). Züge sind links, rechts, runter, drehen (mit fest
 **Beweis.** Der Zustandsraum ist endlich (höchstens 8 · (W + n) · (H + n + 2) Zustände), die Züge sind die Kanten eines gerichteten Graphen. Breitensuche besucht in einem endlichen Graphen genau die vom Start erreichbaren Knoten, und der Vorgängerbaum enthält zu jedem einen kürzesten Weg (Standardergebnis). Ein Stein liegt auf, genau wenn der Zug „runter“ nicht erlaubt ist. ∎
 
 Der Test prüft zusätzlich, dass jeder gelieferte Weg nur aus erlaubten Einzelzügen besteht und jeder Ablageort tatsächlich aufliegt.
+
+---
+
+## 6. Drehen
+
+### Wie Tetris dreht
+Das heutige Tetris nutzt das *Super Rotation System* (SRS, Tetris-Richtlinie). Jeder Stein sitzt in einer festen quadratischen Box, 3 × 3 für J, L, S, T, Z und 4 × 4 für I, und dreht sich um den Mittelpunkt dieser Box. Die Box bewegt sich beim Drehen nicht. Nur wenn die gedrehte Lage mit Wand oder Stapel kollidiert, probiert eine feste Tabelle bis zu vier Ausweichpositionen (*Wall Kicks*).
+
+### Wie Polimetris dreht
+Jeder Stein bekommt eine Box der Kantenlänge k = größte Ausdehnung. Die Startlage (flachste Lage, flache Seite unten) wird mittig in die Box gelegt, abgerundet. Die übrigen Lagen entstehen durch Drehen der Box: (x, y) ↦ (k − 1 − y, x); Spiegeln im freien Modus ist (x, y) ↦ (k − 1 − x, y). Beim Drehen bleibt die Box stehen. Bei Tetrominos im einseitigen Satz gelten die offiziellen SRS-Ausweichtabellen, bei allen anderen Steinen eine allgemeine Reihenfolge (links, rechts, hoch, zwei zur Seite, schräg hoch, runter).
+
+Vorher drehte das Spiel um die Mitte der Bounding-Box und rundete bei Rechtsdrehung immer ab. Ein 3 × 2-Stein wanderte dadurch bei jeder zweiten Rechtsdrehung eine Spalte nach links.
+
+### Satz 9 (Drehen ohne Wandern)
+(a) Viermal in dieselbe Richtung drehen bringt jeden Stein exakt an seinen Ausgangsort zurück.
+(b) Bei einer einzelnen Drehung ohne Ausweichen verschiebt sich die Mitte der Bounding-Box um höchstens eine halbe Zelle in jeder Richtung.
+(c) Für die sieben Tetrominos sind Startlage und alle vier Drehlagen in der Box identisch mit dem SRS.
+
+**Beweis.** (a) Die Drehung der Box ist eine Bijektion der Boxzellen mit Ordnung 4, und die Box bewegt sich nicht.
+(b) Sei p = ((k−1)/2, (k−1)/2) der Boxmittelpunkt und e die Abweichung der Bounding-Box-Mitte von p. In der Startlage ist eine Seite gleich k, also ist eine Komponente von e gleich 0 und die andere 0 oder −½ (Abrundung). Drehen um p dreht e um 90°: (eₓ, e_y) ↦ (−e_y, eₓ). Die Verschiebung ist die Differenz zweier solcher Vektoren mit je einer Nullkomponente, also in jeder Komponente höchstens ½.
+(c) Abrunden legt T, J, L, S, Z in die oberen zwei Reihen der 3 × 3-Box und I in die zweite Reihe der 4 × 4-Box, genau wie im SRS. Die Drehung um den Boxmittelpunkt ist die SRS-Drehung. ∎
+
+Eine halbe Zelle Verschiebung ist bei Steinen mit gerader und ungerader Seitenlänge unvermeidbar, weil Zellen nur auf ganzen Positionen liegen können. Das gerade I wechselt deshalb auch in Tetris zwischen zwei Spalten. Der Test prüft (a) und (b) für jeden Stein der Größen 4 bis 8 in beiden Sätzen und (c) gegen die SRS-Tabellen.
 
 ---
 

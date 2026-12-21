@@ -8,6 +8,7 @@ Ein Fallblock-Puzzle mit Polyominos der Größe 4 bis 8. Größe 4 ergibt die si
 - **Vergleich:** Ein Werkzeug zeigt, ob zwei Formen gleich, orientierungsgleich (gedreht) oder kongruent (auch gespiegelt) sind.
 - **Pfadsuche:** Eine Breitensuche über (Lage, x, y), mit Wandsprüngen beim Drehen, findet alle erreichbaren Ablageorte. Sie treibt den Hinweis und den Autopiloten an.
 - **Spielbarkeit:** Vor dem Start wird jeder Stein im leeren Feld geprüft (Startplatz, Breite, Höhe, alle Spalten, alle Drehlagen, Linien-Garantie).
+- **Drehen wie in Tetris:** Jeder Stein dreht sich in einer festen Box (Prinzip des Super Rotation System), ohne zu wandern; Tetrominos nutzen die offiziellen SRS-Ausweichtabellen.
 - **Fairer Beutel:** Hat ein Stein keinen Ablageort mehr, wird er gegen einen spielbaren getauscht.
 
 Sprachen: Deutsch und Englisch. Die Sprache folgt dem Browser (Rückfall Deutsch) und lässt sich in den Einstellungen wählen.
@@ -38,7 +39,7 @@ node tests/run.js --quick  # etwa 20 Sekunden
 
 ## Bedienung auf dem Handy
 
-„Spielen“ öffnet einen Vollbildmodus. Auf dem Feld: wischen verschiebt, tippen dreht, schnell nach unten wischen lässt fallen, nach oben wischen hält. Darunter liegen Knöpfe für beide Daumen, oben ein Pause-Knopf. Die Zurück-Geste pausiert und verlässt den Vollbildmodus.
+„Spielen“ öffnet einen Vollbildmodus. Auf dem Feld: wischen verschiebt (etwa 150 px Daumenweg für die ganze Feldbreite), tippen dreht, schnell nach unten wischen lässt fallen, nach oben wischen hält. Darunter liegen Knöpfe für beide Daumen, oben ein Pause-Knopf. Die Zurück-Geste pausiert und verlässt den Vollbildmodus.
 
 ## Lokal starten
 
