@@ -1,0 +1,185 @@
+# Polimetris – Spielbeschreibung
+
+Stand: 22.12.2026 · Status: abgenommen · Schreibregeln: [schreibregeln.md](schreibregeln.md)
+
+Diese Datei beschreibt das Spiel aus Sicht der Spielenden. Aufbau und Technik beschreibt [architektur.md](architektur.md). Die Beweise stehen in [BEWEIS.md](../BEWEIS.md).
+
+## 1. Regeln
+
+### Steine und Steinsatz
+
+Ein Stein ist ein Polyomino aus n Zellen. Die Größe n ist 4, 5, 6, 7 oder 8.
+
+| Steinsatz | Gleich sind zwei Formen, wenn … | Spiegeln im Spiel | Steine bei n = 4 / 5 / 6 / 7 / 8 |
+| --- | --- | --- | --- |
+| einseitig | eine Drehung die eine Form in die andere überführt | nein | 7 / 18 / 60 / 196 / 704 |
+| frei | eine Drehung oder Spiegelung die eine Form in die andere überführt | ja, mit Taste | 5 / 12 / 35 / 108 / 369 |
+
+Der Steinsatz „einseitig“ mit n = 4 entspricht den 7 Tetrominos von Tetris.
+
+### Partie
+
+1. Ein Stein erscheint oben in der Mitte des Felds, flach liegend.
+2. Der Stein fällt nach unten. Du kannst ihn verschieben, drehen, spiegeln (nur Steinsatz „frei“), schneller fallen lassen oder sofort fallen lassen.
+3. Wenn der Stein aufliegt, landet er nach 500 ms. Jede Bewegung setzt diese Wartezeit zurück, höchstens 15 Mal pro Stein.
+4. Wenn eine Reihe voll ist, verschwindet sie. Die Reihen darüber rutschen nach unten.
+5. Du kannst einen Stein einmal pro Stein zur Seite legen („Halten“) und später holen.
+6. Die Partie endet, wenn ein Stein über dem Feld landet oder ein neuer Stein keinen Platz hat.
+
+### Fallgeschwindigkeit und Level
+
+- Das Level ist 1 + (gelöschte Reihen ÷ 10), abgerundet.
+- Ein Stein fällt alle 800 ms · 0,85^(Level − 1) um eine Reihe, höchstens alle 60 ms.
+
+### Beutel
+
+Der Beutel enthält jeden Stein des Steinsatzes genau einmal in zufälliger Reihenfolge. Wenn er leer ist, füllt ihn das Spiel neu. Die Vorschau zeigt die nächsten 3 Steine.
+
+Fairer Beutel (Option, Standard an): Der nächste Stein hat vielleicht keinen Ablageort mit allen Zellen im Feld. Dann tauscht das Spiel ihn gegen einen spielbaren Stein aus Vorschau oder Beutel. Das Spiel zählt diese Tausche und zeigt sie am Ende an.
+
+### Feld
+
+- Standardfeld: Breite = max(10, 2n + 2), Höhe = 2 · Breite. Für n = 4 bis 8 ergibt das 10 × 20, 12 × 24, 14 × 28, 16 × 32 und 18 × 36 Zellen.
+- Du kannst Breite (1 bis 30) und Höhe (2 bis 60) selbst wählen.
+- Vor jeder Partie prüft die Vorberechnung, ob das Feld spielbar ist. Wenn eine Prüfung fehlschlägt, startet keine Partie. Die Prüfungen beschreibt [architektur.md](architektur.md), Kapitel 6.
+
+### Drehen
+
+Jeder Stein dreht in einer festen Box mit k × k Zellen, k = größte Ausdehnung des Steins. Nach 4 Drehungen steht der Stein wieder genau am Ausgangsort. Der Mittelpunkt wandert dabei höchstens um eine halbe Zelle. Wenn die Drehung an einer Wand oder an Steinen scheitert, probiert das Spiel feste Ausweichschritte. Die Regel hängt nur von k und der Drehrichtung ab ([BEWEIS.md](../BEWEIS.md), Satz 9 und 10).
+
+## 2. Punkte
+
+Ein Stein bringt selbst keine Punkte. Punkte gibt es für das Fallenlassen und für gelöschte Reihen. Das entspricht den Tetris-Regeln.
+
+| Aktion | Punkte |
+| --- | --- |
+| Schneller Fall, pro Zelle | 1 |
+| Sofort-Fall, pro Zelle | 2 |
+| k Reihen mit einem Stein | 100 · k² · Level |
+| Kombo | 50 · Kombo · Level |
+
+- Kombo: Der erste Stein, der Reihen löscht, startet die Kombo mit 0. Jeder direkt folgende Stein, der wieder Reihen löscht, erhöht sie um 1. Ein Stein ohne gelöschte Reihe setzt sie zurück.
+- Tetris zahlt 100, 300, 500 und 800 Punkte für 1 bis 4 Reihen. Polimetris rechnet mit k², weil bis zu 8 Reihen auf einmal möglich sind. Die Formel ist für alle Größen gleich.
+- Das Spiel speichert den Bestwert je Größe, Steinsatz und Feld. Partien mit Autopilot zählen nicht.
+
+## 3. Bildschirme
+
+Das Spiel ist eine einzige Seite. Sie zeigt von oben nach unten:
+
+1. **Kopf** mit Titel und Kurzbeschreibung.
+2. **Spielfeld** mit Leiste (Pause, Ton, Punkte, Reihen, Level, nächster Stein), Feld, Halten, Vorschau, Optionen und Einstellungen (Sprache, Größe n, Steinsatz, Feldgröße).
+3. **Vorberechnung:** Ergebnis jeder Prüfung und Ablageorte je Stein.
+4. **Katalog:** alle Steine des Steinsatzes. Ein Klick zeigt Drehlagen und Matrix-Hash.
+5. **Vergleich:** 2 Raster mit 5 × 5 Zellen. Das Spiel zeigt, ob die Formen gleich, orientierungsgleich, kongruent oder verschieden sind.
+6. **Erfolge:** Stufe, Statistiken, Erfolge.
+7. **So rechnet Polimetris:** 5 Karten zu Erzeugung, Matrix-Hash, Pfadsuche, Spielbarkeit sowie Beweis und Tests, mit Verweis auf [BEWEIS.md](../BEWEIS.md).
+
+Eine Überlagerung auf dem Feld zeigt die Zustände „Rechne …“, „Bereit“, „Pause“, „Spiel vorbei“ und „Nicht spielbar“.
+
+### Vollbild auf dem Handy
+
+Auf Geräten mit Touch-Bedienung öffnet „Spielen“ einen Vollbildmodus. Nur Leiste, Feld und Knöpfe sind sichtbar. Wenn du die Zurück-Geste machst oder das Vollbild verlässt, pausiert die Partie.
+
+### Abräumen
+
+Wenn Reihen voll sind, läuft eine Animation von 460 ms. Während der Animation erscheint kein neuer Stein.
+
+1. Die vollen Reihen bleiben 120 ms sichtbar, leicht aufgehellt, mit goldener Linie.
+2. Die Reihen blitzen auf, die Zellen schrumpfen und zerfallen in Funken.
+3. Die Reihen darüber rutschen nach unten.
+
+Gleichzeitig erscheint klein der Schriftzug, zum Beispiel „Doppel! +400“, bei Kombo oder Levelaufstieg mit Zusatz. Aus jeder gelöschten Zelle fliegt ein Staubkorn („XP-Staub“) zur Punkteanzeige. Die Anzeige zählt hoch, wenn der Staub ankommt. Das Handy vibriert kurz. Erfolgsmeldungen erscheinen erst nach der Animation.
+
+Wenn das System „Bewegung reduzieren“ meldet, dauert die Animation 240 ms und zeigt keine Funken und keinen Staub.
+
+## 4. Bedienung
+
+### Tastatur
+
+| Taste | Aktion |
+| --- | --- |
+| ← / → | verschieben |
+| ↓ | schneller Fall |
+| ↑ oder X | im Uhrzeigersinn drehen |
+| Z oder Y | gegen den Uhrzeigersinn drehen |
+| F | spiegeln (nur Steinsatz „frei“) |
+| Leertaste | Sofort-Fall, in der Überlagerung: Partie starten |
+| C | halten |
+| P oder Esc | Pause |
+| H | Hinweis an oder aus |
+| A | Autopilot an oder aus |
+
+### Touch
+
+| Geste auf dem Feld | Aktion |
+| --- | --- |
+| waagrecht wischen | verschieben, etwa 150 px Daumenweg für die ganze Feldbreite |
+| tippen | im Uhrzeigersinn drehen |
+| langsam nach unten wischen | schneller Fall |
+| schnell nach unten wischen | Sofort-Fall |
+| nach oben wischen | halten |
+
+Unter dem Feld liegen Knöpfe für beide Daumen: links Verschieben und schneller Fall, rechts Drehen, Sofort-Fall und Halten.
+
+## 5. Hinweis und Autopilot
+
+- **Hinweis** (Option, Standard an): Das Spiel zeigt den besten Ablageort gestrichelt und den Weg dorthin als Linie. Punkte auf der Linie markieren Drehungen.
+- **Autopilot** (Option): Das Spiel steuert jeden Stein selbst auf den besten Ablageort.
+- Beide nutzen die Pfadsuche. Sie findet alle erreichbaren Ablageorte. Eine Bewertung wählt den besten: −0,51 · Gesamthöhe + 0,76 · gelöschte Reihen − 0,36 · Löcher − 0,18 · Unebenheit.
+- Wenn der Hinweis an ist, zählt der Erfolg „Level 5 ohne Hinweis“ nicht. Wenn der Autopilot lief, zählen Bestwert, Statistiken und Erfolge der Partie nicht.
+
+## 6. Ton
+
+Das Spiel erzeugt alle Klänge selbst (Web Audio API). Es gibt keine Audiodateien. Der Ton funktioniert offline.
+
+| Ereignis | Klang |
+| --- | --- |
+| Verschieben | leises Ticken |
+| Drehen | kurzer Ton aufwärts |
+| Halten | kurzer Ton abwärts |
+| Landen | dumpfer Aufprall |
+| Sofort-Fall | Zischen und kräftiger Aufprall |
+| Reihen gelöscht | aufsteigende Tonfolge, eine Note pro Reihe; bei Kombo jeweils einen Ton höher; ab 4 Reihen ein Akkord |
+| Staub kommt an | leises Funkeln |
+| Levelaufstieg | kurze Fanfare |
+| Spielende | absteigende Tonfolge |
+
+Schalter: 🔊 in der Leiste oder „Ton“ bei den Optionen. Standard ist an. Wenn der Autopilot läuft, bleiben Verschieben, Drehen und Landen stumm.
+
+## 7. Erfolge, Stufen, Statistiken
+
+### Erfolge
+
+| Schlüssel | Bedingung |
+| --- | --- |
+| `first_line` | erste Reihe gelöscht |
+| `quad` | 4 Reihen auf einmal |
+| `penta` | 5 Reihen auf einmal |
+| `lines_100` | 100 Reihen insgesamt |
+| `lines_1000` | 1.000 Reihen insgesamt |
+| `score_10k` | 10.000 Punkte in einer Partie |
+| `level_5_solo` | Level 5 ohne Hinweis |
+| `free_line` | Reihe im Steinsatz „frei“ gelöscht |
+| `octo_line` | Reihe mit Größe 8 gelöscht |
+| `all_sizes` | alle Größen von 4 bis 8 gespielt |
+| `mirror_pair` | Spiegelpaar im Vergleich gefunden |
+
+### Stufen
+
+Die Stufe hängt von den gelöschten Reihen insgesamt ab.
+
+| ab Reihen | Stufe |
+| --- | --- |
+| 0 | Neuling |
+| 20 | Stapler |
+| 100 | Reihenräumer |
+| 300 | Formenkenner |
+| 1.000 | Meister der Formen |
+
+### Statistiken
+
+Partien, Reihen gesamt, Steine gesetzt, Bestwert, meiste Reihen auf einmal, Größen gespielt.
+
+## 8. Sprachen
+
+Das Spiel ist auf Deutsch und Englisch. Beim ersten Start folgt es der Sprache des Browsers. Wenn der Browser keine der beiden Sprachen meldet, nimmt es Deutsch. Du kannst die Sprache in den Einstellungen wählen.

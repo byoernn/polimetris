@@ -1,0 +1,277 @@
+# Polimetris – Architektur
+
+Stand: 22.12.2026 · Status: abgenommen · Gliederung: arc42 · Schreibregeln: [schreibregeln.md](schreibregeln.md)
+
+Dieses Dokument beschreibt Aufbau und Technik von Polimetris. Regeln und Bedienung beschreibt [spiel.md](spiel.md). Die mathematischen Grundlagen beweist [BEWEIS.md](../BEWEIS.md).
+
+## 1. Einführung und Ziele
+
+### Aufgabe
+
+Polimetris ist ein Fallblock-Puzzle im Browser. Die Steine sind Polyominos der Größe 4 bis 8. Das Spiel erzeugt alle Steine einer Größe selbst. Es erkennt gleiche Formen über einen kanonischen Matrix-Hash. Eine Pfadsuche findet alle erreichbaren Ablageorte. Eine Vorberechnung prüft vor jeder Partie, ob das Feld spielbar ist.
+
+### Qualitätsziele
+
+| Priorität | Ziel | Bedeutung |
+| --- | --- | --- |
+| 1 | Korrektheit | Erzeugung, Vergleich, Drehen und Vorberechnung sind bewiesen. Tests prüfen jede Aussage gegen den echten Code. |
+| 2 | Ein Regelwerk | Alle Größen folgen denselben Regeln. Sonderregeln für einzelne Größen darf es nicht geben. |
+| 3 | Privatsphäre und Offline | Das Spiel lädt nichts von fremden Servern, sammelt keine Daten und läuft nach dem ersten Laden offline. |
+| 4 | Reaktionszeit | Ein Spielstart dauert bei jeder Größe höchstens 150 ms. Die Pfadsuche braucht höchstens 3 ms pro Stein. |
+| 5 | Bedienbarkeit auf dem Handy | Eine Hand reicht. Ein Daumenweg von etwa 150 px schiebt einen Stein über die ganze Feldbreite. |
+
+### Beteiligte
+
+| Wer | Erwartung |
+| --- | --- |
+| Inhaber (byoernn) | Entscheidet über Regeln, Veröffentlichung und Freigaben. |
+| Spielende | Spielen ohne Anmeldung, ohne Werbung, auf Handy und Desktop. |
+| TrueGames-App | Listet Polimetris im Katalog und liest den Fortschritt, wenn vorhanden. |
+
+## 2. Randbedingungen
+
+- Das Spiel besteht nur aus statischen Dateien. Es gibt keinen Server, keinen Build-Schritt und kein Framework.
+- Auslieferung über GitHub Pages aus dem Branch `main`, Ordner `/`.
+- Alle Pfade sind relativ. So läuft das Spiel unter jedem Unterpfad und jeder Domain.
+- Alle Schriften, Icons und Daten liegen im Repo. Externe Quellen darf es nicht geben.
+- Alle Schlüssel in `localStorage` beginnen mit `polimetris.`. Einzige Ausnahme ist `truegames.progress`.
+- TrueGames-Vorgaben: keine Werbung, keine Käufe, kein Tracking, keine Demo-Sperren. Altersfreigabe: USK 0.
+- Sprachen: Deutsch und Englisch, Rückfall Deutsch.
+- Das Spiel darf nicht von TrueGames abhängen.
+
+## 3. Kontextabgrenzung
+
+| Nachbar | Schnittstelle | Richtung |
+| --- | --- | --- |
+| Browser | HTML, Canvas 2D, Web Audio API, Web Worker, Service Worker, `localStorage`, Fullscreen API, Vibration API | Spiel nutzt |
+| GitHub Pages | liefert die Dateien über HTTPS | Spiel wird geladen |
+| TrueGames-App | liest `localStorage['truegames.progress']` (Format v1); Spiel ruft `window.TrueGames?.event({type:'achievement', id})` auf | Spiel schreibt, App liest |
+| Claude-Artefakt | `window.claude.hot.snapshot` sichert Einstellungen und Partie bei einem Neuladen | optional |
+
+Nicht Teil des Systems: Anmeldung, Online-Partien, Bestenlisten über Geräte hinweg, Analyse-Dienste.
+
+## 4. Lösungsstrategie
+
+- **Erzeugung durch Anwachsen:** Jede Form der Größe n + 1 entsteht aus einer Form der Größe n plus einer Nachbarzelle. Der kanonische Matrix-Hash entfernt Duplikate.
+- **Hash als Identität:** Zwei Formen sind gleich, wenn ihre kanonischen Hashes gleich sind. Die Gruppe C₄ ergibt den Steinsatz „einseitig“, die Gruppe D₄ den Steinsatz „frei“.
+- **Drehbox nach dem Prinzip des Super Rotation System (SRS):** Jeder Stein dreht in einer festen k × k-Box. Ausweichschritte hängen nur von k und der Richtung ab.
+- **Breitensuche über Zustände:** Die Pfadsuche erkundet alle Zustände (Lage, x, y). Sie liefert Ablageorte und den kürzesten Weg.
+- **Vorberechnen statt Rechnen beim Start:** `tools/precompute.js` schreibt Formen und Prüfergebnisse der Standardfelder nach `data.js`. Andere Felder prüft `worker.js` im Hintergrund.
+- **Beweis und Test gekoppelt:** Jeder Satz in `BEWEIS.md` hat Prüfungen in `tests/run.js`. Die Tests rechnen ohne `data.js` und vergleichen.
+- **Effekte ohne Dateien:** Animation auf Canvas, Klänge per Web Audio API. Das hält das Spiel klein und offline-fähig.
+
+## 5. Bausteinsicht
+
+| Baustein | Datei | Aufgabe |
+| --- | --- | --- |
+| Engine | `engine.js` | Spiellogik ohne DOM: Geometrie, Matrix-Hash, Erzeugung, Steinsatz, Züge, Drehbox, Pfadsuche, Bewertung, Vorberechnung. Läuft im Browser, im Worker und in Node. |
+| Vorberechnete Daten | `data.js` | Freie Formen n = 4 bis 8 als Matrix-Hashes und Prüfergebnisse der Standardfelder, 21 KB. Erzeugt von `tools/precompute.js`. |
+| Prüf-Worker | `worker.js` | Führt die Vorberechnung für eigene Feldgrößen aus und meldet den Fortschritt. |
+| Oberfläche | `index.html` | HTML, CSS und JavaScript in einer Datei, siehe Tabelle unten. |
+| Service Worker | `sw.js` | Hält alle Dateien im Cache. Navigation: erst Netz, dann Cache. Andere Dateien: erst Cache. |
+| Manifest | `manifest.json` | Name, Icons, Vollbild, Hochformat, Store-Screenshots. |
+| Vorberechner | `tools/precompute.js` | Schreibt `data.js` neu. |
+| Testsuite | `tests/run.js` | Prüft Engine und `data.js`, schreibt `tests/ERGEBNIS.md`. |
+| Medien | `icons/`, `fonts/`, `store/` | App-Icons, Schriften (OFL), Katalogbilder. |
+
+### Teile von `index.html`
+
+| Teil | Aufgabe |
+| --- | --- |
+| `I18N`, `t(key, params)` | Texte auf Deutsch und Englisch |
+| Spielschleife `loop` | Fallen, Landeverzögerung, Autopilot, Abräum-Phase |
+| `lock`, `clearDone` | Stein ablegen, Punkte und Kombo zählen, Reihen entfernen |
+| `draw`, `tile` | Feld, Geist, Hinweis-Pfad und Abräum-Animation zeichnen |
+| `fx` | Funken, Schriftzug und XP-Staub; Staub auf eigener Ebene `#fxc` über der ganzen Seite |
+| `snd` | Klänge per Web Audio API |
+| Gesten und Tasten | Touch auf `#well`, Tastatur über `KEYS` |
+| Fortschritt | Erfolge, Stufen, Statistiken, `truegames.progress` |
+| Katalog, Vergleich, Vorberechnungs-Anzeige | weitere Bereiche der Seite |
+
+### Schnittstelle von `engine.js`
+
+`engine.js` exportiert `PolyEngine` (Browser, Worker) beziehungsweise `module.exports` (Node). Wichtige Funktionen:
+
+| Funktion | Aufgabe |
+| --- | --- |
+| `gen(n)` | alle freien n-Polyominos |
+| `hash(cells)`, `fromHash(h)`, `canon(cells, free)` | Matrix-Hash, Rückweg, kanonischer Schlüssel |
+| `build(n, mode)` | Steinsatz mit Drehlagen, Box und Farben |
+| `turn`, `fits`, `grounded`, `spawnAt` | Züge und Regeln |
+| `search(E, s)`, `plan(G, s)` | Pfadsuche und bester Ablageort |
+| `analyze(n, W, H, mode, onProgress)` | Vorberechnung; nutzt `data.js`, wenn vorhanden |
+| `useData(d)` | `data.js` an- oder abschalten (Tests) |
+
+## 6. Laufzeitsicht
+
+### Spielstart
+
+1. Die Seite lädt `data.js`, dann `engine.js`, dann ihr eigenes Skript.
+2. `setup()` zeigt „Rechne …“ und baut mit `build(n, mode)` den Steinsatz aus den Hashes in `data.js`.
+3. `precheck()` sucht das Prüfergebnis in `data.js`.
+4. Wenn das Feld ein Standardfeld ist, liegt das Ergebnis sofort vor.
+5. Wenn das Feld kein Standardfeld ist, rechnet `worker.js`. Die Überlagerung zeigt den Fortschritt in Prozent.
+6. Wenn der Worker nicht startet, rechnet die Seite selbst.
+7. Das Spiel erstellt eine neue Partie und zeigt „Bereit“ oder „Nicht spielbar“.
+
+Ein neuer Aufruf von `setup()` verwirft das Ergebnis eines älteren Aufrufs über eine laufende Nummer.
+
+### Prüfungen der Vorberechnung
+
+Für jeden Stein startet eine Breitensuche im leeren Feld. Das Feld ist spielbar, wenn alle Prüfungen bestehen:
+
+| Nr. | Prüfung |
+| --- | --- |
+| c1 | Jeder Stein hat Platz am Startort. |
+| c2 | Breite ≥ größte Ausdehnung eines Steins. |
+| c3 | Höhe ≥ 2 · größte Ausdehnung + 2. |
+| c4 | Jeder Stein erreicht jede Spalte. |
+| c5 | Jeder Stein kann in jeder seiner Drehlagen landen. |
+| c6 | Der gerade Stein erreicht senkrecht jede Spalte (Reihen-Garantie, Satz 4). |
+
+### Stein ablegen
+
+1. Wenn der Stein 500 ms aufliegt oder der Sofort-Fall ihn absetzt, schreibt `lock()` ihn ins Feld.
+2. `lock()` sucht volle Reihen.
+3. Wenn keine Reihe voll ist, setzt `lock()` die Kombo zurück, spielt den Landeklang und holt den nächsten Stein.
+4. Wenn Reihen voll sind, zählt `lock()` Punkte und Kombo sofort, setzt `G.clr` und startet Funken, Schriftzug, XP-Staub, Klang und Vibration.
+5. Die Spielschleife zählt die Zeit der Abräum-Phase. Eingaben sind in dieser Zeit gesperrt.
+6. Nach 460 ms entfernt `clearDone()` die Reihen und holt den nächsten Stein.
+
+Die angezeigte Punktzahl ist `G.score` minus die Punkte des Staubs, der noch fliegt.
+
+### Neue Version
+
+1. Der Inhaber pusht nach `main`.
+2. GitHub Pages liefert die neuen Dateien nach 1 bis 2 Minuten aus.
+3. Der Browser lädt `sw.js` neu. Weil `VERSION` neu ist, legt der Service Worker einen neuen Cache an und löscht alte `polimetris-`-Caches.
+
+## 7. Verteilungssicht
+
+| Ort | Inhalt |
+| --- | --- |
+| GitHub `byoernn/polimetris`, Branch `main` | Quelltext, Doku, Tests |
+| GitHub Pages `https://byoernn.github.io/polimetris/` | ausgelieferte Seite |
+| Gerät der spielenden Person | Cache des Service Workers, `localStorage` |
+| Claude-Artefakt | Kopie von `index.html`, `engine.js`, `data.js`, `worker.js`, `sw.js` und Medien zur Vorschau |
+
+Einrichtung von GitHub Pages: Settings → Pages → Source „Deploy from a branch“, Branch `main`, Ordner `/ (root)`.
+
+## 8. Querschnittliche Konzepte
+
+### Speicher
+
+| Schlüssel | Inhalt |
+| --- | --- |
+| `polimetris.lang` | gewählte Sprache |
+| `polimetris.settings` | Größe, Steinsatz, Feld, Optionen Hinweis, fairer Beutel, Ton |
+| `polimetris.best` | Bestwert je Schlüssel `n-steinsatz-BxH`, zum Beispiel `5-einseitig-12x24` |
+| `polimetris.progress` | Statistiken, Erfolge, gespielte Größen |
+| `truegames.progress` | Fortschrittsdatei v1 für TrueGames: `v`, `updatedAt`, `xp`, `level`, `levelTitle`, `achievements`, `stats`; alle Titel als `{de, en}` |
+
+### Datenschutz
+
+Das Spiel sendet keine Daten. Es nutzt keine Cookies und keine fremden Server. Alle Daten bleiben auf dem Gerät.
+
+### Sprachen
+
+`I18N` enthält je Sprache dieselben Schlüssel. `t(key, params)` ersetzt Platzhalter wie `{n}`. Elemente mit `data-i` bekommen ihren Text beim Sprachwechsel. Das Attribut `lang` von `<html>` folgt der Sprache.
+
+So fügst du eine Sprache hinzu:
+
+1. Kopiere in `index.html` den Block `de` in `I18N` und übersetze alle Werte.
+2. Ergänze im Auswahlfeld `#lang` eine Option.
+3. Zähle `VERSION` in `sw.js` hoch.
+
+### Barrierefreiheit und Bewegung
+
+- Wenn das System „Bewegung reduzieren“ meldet, ist die Abräum-Animation kurz und ohne Partikel.
+- Knöpfe ohne Text haben `aria-label`. Die Effekt-Ebene `#fxc` hat `aria-hidden`.
+
+### Fehlerbehandlung
+
+- Wenn der Worker fehlt oder abbricht, rechnet die Seite die Vorberechnung selbst.
+- Wenn `localStorage` fehlt oder voll ist, läuft das Spiel ohne Speichern weiter.
+- Wenn die Web Audio API fehlt, bleibt das Spiel stumm.
+
+### Zufall
+
+Das Spiel nutzt `Math.random()`. Die Tests nutzen den Generator mulberry32 mit festen Startwerten. So ist jeder Testlauf gleich.
+
+## 9. Architekturentscheidungen
+
+| Datum | Entscheidung | Begründung | Verworfen |
+| --- | --- | --- | --- |
+| 21.12.2026 | Statische Seite ohne Build | einfach zu hosten, offline-fähig, keine Abhängigkeiten | Framework mit Build-Schritt |
+| 21.12.2026 | Größen 4 bis 8 | Größen 1 bis 3 haben keine spielerische Tiefe | Größen ab 1 |
+| 21.12.2026 | Drehbox nach SRS | Stein wandert beim Drehen nicht | Drehen um den Schwerpunkt mit Abrunden (Stein wanderte nach links) |
+| 21.12.2026 | Ein Regelwerk für alle Größen | nur so gelten die Beweise für jede Größe | Gewichtung im Beutel für Größe 6 bis 8; eigene Ausweichtabellen je Stein |
+| 21.12.2026 | Vorberechnung in `data.js`, Worker für eigene Felder | Spielstart bei n = 8 von 3,2 s auf 0,12 s | alles beim Start rechnen |
+| 21.12.2026 | Abräum-Phase 460 ms mit Haltephase 120 ms | volle Reihe ist sichtbar, Spiel bleibt flüssig | sofort entfernen; 760 ms (zu lang) |
+| 21.12.2026 | Punkte für Reihen 100 · k² · Level, Kombo nach Tetris | eine Formel für bis zu 8 Reihen | Tetris-Tabelle 100/300/500/800 (endet bei 4 Reihen) |
+| 21.12.2026 | Klänge per Web Audio API | keine Dateien, offline | Audiodateien |
+| 22.12.2026 | Doku nach arc42 und TrueGames-Schreibregeln | gemeinsamer Standard aller TrueGames-Repos | freie README |
+
+## 10. Qualitätsanforderungen
+
+| Szenario | Prüfung |
+| --- | --- |
+| Die Erzeugung liefert jede Form genau einmal. | Anzahlen n = 1 bis 10 gegen OEIS A000105, A000988, A001168; unabhängige Zählung nach Redelmeier |
+| Gleiche Formen haben gleiche Hashes. | Zufällige Drehungen, Spiegelungen und Verschiebungen; Rückweg `fromHash` |
+| Auf jedem geprüften Feld lassen sich Reihen füllen. | Satz 4 und 5 mit zufälligen Profilen |
+| Die Vorberechnung lehnt zu kleine Felder ab. | Breite = Ausdehnung − 1, Höhe = 2 · Ausdehnung + 1 |
+| Drehen wandert nicht. | 4 Drehungen führen zurück; Abweichung höchstens 0,5 Zellen; Tetrominos wie SRS |
+| Alle Größen folgen einem Regelwerk. | keine Sonderwerte; Spiegelsymmetrie im Steinsatz „frei“ |
+| `data.js` stimmt. | Neuberechnung ohne `data.js`, Vergleich Form für Form und Zahl für Zahl |
+| Das Spiel bleibt spielbar. | Simulation mit Autopilot je Größe |
+| Oberfläche, Offline, Pause, Vollbild | Browsertests mit Playwright (nicht im Repo) |
+
+Stand der Testsuite: 162 Prüfungen, alle bestanden ([tests/ERGEBNIS.md](../tests/ERGEBNIS.md)).
+
+So führst du die Tests aus:
+
+1. Führe `node tests/run.js --quick` aus (etwa 20 s).
+2. Führe vor einer Veröffentlichung `node tests/run.js` aus (einige Minuten). Der Lauf schreibt `tests/ERGEBNIS.md`.
+
+## 11. Risiken und technische Schulden
+
+| Risiko | Gegenmaßnahme |
+| --- | --- |
+| Eine Änderung an `engine.js` macht `data.js` ungültig. | Tests vergleichen `data.js` mit einer Neuberechnung. Führe nach jeder Änderung `node tools/precompute.js` aus. |
+| `VERSION` in `sw.js` bleibt alt, Geräte behalten alte Dateien. | Zähle `VERSION` bei jeder Änderung einer ausgelieferten Datei hoch. |
+| Größen 6 bis 8 sind sehr schwer. | Beobachten. Eine Sonderregel darf es nicht geben. Siehe offene Punkte in [README.md](README.md). |
+| Eigene große Felder bei n = 8 brauchen einige Sekunden. | Die Prüfung läuft im Worker. Die Seite bleibt bedienbar. |
+| `index.html` ist groß (etwa 70 KB in einer Datei). | Vorschlag: Oberfläche bei Bedarf in Module teilen. |
+| Kommentare im Code sind Englisch, Texte stehen in `I18N` statt in `de.json` und `en.json`. | Offene Punkte in [README.md](README.md). |
+| Browsertests liegen nicht im Repo. | Vorschlag: Playwright-Tests nach `tests/` übernehmen. |
+
+## 12. Glossar
+
+| Begriff | Bedeutung |
+| --- | --- |
+| Abräum-Phase | Zeit von 460 ms nach dem Ablegen, in der volle Reihen sichtbar bleiben, aufblitzen und verschwinden |
+| Ablageort | Lage und Position, an der ein Stein landen kann |
+| Ausdehnung | größere Seite des kleinsten Rechtecks um einen Stein |
+| Ausweichschritt | Verschiebung, die das Spiel probiert, wenn eine Drehung scheitert (engl. wall kick) |
+| Beutel | Folge, die jeden Stein des Steinsatzes einmal enthält |
+| Drehbox | k × k-Quadrat, in dem ein Stein dreht; k = Ausdehnung |
+| Fairer Beutel | Option: Ein Stein ohne Ablageort wird gegen einen spielbaren getauscht |
+| Fülleffizienz | gelöschte Reihen · Breite ÷ gesetzte Zellen, in der Simulation |
+| Kanonischer Schlüssel | kleinster Matrix-Hash aller erlaubten Lagen einer Form |
+| Kombo | Zähler für Steine in Folge, die Reihen löschen; startet bei 0 |
+| Kongruent | gleich bis auf Verschiebung, Drehung und Spiegelung |
+| Matrix-Hash | Text `B×H:HEX` aus Breite, Höhe und Bitmatrix einer normierten Form |
+| Orientierungsgleich | gleich bis auf Verschiebung und Drehung |
+| Partie | ein Spiel vom Start bis „Spiel vorbei“ |
+| Pfadsuche | Breitensuche über alle Zustände eines Steins |
+| Polyomino | n Zellen im Gitter, über Kanten zusammenhängend |
+| Progressive Web App (PWA) | Webseite, die sich installieren lässt und offline läuft |
+| Service Worker | Skript des Browsers, das Dateien im Cache hält |
+| Sofort-Fall | Stein fällt in einem Schritt ganz nach unten (engl. hard drop) |
+| Standardfeld | Feld mit Breite max(10, 2n + 2) und Höhe 2 · Breite |
+| Steinsatz | alle Steine einer Größe: „einseitig“ (C₄) oder „frei“ (D₄) |
+| Super Rotation System (SRS) | Drehsystem der Tetris-Richtlinie mit fester Drehbox |
+| Vorberechnung | Prüfung, ob ein Feld spielbar ist (c1 bis c6) |
+| Web Worker | Skript, das neben der Seite rechnet, ohne sie zu blockieren |
+| XP-Staub | Lichtpunkte, die beim Abräumen zur Punkteanzeige fliegen |
+| Zustand | Lage, x und y eines Steins |

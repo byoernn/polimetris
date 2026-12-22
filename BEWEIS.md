@@ -1,5 +1,7 @@
 # Mathematische Grundlagen von Polimetris
 
+Stand: 22.12.2026 · Status: abgenommen · Schreibregeln: [docs/schreibregeln.md](docs/schreibregeln.md)
+
 Dieses Dokument beweist die Aussagen, auf denen das Spiel beruht, und nennt die Grenzen dessen, was sich beweisen lässt. Jede Aussage wird von `tests/run.js` gegen den echten Spielcode (`engine.js`) geprüft. Das letzte Ergebnis steht in [tests/ERGEBNIS.md](tests/ERGEBNIS.md).
 
 **Kurzfassung**
