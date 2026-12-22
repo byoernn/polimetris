@@ -1,0 +1,16 @@
+# Nicht ausliefern: Doku, Tests, Werkzeuge und Repo-Dateien
+.git
+.github
+.gitignore
+.nojekyll
+.assetsignore
+wrangler.toml
+*.md
+docs
+tests
+tools
+scripts
+android
+promo
+node_modules
+cloudflare

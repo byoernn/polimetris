@@ -1,0 +1,13 @@
+# Cloudflare Workers mit Static Assets: eigene Origin für das Spiel
+# (TrueGames-Katalog, Kap. 7.6). Kein Build-Schritt, ausgeliefert wird das Repo selbst.
+name = "polimetris"
+main = "cloudflare/index-route.js"
+compatibility_date = "2025-12-01"
+workers_dev = true
+
+[assets]
+directory = "."
+binding = "ASSETS"
+# Dateien genau unter ihrem Namen ausliefern, ohne Weiterleitung von /index.html auf /.
+# Der Service Worker legt index.html im Cache ab; eine Weiterleitung würde den Offline-Start brechen.
+html_handling = "none"
