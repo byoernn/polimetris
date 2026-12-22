@@ -164,6 +164,8 @@ Die angezeigte Punktzahl ist `G.score` minus die Punkte des Staubs, der noch fli
 
 Einrichtung von GitHub Pages: Settings → Pages → Source „Deploy from a branch“, Branch `main`, Ordner `/ (root)`.
 
+Cloudflare installiert den Worker mit Workers Builds: Jeder Push auf `main` startet `npx wrangler deploy` auf den Rechnern von Cloudflare. Der Build nutzt das Build-Token der TrueGames-Spiele. Der Collector `truegames-diag` führt `polimetris` in `SERVICES` (truegames-core 0.7.5).
+
 Der Worker nutzt `html_handling = "none"`. So liefert er `index.html` ohne Weiterleitung aus, und der Service Worker startet offline. `.assetsignore` schließt Doku, Tests, Werkzeuge und `*.md` von der Auslieferung aus.
 
 ## 8. Querschnittliche Konzepte

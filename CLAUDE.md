@@ -9,4 +9,5 @@
 - Wenn sich eine ausgelieferte Datei ändert, zähle `VERSION` in `sw.js` hoch.
 - `vendor/truegames-core/` ist eine unveränderte Kopie aus `truegames-core`. Ändere sie hier nicht.
 - Diagnose: Nie Namen, Eingaben, Punkte oder Spielstände an `dlog` oder `diag.log` übergeben.
+- Installation auf Cloudflare nur über Workers Builds, wie bei allen TrueGames-Spielen: Jeder Push auf `main` startet den Build (Deploy-Befehl `npx wrangler deploy`). Führe `wrangler deploy` nie aus einer Session aus. Der Session-Proxy bricht den Upload der Assets mit 401 ab.
 - Committen und pushen nur auf ausdrückliche Anweisung des Inhabers.
