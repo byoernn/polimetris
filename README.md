@@ -12,7 +12,7 @@ Polimetris ist ein Fallblock-Puzzle mit Polyominos der Größe 4 bis 8. Größe 
 2. Öffne `http://localhost:8000` im Browser.
 3. Führe die Tests aus: `node tests/run.js --quick` (etwa 20 s) oder `node tests/run.js` (einige Minuten).
 
-Achtung: Wenn du `index.html` direkt als Datei öffnest, laufen Service Worker und Hintergrundprüfung nicht.
+Achtung: Wenn du `index.html` direkt als Datei öffnest, startet das Spiel nicht. Der Browser lädt dann die Sprachkataloge nicht.
 
 ## Dokumentation
 

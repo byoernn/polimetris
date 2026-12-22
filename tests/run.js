@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-/* Polimetris test suite: checks engine.js against the statements proved in BEWEIS.md.
-   Run: node tests/run.js        (writes tests/ERGEBNIS.md, exit code 1 on any failure)
-   Options: --quick (fewer simulated pieces) */
+/* Testsuite von Polimetris: prüft engine.js gegen die Sätze aus BEWEIS.md.
+   Aufruf: node tests/run.js     (schreibt tests/ERGEBNIS.md, Exit-Code 1 bei jedem Fehler)
+   Option: --quick (weniger simulierte Steine) */
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -15,7 +15,7 @@ function check(group, name, ok, detail = '') {
   if (!ok) failed++;
   console.log(`${ok ? 'ok  ' : 'FAIL'} [${group}] ${name}${detail ? ' – ' + detail : ''}`);
 }
-// Seeded random numbers, so every run is reproducible.
+// Zufallszahlen mit festem Startwert, damit jeder Lauf gleich ist.
 function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 /* ---------- 1. Anzahlen gegen OEIS ---------- */
@@ -35,7 +35,7 @@ for (let n = 1; n <= NMAX; n++) {
 }
 
 /* ---------- 2. Unabhängige Zählung (Redelmeier) ---------- */
-// Redelmeier's algorithm counts fixed polyominoes without any hashing. Cells (x, y) with y > 0, or y = 0 and x >= 0.
+// Der Algorithmus von Redelmeier zählt feste Polyominos ohne Hashing. Zellen (x, y) mit y > 0 oder y = 0 und x >= 0.
 function redelmeier(nmax, collect) {
   const counts = Array(nmax + 1).fill(0), shapes = [];
   const key = (x, y) => (y + nmax) * 4 * nmax + (x + 2 * nmax);
@@ -52,7 +52,7 @@ function redelmeier(nmax, collect) {
         for (const [dx, dy] of E.D4) {
           const x = c[0] + dx, y = c[1] + dy, k = key(x, y);
           if (!valid(x, y) || used.has(k)) continue;
-          // only cells that are neighbours of the new cell and of no earlier cell of the polyomino
+          // nur Zellen, die Nachbarn der neuen Zelle und keiner früheren Zelle des Polyominos sind
           if (poly.slice(0, -1).some(([px, py]) => Math.abs(px - x) + Math.abs(py - y) === 1)) continue;
           used.add(k); add.push([x, y]);
         }
@@ -69,7 +69,7 @@ function redelmeier(nmax, collect) {
 {
   const t0 = Date.now(), R = redelmeier(NMAX, 8);
   for (let n = 1; n <= NMAX; n++) check('Unabhängige Zählung', `Redelmeier n = ${n}: ${R.counts[n]} feste Formen`, R.counts[n] === OEIS.fixed[n - 1]);
-  // Same classes: every Redelmeier 8-omino maps to a generated key and vice versa.
+  // Gleiche Klassen: Jedes 8-Omino nach Redelmeier hat einen erzeugten Schlüssel und umgekehrt.
   const genKeys = new Set(E.gen(8).map(c => E.canon(c, true)[0]));
   const redKeys = new Set(R.shapes.map(c => E.canon(E.norm(c), true)[0]));
   const same = genKeys.size === redKeys.size && [...genKeys].every(k => redKeys.has(k));
@@ -83,14 +83,14 @@ for (let n = 1; n <= 8; n++) {
   check('Satz 1: Erzeugung', `n = ${n}: alle Formen zusammenhängend, normiert, ${n} Zellen`, okShape);
   const keys = free.map(c => E.canon(c, true)[0]);
   check('Satz 1: Erzeugung', `n = ${n}: keine zwei Formen äquivalent`, new Set(keys).size === keys.length);
-  // Hash is injective: decode it back to the cell set.
+  // Der Hash ist eindeutig: Er lässt sich zurück in die Zellmenge übersetzen.
   const decode = h => { const [, w, hh, hex] = h.match(/^(\d+)×(\d+):([0-9A-F]+)$/); const bits = BigInt('0x' + hex).toString(2).padStart(w * hh, '0'); const c = []; [...bits].forEach((b, i) => { if (b === '1') c.push([i % w, Math.floor(i / w)]); }); return E.norm(c); };
   const fixedAll = free.flatMap(c => E.all8(c));
   const roundtrip = fixedAll.every(c => JSON.stringify(decode(E.hash(c))) === JSON.stringify(c));
   check('Satz 2: Matrix-Hash', `n = ${n}: Hash lässt sich eindeutig zurückrechnen (${fixedAll.length} Lagen)`, roundtrip);
 }
 {
-  // Random property test: equivalent shapes get the same key, the key detects exactly the right group.
+  // Zufallstest: Gleichwertige Formen bekommen denselben Schlüssel. Der Schlüssel erkennt genau die richtige Gruppe.
   const r = rng(42), free = E.gen(7);
   let okInv = true, okSep = true, cases = 0;
   for (let i = 0; i < 3000; i++) {
@@ -100,7 +100,7 @@ for (let n = 1; n <= 8; n++) {
     const m = E.norm(moved);
     if (E.canon(m, true)[0] !== E.canon(c, true)[0]) okInv = false;
     if (g < 4 && E.canon(m, false)[0] !== E.canon(c, false)[0]) okInv = false;
-    // a reflection keeps the one-sided key only if the shape is achiral
+    // Eine Spiegelung behält den einseitigen Schlüssel nur, wenn die Form spiegelsymmetrisch ist.
     if (g >= 4) { const achiral = E.rots(c).some(o => E.hash(o) === E.hash(E.refl(c))); if ((E.canon(m, false)[0] === E.canon(c, false)[0]) !== achiral) okSep = false; }
     cases++;
   }
@@ -109,7 +109,7 @@ for (let n = 1; n <= 8; n++) {
 }
 
 /* ---------- 4. Reihen-Garantie ---------- */
-// Place piece p into column x in orientation o via a path found by the search; returns false if unreachable.
+// Legt Stein p in Lage o in Spalte x ab, auf einem Weg der Pfadsuche. Ergebnis false, wenn unerreichbar.
 function dropAt(F, p, wantO, x) {
   const s = E.spawnAt(F, p);
   if (!E.fits(F, s)) return false;
@@ -123,19 +123,19 @@ const SIZES = [4, 5, 6, 7, 8];
 for (const mode of ['einseitig', 'frei']) for (const n of SIZES) {
   E.build(n, mode);
   const W = E.defW(n), H = E.defH(n), I = E.P.findIndex(pc => pc.line);
-  // Satz 4: W vertical I-pieces clear exactly n rows from the empty field.
+  // Satz 4: W senkrechte gerade Steine löschen im leeren Feld genau n Reihen.
   const F = E.field(W, H, n); let cleared = 0, reach = true;
   for (let x = 0; x < W; x++) { const k = dropAt(F, I, null, x); if (k === false) { reach = false; break; } cleared += k; }
   const empty = F.B.every(r => r.every(v => !v));
   check('Satz 4: Reihen-Garantie', `${mode}, n = ${n}, Feld ${W} × ${H}: ${W} senkrechte Striche löschen ${cleared} Reihen, Feld danach leer`, reach && cleared === n && empty);
-  // Satz 5: any profile of solid columns whose heights are congruent mod n is cleared by vertical I-pieces alone.
+  // Satz 5: Senkrechte gerade Steine räumen jedes Profil lückenloser Säulen mit Höhen gleichen Rests mod n ab.
   const r = rng(1000 + n), trials = QUICK ? 10 : 40; let okAll = true, totalRows = 0, worst = '';
   for (let tr = 0; tr < trials && okAll; tr++) {
     const G = E.field(W, H, n), c = Math.floor(r() * n), hs = [];
     for (let x = 0; x < W; x++) hs.push(c + n * Math.floor(r() * ((H / 2 - c) / n)));
-    hs[Math.floor(r() * W)] = c; // at least one lowest column
+    hs[Math.floor(r() * W)] = c; // mindestens eine niedrigste Säule
     for (let x = 0; x < W; x++) for (let k = 0; k < hs[x]; k++) G.B[H - 1 - k][x] = 99;
-    // remove rows that are already full (solid columns of height >= c)
+    // schon volle Reihen entfernen (lückenlose Säulen mit Höhe >= c)
     const keep = G.B.filter(row => !row.every(v => v)); while (keep.length < H) keep.unshift(Array(W).fill(0)); G.B = keep;
     let guard = 0;
     while (G.B.some(row => row.some(v => v)) && guard++ < 500) {
@@ -161,7 +161,7 @@ for (const mode of ['einseitig', 'frei']) for (const n of SIZES) {
   E.build(n, mode);
   const W = E.defW(n), H = E.defH(n), A = E.analyze(n, W, H);
   check('Vorberechnung', `${mode}, n = ${n}: Standardfeld ${W} × ${H} spielbar`, A.ok, `${A.states} Zustände, ${A.ms} ms`);
-  // data.js must hold exactly what the runtime computes (this run uses no stored data).
+  // data.js muss genau das enthalten, was die Engine berechnet (dieser Lauf nutzt keine gespeicherten Daten).
   const D = DATA.analysis[E.dataKey(n, mode, W, H)];
   const same = D && D.pieces === E.P.length && D.ok === A.ok && D.states === A.states &&
     JSON.stringify(D.C) === JSON.stringify(A.C) && JSON.stringify(D.per) === JSON.stringify(A.per.map(p => [p.i, p.pl]));
@@ -172,7 +172,7 @@ for (const mode of ['einseitig', 'frei']) for (const n of SIZES) {
 }
 
 {
-  // With data.js switched on, the engine gives the same pieces and the same check result, without searching.
+  // Mit data.js liefert die Engine dieselben Steine und dasselbe Prüfergebnis, ohne zu suchen.
   E.useData(DATA); let okAll = true; const t0 = Date.now();
   for (const mode of ['einseitig', 'frei']) for (const n of SIZES) {
     const keys = E.build(n, mode).P.map(p => p.key).join();
@@ -186,7 +186,7 @@ for (const mode of ['einseitig', 'frei']) for (const n of SIZES) {
 
 /* ---------- 6. Pfadsuche ---------- */
 {
-  // Every route the search returns consists of legal single moves, and every landing spot is grounded.
+  // Jeder Weg der Pfadsuche besteht aus erlaubten Einzelzügen. Jeder Ablageort liegt auf.
   E.build(5, 'frei');
   const F = E.field(12, 24, 5), r = rng(7);
   for (let i = 0; i < 40; i++) { const x = Math.floor(r() * 12), y = 23 - Math.floor(r() * 6); F.B[y][x] = 1; }
@@ -205,7 +205,7 @@ for (const mode of ['einseitig', 'frei']) for (const n of SIZES) {
 
 /* ---------- 6b. Drehen ---------- */
 {
-  // SRS reference: the four rotation states of each tetromino in its box (Tetris guideline, y pointing down).
+  // SRS-Referenz: die 4 Drehlagen jedes Tetrominos in seiner Box (Tetris-Richtlinie, y zeigt nach unten).
   const SRS_STATES = {
     I: [[[0,1],[1,1],[2,1],[3,1]], [[2,0],[2,1],[2,2],[2,3]], [[0,2],[1,2],[2,2],[3,2]], [[1,0],[1,1],[1,2],[1,3]]],
     J: [[[0,0],[0,1],[1,1],[2,1]], [[1,0],[2,0],[1,1],[1,2]], [[0,1],[1,1],[2,1],[2,2]], [[1,0],[1,1],[0,2],[1,2]]],
@@ -224,7 +224,7 @@ for (const mode of ['einseitig', 'frei']) for (const n of SIZES) {
     if (ok) matched.push(name);
     check('Satz 9: Drehen', `Tetromino ${name}: Startlage und alle 4 Drehlagen wie im Tetris-SRS`, ok);
   }
-  // Every piece of sizes 4..8, both sets: 4 turns return exactly; each turn keeps the box and moves the centre by at most half a cell.
+  // Jeder Stein der Größen 4..8, beide Steinsätze: 4 Drehungen führen genau zurück. Jede Drehung behält die Box, die Mitte wandert höchstens eine halbe Zelle.
   for (const mode of ['einseitig', 'frei']) for (const n of [4, 5, 6, 7, 8]) {
     E.build(n, mode);
     const W = 3 * n + 6, H = 6 * n, F = E.field(W, H, n);
@@ -250,11 +250,11 @@ for (const mode of ['einseitig', 'frei']) for (const n of SIZES) {
 
 /* ---------- 6c. Ein Regelwerk für alle Größen ---------- */
 {
-  // No piece carries a size-specific rule; the kick list depends only on the box size and the direction.
+  // Kein Stein hat eine Sonderregel für seine Größe. Die Ausweichliste hängt nur von Boxgröße und Richtung ab.
   let uniform = true;
   for (const mode of ['einseitig', 'frei']) for (const n of [4, 5, 6, 7, 8]) { E.build(n, mode); if (E.P.some(pc => 'srs' in pc)) uniform = false; }
   check('Satz 10: Einheitliche Regeln', 'kein Stein und keine Größe hat Sonderregeln (Ausweichliste hängt nur von Boxgröße und Richtung ab)', uniform);
-  // Mirror symmetry: mirroring field and piece, then turning the other way, gives the mirror image of the original turn.
+  // Spiegelsymmetrie: Feld und Stein spiegeln und andersherum drehen ergibt das Spiegelbild der ursprünglichen Drehung.
   const r = rng(77);
   for (const n of [4, 5, 6, 7, 8]) {
     E.build(n, 'frei');

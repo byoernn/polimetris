@@ -12,7 +12,6 @@ Stand: 22.12.2026
 
 ## Offene Punkte
 
-- [ ] Kommentare im Code sind Englisch. Die Schreibregeln verlangen Deutsch. Vorschlag: beim nächsten größeren Umbau übersetzen.
-- [ ] Die Texte für Spielende stehen in der Tabelle `I18N` in `index.html`. Die Schreibregeln verlangen Sprachkataloge `de.json` und `en.json`. Vorschlag: Tabelle in zwei Dateien auslagern und beim Start laden.
 - [ ] Die Größen 6 bis 8 sind sehr schwer. In der Simulation erreicht der Autopilot bei Größe 8 eine Fülleffizienz von 4,5 %, bei Größe 4 von 99,8 %. Vorschlag: beobachten, wie Spielende damit umgehen. Eine Gewichtung im Beutel darf es nicht geben, weil alle Größen demselben Regelwerk folgen müssen.
 - [ ] Die Klänge sind nur technisch geprüft (keine Fehler, richtige Auslösung). Ein Hörtest auf echten Geräten fehlt.
+- [ ] In `index.html` stehen deutsche Ersatztexte in den Elementen mit `data-i`. Sie sind nur bis zum Laden der Kataloge sichtbar, dazu `<title>` und die Beschreibung für Suchmaschinen. Vorschlag: so lassen, weil die Seite sonst beim Laden leer ist.

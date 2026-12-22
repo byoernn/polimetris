@@ -1,12 +1,14 @@
-// Polimetris service worker: caches all files so the game runs offline.
-// Bump VERSION whenever any file changes, so clients pick up the new build.
-const VERSION = 'polimetris-v11';
+// Service Worker von Polimetris: hält alle Dateien im Cache, damit das Spiel offline läuft.
+// Wenn sich eine ausgelieferte Datei ändert, VERSION hochzählen. Sonst behalten Geräte die alten Dateien.
+const VERSION = 'polimetris-v12';
 const FILES = [
   './',
   'index.html',
   'data.js',
   'engine.js',
   'worker.js',
+  'i18n/de.json',
+  'i18n/en.json',
   'manifest.json',
   'fonts/inter-latin-400-normal.woff2',
   'fonts/inter-latin-600-normal.woff2',
@@ -36,7 +38,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   if (req.mode === 'navigate') {
-    // Network first for the page itself, so updates arrive when online.
+    // Für die Seite selbst zuerst das Netz, damit Updates online ankommen.
     e.respondWith(
       fetch(req).then(res => {
         const copy = res.clone();
@@ -46,7 +48,7 @@ self.addEventListener('fetch', e => {
     );
     return;
   }
-  // Cache first for fonts, icons and other static files.
+  // Für Schriften, Icons und andere statische Dateien zuerst der Cache.
   e.respondWith(
     caches.match(req).then(hit => hit || fetch(req).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }

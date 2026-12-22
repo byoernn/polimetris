@@ -1,4 +1,4 @@
-// Runs the playability check for field sizes that are not in data.js, so the page stays responsive.
+// Führt die Vorberechnung für Feldgrößen aus, die nicht in data.js stehen. So bleibt die Seite bedienbar.
 importScripts('data.js', 'engine.js');
 const E = self.PolyEngine;
 onmessage = ({ data: { id, n, mode, W, H } }) => {

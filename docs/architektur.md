@@ -68,6 +68,7 @@ Nicht Teil des Systems: Anmeldung, Online-Partien, Bestenlisten über Geräte hi
 | Vorberechnete Daten | `data.js` | Freie Formen n = 4 bis 8 als Matrix-Hashes und Prüfergebnisse der Standardfelder, 21 KB. Erzeugt von `tools/precompute.js`. |
 | Prüf-Worker | `worker.js` | Führt die Vorberechnung für eigene Feldgrößen aus und meldet den Fortschritt. |
 | Oberfläche | `index.html` | HTML, CSS und JavaScript in einer Datei, siehe Tabelle unten. |
+| Sprachkataloge | `i18n/de.json`, `i18n/en.json` | Alle Texte für Spielende, auch Erfolge, Stufen und Statistiken. Je Sprache dieselben Schlüssel. |
 | Service Worker | `sw.js` | Hält alle Dateien im Cache. Navigation: erst Netz, dann Cache. Andere Dateien: erst Cache. |
 | Manifest | `manifest.json` | Name, Icons, Vollbild, Hochformat, Store-Screenshots. |
 | Vorberechner | `tools/precompute.js` | Schreibt `data.js` neu. |
@@ -78,7 +79,7 @@ Nicht Teil des Systems: Anmeldung, Online-Partien, Bestenlisten über Geräte hi
 
 | Teil | Aufgabe |
 | --- | --- |
-| `I18N`, `t(key, params)` | Texte auf Deutsch und Englisch |
+| `I18N`, `t(key, params)` | lädt die Sprachkataloge und setzt Texte ein |
 | Spielschleife `loop` | Fallen, Landeverzögerung, Autopilot, Abräum-Phase |
 | `lock`, `clearDone` | Stein ablegen, Punkte und Kombo zählen, Reihen entfernen |
 | `draw`, `tile` | Feld, Geist, Hinweis-Pfad und Abräum-Animation zeichnen |
@@ -107,12 +108,13 @@ Nicht Teil des Systems: Anmeldung, Online-Partien, Bestenlisten über Geräte hi
 ### Spielstart
 
 1. Die Seite lädt `data.js`, dann `engine.js`, dann ihr eigenes Skript.
-2. `setup()` zeigt „Rechne …“ und baut mit `build(n, mode)` den Steinsatz aus den Hashes in `data.js`.
-3. `precheck()` sucht das Prüfergebnis in `data.js`.
-4. Wenn das Feld ein Standardfeld ist, liegt das Ergebnis sofort vor.
-5. Wenn das Feld kein Standardfeld ist, rechnet `worker.js`. Die Überlagerung zeigt den Fortschritt in Prozent.
-6. Wenn der Worker nicht startet, rechnet die Seite selbst.
-7. Das Spiel erstellt eine neue Partie und zeigt „Bereit“ oder „Nicht spielbar“.
+2. Das Skript lädt `i18n/de.json` und `i18n/en.json`. Wenn das nicht gelingt, zeigt die Überlagerung den Fehler, und das Spiel startet nicht.
+3. `setup()` zeigt „Rechne …“ und baut mit `build(n, mode)` den Steinsatz aus den Hashes in `data.js`.
+4. `precheck()` sucht das Prüfergebnis in `data.js`.
+5. Wenn das Feld ein Standardfeld ist, liegt das Ergebnis sofort vor.
+6. Wenn das Feld kein Standardfeld ist, rechnet `worker.js`. Die Überlagerung zeigt den Fortschritt in Prozent.
+7. Wenn der Worker nicht startet, rechnet die Seite selbst.
+8. Das Spiel erstellt eine neue Partie und zeigt „Bereit“ oder „Nicht spielbar“.
 
 Ein neuer Aufruf von `setup()` verwirft das Ergebnis eines älteren Aufrufs über eine laufende Nummer.
 
@@ -153,7 +155,7 @@ Die angezeigte Punktzahl ist `G.score` minus die Punkte des Staubs, der noch fli
 | GitHub `byoernn/polimetris`, Branch `main` | Quelltext, Doku, Tests |
 | GitHub Pages `https://byoernn.github.io/polimetris/` | ausgelieferte Seite |
 | Gerät der spielenden Person | Cache des Service Workers, `localStorage` |
-| Claude-Artefakt | Kopie von `index.html`, `engine.js`, `data.js`, `worker.js`, `sw.js` und Medien zur Vorschau |
+| Claude-Artefakt | Kopie von `index.html`, `engine.js`, `data.js`, `worker.js`, `sw.js`, `i18n/` und Medien zur Vorschau |
 
 Einrichtung von GitHub Pages: Settings → Pages → Source „Deploy from a branch“, Branch `main`, Ordner `/ (root)`.
 
@@ -175,13 +177,17 @@ Das Spiel sendet keine Daten. Es nutzt keine Cookies und keine fremden Server. A
 
 ### Sprachen
 
-`I18N` enthält je Sprache dieselben Schlüssel. `t(key, params)` ersetzt Platzhalter wie `{n}`. Elemente mit `data-i` bekommen ihren Text beim Sprachwechsel. Das Attribut `lang` von `<html>` folgt der Sprache.
+Alle Texte für Spielende stehen in `i18n/de.json` und `i18n/en.json`. Im Code stehen keine Texte für Spielende. Die Schlüssel `ach_*`, `tier_*` und `stat_*` enthalten Erfolge, Stufen und Statistiken. `locale` und `dateLocale` legen das Zahlen- und Datumsformat fest.
+
+Das Spiel lädt beim Start alle Kataloge aus `LANGS`. `truegames.progress` braucht die Titel in allen Sprachen. `t(key, params)` ersetzt Platzhalter wie `{n}`. Wenn ein Schlüssel fehlt, nimmt `t` den deutschen Text. Elemente mit `data-i` bekommen ihren Text beim Sprachwechsel. Das Attribut `lang` von `<html>` folgt der Sprache.
 
 So fügst du eine Sprache hinzu:
 
-1. Kopiere in `index.html` den Block `de` in `I18N` und übersetze alle Werte.
-2. Ergänze im Auswahlfeld `#lang` eine Option.
-3. Zähle `VERSION` in `sw.js` hoch.
+1. Kopiere `i18n/de.json` nach `i18n/<code>.json`, zum Beispiel `i18n/fr.json`.
+2. Übersetze alle Werte. Ändere die Schlüssel nicht.
+3. Ergänze den Code in `LANGS` in `index.html`.
+4. Ergänze im Auswahlfeld `#lang` eine Option.
+5. Ergänze die Datei in `FILES` in `sw.js` und zähle `VERSION` hoch.
 
 ### Barrierefreiheit und Bewegung
 
@@ -211,6 +217,7 @@ Das Spiel nutzt `Math.random()`. Die Tests nutzen den Generator mulberry32 mit f
 | 21.12.2026 | Punkte für Reihen 100 · k² · Level, Kombo nach Tetris | eine Formel für bis zu 8 Reihen | Tetris-Tabelle 100/300/500/800 (endet bei 4 Reihen) |
 | 21.12.2026 | Klänge per Web Audio API | keine Dateien, offline | Audiodateien |
 | 22.12.2026 | Doku nach arc42 und TrueGames-Schreibregeln | gemeinsamer Standard aller TrueGames-Repos | freie README |
+| 22.12.2026 | Texte in `i18n/de.json` und `i18n/en.json`, Kommentare auf Deutsch | TrueGames-Schreibregeln, Abschnitt 5 | Tabelle `I18N` im Code |
 
 ## 10. Qualitätsanforderungen
 
@@ -242,7 +249,7 @@ So führst du die Tests aus:
 | Größen 6 bis 8 sind sehr schwer. | Beobachten. Eine Sonderregel darf es nicht geben. Siehe offene Punkte in [README.md](README.md). |
 | Eigene große Felder bei n = 8 brauchen einige Sekunden. | Die Prüfung läuft im Worker. Die Seite bleibt bedienbar. |
 | `index.html` ist groß (etwa 70 KB in einer Datei). | Vorschlag: Oberfläche bei Bedarf in Module teilen. |
-| Kommentare im Code sind Englisch, Texte stehen in `I18N` statt in `de.json` und `en.json`. | Offene Punkte in [README.md](README.md). |
+| Wenn die Sprachkataloge nicht laden, startet das Spiel nicht. Das betrifft auch das Öffnen als Datei (`file://`). | Der Service Worker hält die Kataloge im Cache. Starte lokal immer mit einem Webserver. |
 | Browsertests liegen nicht im Repo. | Vorschlag: Playwright-Tests nach `tests/` übernehmen. |
 
 ## 12. Glossar

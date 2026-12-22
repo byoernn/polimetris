@@ -1,35 +1,35 @@
-/* Polimetris engine: polyomino generation, matrix hashing, moves, path search and playability check.
-   Shared by the game (index.html) and the tests (tests/run.js). No DOM access here. */
+/* Polimetris-Engine: Erzeugung der Polyominos, Matrix-Hash, Züge, Pfadsuche und Vorberechnung.
+   Das Spiel (index.html), der Prüf-Worker und die Tests (tests/run.js) nutzen sie. Kein Zugriff auf das DOM. */
 (function (root, factory) {
   const E = factory(root);
   if (typeof module === 'object' && module.exports) module.exports = E;
   else root.PolyEngine = E;
 })(this, function (root) {
   'use strict';
-  // Precomputed data (data.js, written by tools/precompute.js). In the browser and in the worker it is loaded
-  // before this file; in Node the tests switch it on with useData(). tests/run.js checks it against a full recomputation.
+  // Vorberechnete Daten (data.js, erzeugt von tools/precompute.js). Browser und Worker laden sie vor dieser Datei.
+  // In Node schalten die Tests sie mit useData() an. tests/run.js vergleicht sie mit einer vollständigen Neuberechnung.
   let DATA = (root && root.PolyData) || null;
   const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
   /* ---------- Geometrie und Hashing ---------- */
-  // Shift a cell list into the top-left corner and sort it row by row.
+  // Verschiebt eine Zellliste in die linke obere Ecke und sortiert sie Zeile für Zeile.
   const norm = c => {
     const mx = Math.min(...c.map(p => p[0])), my = Math.min(...c.map(p => p[1]));
     return c.map(([x, y]) => [x - mx, y - my]).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
   };
   const dims = c => [Math.max(...c.map(p => p[0])) + 1, Math.max(...c.map(p => p[1])) + 1];
-  const rot = c => norm(c.map(([x, y]) => [-y, x]));   // 90° clockwise (y points down)
-  const refl = c => norm(c.map(([x, y]) => [-x, y]));  // mirror at the vertical axis
+  const rot = c => norm(c.map(([x, y]) => [-y, x]));   // 90° im Uhrzeigersinn (y zeigt nach unten)
+  const refl = c => norm(c.map(([x, y]) => [-x, y]));  // Spiegelung an der senkrechten Achse
   const rots = c => { const r = [c]; for (let i = 1; i < 4; i++) r.push(rot(r[i - 1])); return r; };
   const all8 = c => [...rots(c), ...rots(refl(c))];
-  // Matrix hash of a normalised shape: "width×height:" + bit matrix read row by row, as hex.
+  // Matrix-Hash einer normierten Form: "Breite×Höhe:" und die Bitmatrix, zeilenweise gelesen, hexadezimal.
   function hash(c) {
     const [w, h] = dims(c), s = new Set(c.map(([x, y]) => y * w + x));
     let b = 0n;
     for (let i = 0; i < w * h; i++) b = b * 2n + (s.has(i) ? 1n : 0n);
     return w + '×' + h + ':' + b.toString(16).toUpperCase();
   }
-  // Canonical key: smallest hash over the group (C4 = rotations, D4 = rotations and reflections).
+  // Kanonischer Schlüssel: kleinster Hash über die Gruppe (C4 = Drehungen, D4 = Drehungen und Spiegelungen).
   function canon(c, mirror) {
     let best = null, bh = '';
     for (const o of mirror ? all8(c) : rots(c)) { const h = hash(o); if (!best || h < bh) { bh = h; best = o; } }
@@ -40,7 +40,7 @@
     c.forEach(([x, y]) => (m[y][x] = '1'));
     return m.map(r => r.join(' ')).join('\n');
   };
-  // Inverse of hash(): the cells of a normalised shape.
+  // Umkehrung von hash(): die Zellen einer normierten Form.
   function fromHash(h) {
     const m = /^(\d+)×(\d+):([0-9A-F]+)$/.exec(h);
     if (!m) throw new Error('bad hash ' + h);
@@ -59,7 +59,7 @@
   };
 
   /* ---------- Erzeugung ---------- */
-  // Free n-ominoes: grow every (n-1)-omino by one neighbour cell, keep one representative per D4 class.
+  // Freie n-Ominos: Jedes (n-1)-Omino wächst um eine Nachbarzelle. Je D4-Klasse bleibt ein Vertreter.
   const GEN = {};
   function gen(n) {
     if (GEN[n]) return GEN[n];
@@ -82,12 +82,12 @@
   }
 
   let P = [];
-  // Rotation box (principle of the Super Rotation System used by modern Tetris): every piece sits in a
-  // fixed k×k box, k = its largest extent, and turns around the box centre. box[i] holds the cells of
-  // orientation i in box coordinates, off[i] the offset of its bounding box inside the box.
+  // Drehbox nach dem Prinzip des Super Rotation System (SRS) von Tetris: Jeder Stein liegt in einer festen
+  // k×k-Box, k = seine Ausdehnung, und dreht um die Boxmitte. box[i] enthält die Zellen der Lage i in
+  // Boxkoordinaten, off[i] den Versatz ihres umschließenden Rechtecks in der Box.
   function mk(c, flip) {
     const o = flip ? all8(c) : rots(c), d = o.map(dims);
-    // spawn: flattest orientation, flat side down (most cells in the bottom row)
+    // Startlage: flachste Lage, flache Seite unten (die meisten Zellen in der untersten Zeile)
     const bottom = i => o[i].filter(p => p[1] === d[i][1] - 1).length;
     let sp = 0;
     for (let i = 1; i < 4; i++) if (d[i][1] < d[sp][1] || (d[i][1] === d[sp][1] && bottom(i) > bottom(sp))) sp = i;
@@ -100,7 +100,7 @@
     const off = box.map(b => [Math.min(...b.map(p => p[0])), Math.min(...b.map(p => p[1]))]);
     return { o, d, sp, flip, k, box, off, key: canon(c, flip)[0], line: Math.max(...d[0]) === c.length, size: c.length };
   }
-  // Piece set for the game: 'einseitig' (one-sided, C4) or 'frei' (free, D4 with a mirror move).
+  // Steinsatz für das Spiel: 'einseitig' (C4) oder 'frei' (D4, mit Spiegelzug).
   function build(n, mode) {
     const free = gen(n); let fixed = 0, one = 0; const L = [];
     for (const f of free) {
@@ -120,7 +120,7 @@
   }
 
   /* ---------- Feld, Züge, Pfadsuche ---------- */
-  // A field E is {W, H, top, B}: B[y][x] is 0 (empty) or a piece number; cells above row 0 down to E.top are allowed.
+  // Ein Feld E ist {W, H, top, B}: B[y][x] ist 0 (leer) oder eine Steinnummer. Zellen über Zeile 0 bis E.top sind erlaubt.
   const blank = (W, H) => Array.from({ length: H }, () => Array(W).fill(0));
   const field = (W, H, n) => ({ W, H, top: -(n + 2), B: blank(W, H) });
   const fits = (E, s) => {
@@ -130,10 +130,10 @@
     }
     return true;
   };
-  // Wall kicks: one rule for every size, depending only on the box size k. Candidates are all shifts (dx, dy)
-  // with |dx| + |dy| <= ceil(k/2) and at most one row down. Order: shorter shift first; at equal length shifts
-  // without a downward step first, then the more horizontal one, then the preferred side: a clockwise turn tries
-  // left first, a counter-clockwise turn right first. So a mirrored situation behaves exactly mirrored.
+  // Ausweichschritte: eine Regel für jede Größe, abhängig nur von der Boxgröße k. Kandidaten sind alle Verschiebungen
+  // (dx, dy) mit |dx| + |dy| <= ceil(k/2) und höchstens einer Zeile nach unten. Reihenfolge: kürzere Verschiebung zuerst.
+  // Bei gleicher Länge zuerst ohne Schritt nach unten, dann die waagrechtere, dann die bevorzugte Seite:
+  // Im Uhrzeigersinn zuerst links, gegen den Uhrzeigersinn zuerst rechts. So verhält sich eine gespiegelte Lage genau gespiegelt.
   const KC = {};
   function kickList(k, dir) {
     const key = k + ',' + dir;
@@ -146,8 +146,8 @@
     return (KC[key] = L);
   }
   const flipO = o => (o < 4 ? 4 + ((4 - o) & 3) : (8 - o) & 3);
-  // Rotate (dir 1 / -1) or mirror (dir 0) inside the fixed rotation box: the box stays where it is,
-  // so turning four times returns the piece exactly to where it was. Then try the wall kicks.
+  // Drehen (dir 1 / -1) oder Spiegeln (dir 0) in der festen Drehbox. Die Box bleibt stehen.
+  // Darum steht der Stein nach 4 Drehungen genau am Ausgangsort. Danach folgen die Ausweichschritte.
   function turn(E, s, dir) {
     const pc = P[s.p];
     if (!dir && !pc.flip) return null;
@@ -166,7 +166,7 @@
   const grounded = (E, s) => !fits(E, { ...s, y: s.y + 1 });
   const cellsOf = s => P[s.p].o[s.o].map(([x, y]) => [s.x + x, s.y + y]);
   const spawnAt = (E, p) => { const o = P[p].sp; return { p, o, x: Math.floor((E.W - P[p].d[o][0]) / 2), y: 0 }; };
-  // Breadth-first search over (orientation, x, y). Every state that cannot fall further is a landing spot.
+  // Breitensuche über (Lage, x, y). Jeder Zustand, der nicht weiter fallen kann, ist ein Ablageort.
   function search(E, s) {
     const prev = new Map([[K(s), null]]), q = [s], locks = [];
     for (let i = 0; i < q.length; i++) {
@@ -177,7 +177,7 @@
     return { prev, locks, size: q.length };
   }
   function route(R, t) { const p = [t]; let c = R.prev.get(K(t)); while (c) { p.unshift(c); c = R.prev.get(K(c)); } return p; }
-  // Write a piece into the field and clear full rows; returns the number of cleared rows (-1 if it sticks out at the top).
+  // Schreibt einen Stein ins Feld und löscht volle Reihen. Ergebnis: Anzahl gelöschter Reihen, -1 wenn er oben herausragt.
   function place(E, s, id) {
     let out = false;
     for (const [x, y] of cellsOf(s)) { if (y < 0) out = true; else E.B[y][x] = id ?? s.p + 1; }
@@ -186,7 +186,7 @@
     E.B = keep;
     return out ? -1 : k;
   }
-  // Autopilot rating: aggregate height, cleared lines, holes and bumpiness.
+  // Bewertung des Autopiloten: Gesamthöhe, gelöschte Reihen, Löcher und Unebenheit.
   function rate(E, s) {
     const B = E.B.map(r => r.slice());
     for (const [x, y] of cellsOf(s)) { if (y < 0) return -1e9; B[y][x] = 1; }
@@ -207,7 +207,7 @@
 
   /* ---------- Vorberechnung der Spielbarkeit ---------- */
   const dataKey = (n, mode, W, H) => `${n}-${mode}-${W}x${H}`;
-  // Stored result of analyze() for this field, or null. Call after build(n, mode).
+  // Gespeichertes Ergebnis von analyze() für dieses Feld oder null. Erst nach build(n, mode) aufrufen.
   function cachedAnalysis(n, mode, W, H) {
     const d = DATA && DATA.analysis && DATA.analysis[dataKey(n, mode, W, H)];
     if (!d || d.pieces !== P.length) return null;
