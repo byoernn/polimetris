@@ -74,6 +74,8 @@ Das Spiel ist eine einzige Seite. Sie zeigt von oben nach unten:
 6. **Erfolge:** Stufe, Statistiken, Erfolge.
 7. **So rechnet Polimetris:** 5 Karten zu Erzeugung, Matrix-Hash, Pfadsuche, Spielbarkeit sowie Beweis und Tests, mit Verweis auf [BEWEIS.md](../BEWEIS.md).
 
+Ganz unten steht der Fuß mit dem Datenschutztext zur Diagnose.
+
 Eine Überlagerung auf dem Feld zeigt die Zustände „Rechne …“, „Bereit“, „Pause“, „Spiel vorbei“ und „Nicht spielbar“.
 
 ### Vollbild auf dem Handy
@@ -146,7 +148,19 @@ Das Spiel erzeugt alle Klänge selbst (Web Audio API). Es gibt keine Audiodateie
 
 Schalter: 🔊 in der Leiste oder „Ton“ bei den Optionen. Standard ist an. Wenn der Autopilot läuft, bleiben Verschieben, Drehen und Landen stumm.
 
-## 7. Erfolge, Stufen, Statistiken
+## 7. Diagnose
+
+Die Diagnose hilft bei der Fehlersuche. Sie ist standardmäßig aus.
+
+1. Schalte bei den Optionen „Diagnose“ ein. Alternativ öffne das Spiel mit `?diag=1` und bestätige die Rückfrage.
+2. Oben erscheint das Band „Diagnose aktiv · Lauf-ID“.
+3. Wenn ein Fehler auftritt, tippe „Datei speichern“. In der TrueGames-App gehen die Einträge an die App.
+4. Gib die Datei oder die Lauf-ID an die Person weiter, die den Fehler sucht.
+5. Tippe „Beenden“. Das löscht die Einträge in diesem Browser.
+
+Nach 24 Stunden schaltet sich die Diagnose selbst aus. Den Datenschutztext zeigt die Seite ganz unten. Was die Diagnose erfasst, beschreibt [architektur.md](architektur.md), Kapitel 8.
+
+## 8. Erfolge, Stufen, Statistiken
 
 ### Erfolge
 
@@ -180,6 +194,6 @@ Die Stufe hängt von den gelöschten Reihen insgesamt ab.
 
 Partien, Reihen gesamt, Steine gesetzt, Bestwert, meiste Reihen auf einmal, Größen gespielt.
 
-## 8. Sprachen
+## 9. Sprachen
 
 Das Spiel ist auf Deutsch und Englisch. Beim ersten Start folgt es der Sprache des Browsers. Wenn der Browser keine der beiden Sprachen meldet, nimmt es Deutsch. Du kannst die Sprache in den Einstellungen wählen.

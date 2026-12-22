@@ -143,6 +143,11 @@ footer{color:var(--mute);font-size:14px}
 #fxc{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
 .gain{animation:gain .28s ease-out}@keyframes gain{0%{transform:scale(1)}40%{transform:scale(1.28);color:#ffd23a;text-shadow:0 0 12px #ffd23a}100%{transform:scale(1)}}
 
+#diagbar{position:fixed;left:0;right:0;top:0;z-index:50;display:flex;align-items:center;gap:8px;padding:max(6px,env(safe-area-inset-top,0px)) 10px 6px;background:#3a2a10;color:var(--sand);font-size:13px;box-shadow:0 2px 10px #000a}
+#diagbar[hidden]{display:none}#diagt{flex:1;min-width:0;display:flex;gap:4px;white-space:nowrap}#diagt span{overflow:hidden;text-overflow:ellipsis;min-width:0}#diagt b{flex-shrink:0;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+#diagbar button{padding:4px 10px;font-size:13px;min-height:32px}
+body.diag{padding-top:44px}body.diag.play #boardcase{padding-top:calc(44px + max(8px,env(safe-area-inset-top,0px)))}
+footer .privacy{font-size:13px;opacity:.75;margin-top:10px}
 #toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--sand);color:#1d0c06;font-weight:600;padding:12px 18px;border-radius:14px;box-shadow:0 10px 30px #000a;opacity:0;pointer-events:none;transition:opacity .25s;max-width:calc(100vw - 32px);z-index:9}
 #toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
@@ -186,6 +191,7 @@ footer{color:var(--mute);font-size:14px}
 <label><input type="checkbox" id="pilot"> <span data-i="pilot">Autopilot</span></label>
 <label><input type="checkbox" id="fair" checked> <span data-i="fair">Fairer Beutel</span></label>
 <label><input type="checkbox" id="sndc" checked> <span data-i="sound">Ton</span></label>
+<label><input type="checkbox" id="diagc"> <span data-i="diag">Diagnose</span></label>
 </div>
 <p id="pinfo"></p>
 <div class="row" style="margin:0 0 14px"><button id="pz2">Pause</button></div>
@@ -250,7 +256,7 @@ footer{color:var(--mute);font-size:14px}
 </div>
 </div></section>
 
-<footer class="band"><div class="wrap" data-i="foot">Bewertung des Autopiloten: Gesamthöhe, gelöschte Reihen, Löcher und Unebenheit der Oberfläche. Keine Werbung, keine Käufe, kein Tracking.</div></footer>
+<footer class="band"><div class="wrap"><p data-i="foot">Bewertung des Autopiloten: Gesamthöhe, gelöschte Reihen, Löcher und Unebenheit der Oberfläche. Keine Werbung, keine Käufe, kein Tracking.</p><p class="privacy" data-i="privacy"></p></div></footer>
 
 <script src="data.js"></script>
 <script src="engine.js"></script>
@@ -275,6 +281,19 @@ function applyStatic(){document.documentElement.lang=lang;$('lang').value=lang;
  for(const e of document.querySelectorAll('[data-ia]'))e.setAttribute('aria-label',t(e.dataset.ia));
  for(const b of document.querySelectorAll('.ed button')){const i=+b.dataset.cell;b.setAttribute('aria-label',t('cell',{x:i%6+1,y:((i/6)|0)+1}))}}
 
+/* ---------- Diagnose (truegames-core, docs/architektur.md Kapitel 8) ----------
+   Standardmäßig aus. Polimetris sendet nichts selbst: Es gibt nur den Datei-Export und, in der TrueGames-App, window.TrueGames. */
+const APP_VERSION='1.13.0';
+let diag=null;
+try{const{createDiag}=await import('./vendor/truegames-core/src/client/diag.js');diag=createDiag({service:'polimetris',version:APP_VERSION,endpoint:null,lang})}catch(e){diag=null}
+const dlog=(lv,ev,body)=>{diag&&diag.active&&diag.log(lv,ev,body)};
+const dmetric=(name,v,unit)=>{diag&&diag.active&&diag.metric(name,Math.round(v*10)/10,unit)};
+function diagUi(){const on=!!(diag&&diag.active);$('diagbar').hidden=!on;document.body.classList.toggle('diag',on);
+ // Die Lauf-ID wird nie abgeschnitten, nur der Text davor.
+ if(on){const[a,b]=t('diagOn',{run:'\u0000'}).split('\u0000'),e=$('diagt');e.textContent='';const l=document.createElement('span'),r=document.createElement('b');l.textContent=a;r.textContent=diag.run+(b||'');e.append(l,r)}const c=$('diagc');if(c){c.checked=on;c.disabled=!diag}}
+function diagStart(){if(!diag)return;diag.start();dlog('INFO','game.config',`n=${cfg.n} ${cfg.mode} ${cfg.W}x${cfg.H}`);diagUi()}
+function diagStop(){if(!diag)return;diag.stop();diagUi()}
+
 /* ---------- Engine (engine.js) ---------- */
 const EN=window.PolyEngine;
 const{D4,norm,dims,rot,refl,rots,all8,hash,canon,mtx,gen,blank,fits,turn,grounded,cellsOf,search,plan,analyze,defW,defH}=EN;
@@ -297,7 +316,8 @@ function spawn(p){
  const s=spawnAt(p);G.cur=s;G.canHold=true;G.lock=0;G.resets=0;
  if(!fits(G,s))return end();
  replan()}
-function replan(){if(opt.hint)G.hintUsed=true;G.plan=(opt.hint||opt.pilot)&&!G.over?plan(G,G.cur):null;G.pi=1;info()}
+function replan(){if(opt.hint)G.hintUsed=true;const t0=performance.now();G.plan=(opt.hint||opt.pilot)&&!G.over?plan(G,G.cur):null;
+ if(G.plan){const d=performance.now()-t0;G.thinkN=(G.thinkN|0)+1;G.thinkSum=(G.thinkSum||0)+d;G.thinkMax=Math.max(G.thinkMax||0,d)}G.pi=1;info()}
 // Volle Reihen zählen sofort. Danach bleiben sie CLR ms sichtbar (Blitz, Funken, Nachrutschen), bevor sie das Feld verlassen.
 /* ---------- Ton ----------
    Alle Klänge entstehen per Web Audio API: keine Audiodateien, offline nutzbar. Pentatonische Töne, damit alles zusammenpasst. */
@@ -386,6 +406,7 @@ const fx={parts:[],pops:[],dust:[],pend:0,
    g.restore()}}};
 const bestKey=()=>`${cfg.n}-${cfg.mode}-${cfg.W}x${cfg.H}`;
 function end(){G.over=true;G.plan=null;snd.over();
+ if(G.thinkN){dmetric('ai.think',G.thinkSum/G.thinkN,'ms');dmetric('ai.think.max',G.thinkMax,'ms')}dlog('INFO','game.over',`n=${cfg.n} ${cfg.mode} pieces=${G.pieces}`);
  const best=store.get('best',{}),k=bestKey(),old=best[k]|0,nb=G.score>old&&!G.pilotUsed;if(nb){best[k]=G.score;store.set('best',best)}
  progEnd();G.endInfo={s:G.score,l:G.lines,p:G.pieces,sw:G.swaps,b:Math.max(old,nb?G.score:0),nb};
  showOv('over');ui()}
@@ -597,7 +618,8 @@ const save=()=>store.set('settings',{cfg,opt:{hint:opt.hint,fair:opt.fair,snd:op
 function syncIn(){$('n').value=cfg.n;$('nv').textContent=t('sizeVal',{n:cfg.n,name:nm(cfg.n,cfg.n>1)});$('mode').value=cfg.mode;$('w').value=cfg.W;$('h').value=cfg.H;$('auto').checked=cfg.auto;$('hint').checked=opt.hint;$('pilot').checked=opt.pilot;$('fair').checked=opt.fair;$('sndc').checked=opt.snd;sndLabel()}
 let tm=0;
 function setup(restore){clearTimeout(tm);save();syncIn();PR=null;renderPre();showOv('calc');
- tm=setTimeout(()=>{build(cfg.n,cfg.mode);sel=-1;catalog();precheck(()=>{newGame();
+ tm=setTimeout(()=>{const t0=performance.now();build(cfg.n,cfg.mode);sel=-1;catalog();precheck(()=>{newGame();
+  dmetric('game.setup',performance.now()-t0,'ms');if(!PR.cached)dmetric('game.precheck',PR.ms,'ms');dlog('INFO','game.setup',`n=${cfg.n} ${cfg.mode} ${cfg.W}x${cfg.H} ok=${ok}`);
   if(restore&&restore.W===G.W&&restore.H===G.H&&restore.B?.length===G.H&&restore.B.flat().every(v=>v>=0&&v<=P.length)){G.B=restore.B;G.score=restore.score|0;G.lines=restore.lines|0;G.level=restore.level|0||1;replan();ui()}
   showOv(ok?'ready':'unplay')})},30)}
 function setLang(l){if(!I18N[l])return;lang=l;store.set('lang',l);applyStatic();syncIn();renderPre();catText();comp();renderOv();info();renderProg()}
@@ -613,7 +635,10 @@ $('hint').onchange=()=>{opt.hint=$('hint').checked;save();G&&replan()};
 $('pilot').onchange=()=>{opt.pilot=$('pilot').checked;G&&replan()};
 $('fair').onchange=()=>{opt.fair=$('fair').checked;save()};
 const setSnd=v=>{opt.snd=v;save();syncIn();if(v){snd.init();snd.rot()}};
-$('sndc').onchange=()=>setSnd($('sndc').checked);$('snd').onclick=()=>setSnd(!opt.snd);
+$('sndc').onchange=()=>setSnd($('sndc').checked);
+$('diagc').onchange=()=>{$('diagc').checked?diagStart():diagStop()};
+$('diagstop').onclick=diagStop;
+$('diagsave').onclick=()=>{if(!diag)return;const r=diag.exportFile();if(r)toast(t(r==='app'?'diagApp':'diagFile'))};$('snd').onclick=()=>setSnd(!opt.snd);
 
 /* ---------- Eingabe ---------- */
 const KEYS={ArrowLeft:'l',ArrowRight:'r',ArrowDown:'d',ArrowUp:'cw',x:'cw',X:'cw',z:'ccw',Z:'ccw',y:'ccw',Y:'ccw',f:'f',F:'f',' ':'drop',c:'hold',C:'hold',p:'p',P:'p',Escape:'p'};
@@ -659,10 +684,15 @@ function start(d){d=d||{};const saved=store.get('settings',null);
  if(d.cfg)Object.assign(cfg,d.cfg);if(d.opt)Object.assign(opt,d.opt);if(I18N[d.lang])lang=d.lang;opt.pilot=false;
  cfg.n=clampIn(+cfg.n,4,8,4);if(cfg.auto){cfg.W=defW(cfg.n);cfg.H=defH(cfg.n)};if(cfg.mode!=='frei')cfg.mode='einseitig';cfg.W=clampIn(+cfg.W,1,30,10);cfg.H=clampIn(+cfg.H,2,60,20);
  if(Array.isArray(d.A)){d.A.forEach(i=>A.add(i));(d.B||[]).forEach(i=>B.add(i))}else{setGrid(A,[[0,0],[1,0],[2,0],[1,1]]);setGrid(B,[[0,0],[0,1],[0,2],[1,1]])}
- applyStatic();renderProg();paintEd();comp();setup(d.g);requestAnimationFrame(loop)}
+ applyStatic();renderProg();paintEd();comp();setup(d.g);requestAnimationFrame(loop);
+ diag?.on(diagUi);diagUi();
+ // ?diag=1: einmal nachfragen, dann den Zusatz aus der Adresse entfernen.
+ const q=new URLSearchParams(location.search);if(q.get('diag')==='1'){q.delete('diag');try{history.replaceState(history.state,'',location.pathname+(q.toString()?'?'+q:'')+location.hash)}catch(e){}
+  if(diag&&!diag.active&&confirm(t('diagAsk')))diagStart()}}
 hot?.ready?hot.ready(start):start(hot?.data??{});
 })();
 </script>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="diagbar" role="status" hidden><span id="diagt"></span><button id="diagsave" data-i="diagSave">Datei speichern</button><button id="diagstop" data-i="diagStop">Beenden</button></div>
 </body>
 </html>

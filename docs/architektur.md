@@ -46,9 +46,10 @@ Polimetris ist ein Fallblock-Puzzle im Browser. Die Steine sind Polyominos der G
 | Browser | HTML, Canvas 2D, Web Audio API, Web Worker, Service Worker, `localStorage`, Fullscreen API, Vibration API | Spiel nutzt |
 | GitHub Pages | liefert die Dateien über HTTPS | Spiel wird geladen |
 | TrueGames-App | liest `localStorage['truegames.progress']` (Format v1); Spiel ruft `window.TrueGames?.event({type:'achievement', id})` auf | Spiel schreibt, App liest |
+| TrueGames-App, Diagnose | Bei laufender Diagnose gibt das Spiel seine Einträge mit `window.TrueGames.postMessage` an die App (Diagnose-Standard von `truegames-core`, ab App 0.5.0) | Spiel schreibt, App sendet auf Wunsch der Person |
 | Claude-Artefakt | `window.claude.hot.snapshot` sichert Einstellungen und Partie bei einem Neuladen | optional |
 
-Nicht Teil des Systems: Anmeldung, Online-Partien, Bestenlisten über Geräte hinweg, Analyse-Dienste.
+Nicht Teil des Systems: Anmeldung, Online-Partien, Bestenlisten über Geräte hinweg, Analyse-Dienste, eigener Worker. Ohne Worker sendet Polimetris keine Diagnose selbst an den Collector `truegames-diag`.
 
 ## 4. Lösungsstrategie
 
@@ -73,6 +74,7 @@ Nicht Teil des Systems: Anmeldung, Online-Partien, Bestenlisten über Geräte hi
 | Manifest | `manifest.json` | Name, Icons, Vollbild, Hochformat, Store-Screenshots. |
 | Vorberechner | `tools/precompute.js` | Schreibt `data.js` neu. |
 | Testsuite | `tests/run.js` | Prüft Engine und `data.js`, schreibt `tests/ERGEBNIS.md`. |
+| Diagnose-Modul | `vendor/truegames-core/` | Unveränderte Kopie von `createDiag()` und `redact()` aus `truegames-core` 0.6.0. Siehe `vendor/truegames-core/README.md`. |
 | Medien | `icons/`, `fonts/`, `store/` | App-Icons, Schriften (OFL), Katalogbilder. |
 
 ### Teile von `index.html`
@@ -87,6 +89,7 @@ Nicht Teil des Systems: Anmeldung, Online-Partien, Bestenlisten über Geräte hi
 | `snd` | Klänge per Web Audio API |
 | Gesten und Tasten | Touch auf `#well`, Tastatur über `KEYS` |
 | Fortschritt | Erfolge, Stufen, Statistiken, `truegames.progress` |
+| Diagnose | `diag`, `diagStart`, `diagStop`, `diagUi`, `dlog`, `dmetric`: Schalter, Band, Messwerte |
 | Katalog, Vergleich, Vorberechnungs-Anzeige | weitere Bereiche der Seite |
 
 ### Schnittstelle von `engine.js`
@@ -155,7 +158,7 @@ Die angezeigte Punktzahl ist `G.score` minus die Punkte des Staubs, der noch fli
 | GitHub `byoernn/polimetris`, Branch `main` | Quelltext, Doku, Tests |
 | GitHub Pages `https://byoernn.github.io/polimetris/` | ausgelieferte Seite |
 | Gerät der spielenden Person | Cache des Service Workers, `localStorage` |
-| Claude-Artefakt | Kopie von `index.html`, `engine.js`, `data.js`, `worker.js`, `sw.js`, `i18n/` und Medien zur Vorschau |
+| Claude-Artefakt | Kopie von `index.html`, `engine.js`, `data.js`, `worker.js`, `sw.js`, `i18n/`, `vendor/` und Medien zur Vorschau |
 
 Einrichtung von GitHub Pages: Settings → Pages → Source „Deploy from a branch“, Branch `main`, Ordner `/ (root)`.
 
@@ -169,11 +172,37 @@ Einrichtung von GitHub Pages: Settings → Pages → Source „Deploy from a bra
 | `polimetris.settings` | Größe, Steinsatz, Feld, Optionen Hinweis, fairer Beutel, Ton |
 | `polimetris.best` | Bestwert je Schlüssel `n-steinsatz-BxH`, zum Beispiel `5-einseitig-12x24` |
 | `polimetris.progress` | Statistiken, Erfolge, gespielte Größen |
+| `truegames.diag.v1` | Puffer der laufenden Diagnose, höchstens 400 KB, vom Diagnose-Modul verwaltet |
 | `truegames.progress` | Fortschrittsdatei v1 für TrueGames: `v`, `updatedAt`, `xp`, `level`, `levelTitle`, `achievements`, `stats`; alle Titel als `{de, en}` |
 
 ### Datenschutz
 
-Das Spiel sendet keine Daten. Es nutzt keine Cookies und keine fremden Server. Alle Daten bleiben auf dem Gerät.
+Das Spiel sendet keine Daten. Es nutzt keine Cookies und keine fremden Server. Alle Daten bleiben auf dem Gerät. Die einzige Ausnahme ist die Diagnose in der TrueGames-App: Die App sendet die Einträge, wenn die Person dort „An Diagnose senden“ tippt.
+
+### Diagnose
+
+Polimetris folgt dem Diagnose-Standard von `truegames-core` (`docs/diagnose.md`). Das Datenmodell ist OpenTelemetry, das Format OTLP/HTTP-JSON mit LogRecords.
+
+- Die Diagnose ist standardmäßig aus. Die Person schaltet sie mit der Option „Diagnose“ ein, oder mit `?diag=1` in der Adresse und einer Rückfrage.
+- Solange sie läuft, zeigt das Spiel oben das Band „Diagnose aktiv · Lauf-ID“ mit „Datei speichern“ und „Beenden“. Die Lauf-ID wird nie abgeschnitten.
+- Nach 24 Stunden schaltet sich die Diagnose selbst aus. Nach einem Neuladen läuft sie mit derselben Lauf-ID weiter.
+- `createDiag()` läuft mit `endpoint: null`. Polimetris sendet also nichts selbst.
+- „Datei speichern“ lädt die Datei `truegames-diag-polimetris-<Lauf-ID>.json` herunter. In der TrueGames-App gehen die Einträge stattdessen an `window.TrueGames`. Dort gibt das Modul neue Einträge auch alle 10 s an die App.
+
+Resource: `service.name` = `polimetris`, `service.version` = `APP_VERSION` aus `index.html`, `truegames.run`, `truegames.core.version`, `browser.language`.
+
+| Eintrag | Inhalt |
+| --- | --- |
+| `diag.start` | Start, Browsertyp |
+| `js.error`, `js.rejection`, `console.error`, `console.warn` | Fehler und Warnungen, vom Modul erfasst und geschwärzt |
+| Messwert `page.load`, `page.ttfb` | Ladezeiten der Seite |
+| `game.config`, `game.setup` | Größe, Steinsatz, Feld, Ergebnis der Vorberechnung |
+| Messwert `game.setup` | Zeit für Steinsatz und Vorberechnung in ms |
+| Messwert `game.precheck` | Rechenzeit der Vorberechnung in ms, nur bei eigenen Feldern |
+| Messwert `ai.think`, `ai.think.max` | mittlere und längste Zeit der Pfadsuche pro Stein in ms, am Ende einer Partie |
+| `game.over` | Größe, Steinsatz, Anzahl Steine |
+
+Punkte, Bestwerte und Erfolge kommen nicht in die Diagnose. Wenn du `APP_VERSION` änderst, zähle auch `VERSION` in `sw.js` hoch.
 
 ### Sprachen
 
@@ -218,6 +247,7 @@ Das Spiel nutzt `Math.random()`. Die Tests nutzen den Generator mulberry32 mit f
 | 21.12.2026 | Klänge per Web Audio API | keine Dateien, offline | Audiodateien |
 | 22.12.2026 | Doku nach arc42 und TrueGames-Schreibregeln | gemeinsamer Standard aller TrueGames-Repos | freie README |
 | 22.12.2026 | Texte in `i18n/de.json` und `i18n/en.json`, Kommentare auf Deutsch | TrueGames-Schreibregeln, Abschnitt 5 | Tabelle `I18N` im Code |
+| 22.12.2026 | Diagnose nur mit Datei-Export und Weg über die TrueGames-App, Modul als Kopie im Repo | Polimetris hat keinen Worker; keine fremden Server im Browser | eigener Worker mit Versand alle 10 s; Modul von fremdem Server laden |
 
 ## 10. Qualitätsanforderungen
 
@@ -251,6 +281,7 @@ So führst du die Tests aus:
 | `index.html` ist groß (etwa 70 KB in einer Datei). | Vorschlag: Oberfläche bei Bedarf in Module teilen. |
 | Wenn die Sprachkataloge nicht laden, startet das Spiel nicht. Das betrifft auch das Öffnen als Datei (`file://`). | Der Service Worker hält die Kataloge im Cache. Starte lokal immer mit einem Webserver. |
 | Browsertests liegen nicht im Repo. | Vorschlag: Playwright-Tests nach `tests/` übernehmen. |
+| Die Kopie des Diagnose-Moduls veraltet, wenn `truegames-core` sich ändert. | Version und Commit stehen in `vendor/truegames-core/README.md`. Vergleiche bei neuen Kernversionen. |
 
 ## 12. Glossar
 
@@ -261,13 +292,17 @@ So führst du die Tests aus:
 | Ausdehnung | größere Seite des kleinsten Rechtecks um einen Stein |
 | Ausweichschritt | Verschiebung, die das Spiel probiert, wenn eine Drehung scheitert (engl. wall kick) |
 | Beutel | Folge, die jeden Stein des Steinsatzes einmal enthält |
+| Diagnose | Freiwilliges Erfassen technischer Einträge zur Fehlersuche, standardmäßig aus |
 | Drehbox | k × k-Quadrat, in dem ein Stein dreht; k = Ausdehnung |
 | Fairer Beutel | Option: Ein Stein ohne Ablageort wird gegen einen spielbaren getauscht |
 | Fülleffizienz | gelöschte Reihen · Breite ÷ gesetzte Zellen, in der Simulation |
 | Kanonischer Schlüssel | kleinster Matrix-Hash aller erlaubten Lagen einer Form |
 | Kombo | Zähler für Steine in Folge, die Reihen löschen; startet bei 0 |
 | Kongruent | gleich bis auf Verschiebung, Drehung und Spiegelung |
+| Lauf-ID | zufällige Kennung aus 10 Zeichen für einen Diagnoselauf (`truegames.run`) |
+| LogRecord | ein Eintrag nach dem Log-Datenmodell von OpenTelemetry |
 | Matrix-Hash | Text `B×H:HEX` aus Breite, Höhe und Bitmatrix einer normierten Form |
+| OpenTelemetry (OTel) | offener Standard für Diagnosedaten; OTLP ist sein Übertragungsformat |
 | Orientierungsgleich | gleich bis auf Verschiebung und Drehung |
 | Partie | ein Spiel vom Start bis „Spiel vorbei“ |
 | Pfadsuche | Breitensuche über alle Zustände eines Steins |

@@ -19,11 +19,12 @@ Achtung: Wenn du `index.html` direkt als Datei öffnest, startet das Spiel nicht
 | Datei | Inhalt |
 | --- | --- |
 | [docs/README.md](docs/README.md) | Übersicht der Dokumente, offene Punkte |
-| [docs/spiel.md](docs/spiel.md) | Regeln, Punkte, Bildschirme, Bedienung, Autopilot, Ton, Erfolge |
+| [docs/spiel.md](docs/spiel.md) | Regeln, Punkte, Bildschirme, Bedienung, Autopilot, Ton, Diagnose, Erfolge |
 | [docs/architektur.md](docs/architektur.md) | Architektur nach arc42 |
 | [BEWEIS.md](BEWEIS.md) | Mathematische Beweise und ihre Grenzen |
 | [tests/ERGEBNIS.md](tests/ERGEBNIS.md) | Letztes Testergebnis |
 | [docs/schreibregeln.md](docs/schreibregeln.md) | Verweis auf die Schreibregeln aller TrueGames-Repos |
+| [vendor/truegames-core/README.md](vendor/truegames-core/README.md) | Kopie des Diagnose-Moduls aus `truegames-core` |
 
 ## Lizenz der Schriften
 

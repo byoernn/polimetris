@@ -188,5 +188,13 @@
  "stat_pieces": "Pieces placed",
  "stat_best": "Best score",
  "stat_multi": "Most lines at once",
- "stat_sizes": "Sizes played"
+ "stat_sizes": "Sizes played",
+ "diag": "Diagnostics",
+ "diagSave": "Save file",
+ "diagStop": "Stop",
+ "diagOn": "Diagnostics on · {run}",
+ "diagAsk": "Turn on diagnostics? The game then stores technical entries such as error messages and load times in this browser. It sends nothing by itself.",
+ "diagFile": "Diagnostics file saved.",
+ "diagApp": "Diagnostics handed to the TrueGames app.",
+ "privacy": "Diagnostics (optional, off by default): when you turn them on, the game stores technical entries in this browser, such as error messages and load times. Polimetris sends nothing by itself. “Save file” downloads the entries as a file. In the TrueGames app the entries go to the app. The app sends them to the TrueGames diagnostics service at Cloudflare when you tap “Send to diagnostics” there. Cloudflare deletes them after at most 7 days. Only a random run ID, the version, the browser type and the technical entries are stored. No IP address, no names, no input, no game data. Diagnostics turn off by themselves after 24 hours. “Stop” turns them off and deletes the entries in this browser."
 }

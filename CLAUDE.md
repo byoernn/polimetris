@@ -7,4 +7,6 @@
 - Wenn du `engine.js` änderst, führe `node tools/precompute.js` und danach `node tests/run.js` aus.
 - Texte für Spielende gehören nach `i18n/de.json` und `i18n/en.json`, nie in den Code. Kommentare auf Deutsch, Bezeichner auf Englisch.
 - Wenn sich eine ausgelieferte Datei ändert, zähle `VERSION` in `sw.js` hoch.
+- `vendor/truegames-core/` ist eine unveränderte Kopie aus `truegames-core`. Ändere sie hier nicht.
+- Diagnose: Nie Namen, Eingaben, Punkte oder Spielstände an `dlog` oder `diag.log` übergeben.
 - Committen und pushen nur auf ausdrückliche Anweisung des Inhabers.
