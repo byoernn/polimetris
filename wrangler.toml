@@ -11,3 +11,10 @@ binding = "ASSETS"
 # Dateien genau unter ihrem Namen ausliefern, ohne Weiterleitung von /index.html auf /.
 # Der Service Worker legt index.html im Cache ab; eine Weiterleitung würde den Offline-Start brechen.
 html_handling = "none"
+
+# Diagnose: Service Binding auf den Collector truegames-diag (truegames-core, docs/betrieb.md).
+# Der Collector muss "polimetris" in seiner Liste SERVICES führen.
+[[services]]
+binding = "DIAG"
+service = "truegames-diag"
+entrypoint = "DiagService"

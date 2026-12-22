@@ -282,10 +282,12 @@ function applyStatic(){document.documentElement.lang=lang;$('lang').value=lang;
  for(const b of document.querySelectorAll('.ed button')){const i=+b.dataset.cell;b.setAttribute('aria-label',t('cell',{x:i%6+1,y:((i/6)|0)+1}))}}
 
 /* ---------- Diagnose (truegames-core, docs/architektur.md Kapitel 8) ----------
-   Standardmäßig aus. Polimetris sendet nichts selbst: Es gibt nur den Datei-Export und, in der TrueGames-App, window.TrueGames. */
-const APP_VERSION='1.13.0';
+   Standardmäßig aus. Auf dem eigenen Worker sendet das Spiel alle 10 s an /api/v1/diag. Sonst gibt es nur den Datei-Export und, in der TrueGames-App, window.TrueGames. */
+const APP_VERSION='1.14.0';
+// Nur der eigene Cloudflare Worker hat die Route /api/v1/diag. Auf GitHub Pages gibt es nur Datei und App.
+const DIAG_URL=/\.workers\.dev$/.test(location.hostname)?'/api/v1/diag':null;
 let diag=null;
-try{const{createDiag}=await import('./vendor/truegames-core/src/client/diag.js');diag=createDiag({service:'polimetris',version:APP_VERSION,endpoint:null,lang})}catch(e){diag=null}
+try{const{createDiag}=await import('./vendor/truegames-core/src/client/diag.js');diag=createDiag({service:'polimetris',version:APP_VERSION,endpoint:DIAG_URL,lang})}catch(e){diag=null}
 const dlog=(lv,ev,body)=>{diag&&diag.active&&diag.log(lv,ev,body)};
 const dmetric=(name,v,unit)=>{diag&&diag.active&&diag.metric(name,Math.round(v*10)/10,unit)};
 function diagUi(){const on=!!(diag&&diag.active);$('diagbar').hidden=!on;document.body.classList.toggle('diag',on);

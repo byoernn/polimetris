@@ -50,7 +50,7 @@ Polimetris ist ein Fallblock-Puzzle im Browser. Die Steine sind Polyominos der G
 | TrueGames-App, Diagnose | Bei laufender Diagnose gibt das Spiel seine Einträge mit `window.TrueGames.postMessage` an die App (Diagnose-Standard von `truegames-core`, ab App 0.5.0) | Spiel schreibt, App sendet auf Wunsch der Person |
 | Claude-Artefakt | `window.claude.hot.snapshot` sichert Einstellungen und Partie bei einem Neuladen | optional |
 
-Nicht Teil des Systems: Anmeldung, Online-Partien, Bestenlisten über Geräte hinweg, Analyse-Dienste. Der Worker liefert nur Dateien aus. Er hat keine Route `/api/v1/diag`. Darum sendet Polimetris keine Diagnose selbst an den Collector `truegames-diag`.
+Nicht Teil des Systems: Anmeldung, Online-Partien, Bestenlisten über Geräte hinweg, Analyse-Dienste. Der Worker liefert Dateien aus und leitet `POST /api/v1/diag` per Service Binding `DIAG` an den Collector `truegames-diag` weiter.
 
 ## 4. Lösungsstrategie
 
@@ -190,7 +190,7 @@ Polimetris folgt dem Diagnose-Standard von `truegames-core` (`docs/diagnose.md`)
 - Die Diagnose ist standardmäßig aus. Die Person schaltet sie mit der Option „Diagnose“ ein, oder mit `?diag=1` in der Adresse und einer Rückfrage.
 - Solange sie läuft, zeigt das Spiel oben das Band „Diagnose aktiv · Lauf-ID“ mit „Datei speichern“ und „Beenden“. Die Lauf-ID wird nie abgeschnitten.
 - Nach 24 Stunden schaltet sich die Diagnose selbst aus. Nach einem Neuladen läuft sie mit derselben Lauf-ID weiter.
-- `createDiag()` läuft mit `endpoint: null`. Polimetris sendet also nichts selbst. Der Worker hat keine Route `/api/v1/diag` (siehe offene Punkte).
+- Wenn das Spiel unter `*.workers.dev` läuft, sendet `createDiag()` bei laufender Diagnose alle 10 s an `/api/v1/diag`. Auf GitHub Pages läuft es mit `endpoint: null` und sendet nichts selbst.
 - „Datei speichern“ lädt die Datei `truegames-diag-polimetris-<Lauf-ID>.json` herunter. In der TrueGames-App gehen die Einträge stattdessen an `window.TrueGames`. Dort gibt das Modul neue Einträge auch alle 10 s an die App.
 
 Resource: `service.name` = `polimetris`, `service.version` = `APP_VERSION` aus `index.html`, `truegames.run`, `truegames.core.version`, `browser.language`.
@@ -252,7 +252,8 @@ Das Spiel nutzt `Math.random()`. Die Tests nutzen den Generator mulberry32 mit f
 | 22.12.2026 | Doku nach arc42 und TrueGames-Schreibregeln | gemeinsamer Standard aller TrueGames-Repos | freie README |
 | 22.12.2026 | Texte in `i18n/de.json` und `i18n/en.json`, Kommentare auf Deutsch | TrueGames-Schreibregeln, Abschnitt 5 | Tabelle `I18N` im Code |
 | 22.12.2026 | Eigene Origin als Cloudflare Worker mit Static Assets (PR #1) | TrueGames-Katalog verlangt eigene Origin je Spiel; GitHub Pages teilt den Speicher mit anderen Spielen | nur GitHub Pages |
-| 22.12.2026 | Diagnose nur mit Datei-Export und Weg über die TrueGames-App, Modul als Kopie im Repo | einfach, kein Server-Code; keine fremden Server im Browser | Route `/api/v1/diag` im Worker mit Versand alle 10 s; Modul von fremdem Server laden |
+| 22.12.2026 | Diagnose mit Datei-Export und Weg über die TrueGames-App, Modul als Kopie im Repo | keine fremden Server im Browser | Modul von fremdem Server laden |
+| 22.12.2026 | Route `/api/v1/diag` im Worker, Versand alle 10 s nur unter `*.workers.dev` | eigener Worker vorhanden; GitHub Pages hat keine Route | Versand auch von GitHub Pages (Collector nimmt keine Browser-Origins an) |
 
 ## 10. Qualitätsanforderungen
 
