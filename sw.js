@@ -1,6 +1,6 @@
 // Service Worker von Polimetris: hält alle Dateien im Cache, damit das Spiel offline läuft.
 // Wenn sich eine ausgelieferte Datei ändert, VERSION hochzählen. Sonst behalten Geräte die alten Dateien.
-const VERSION = 'polimetris-v14';
+const VERSION = 'polimetris-v15';
 const FILES = [
   './',
   'index.html',
@@ -10,6 +10,7 @@ const FILES = [
   'i18n/de.json',
   'i18n/en.json',
   'vendor/truegames-core/src/client/diag.js',
+  'vendor/truegames-core/src/client/files.js',
   'vendor/truegames-core/src/shared/diag.js',
   'vendor/truegames-core/src/shared/engine.js',
   'vendor/truegames-core/src/shared/rng.js',

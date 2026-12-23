@@ -283,7 +283,7 @@ function applyStatic(){document.documentElement.lang=lang;$('lang').value=lang;
 
 /* ---------- Diagnose (truegames-core, docs/architektur.md Kapitel 8) ----------
    Standardmäßig aus. Auf dem eigenen Worker sendet das Spiel alle 10 s an /api/v1/diag. Sonst gibt es nur den Datei-Export und, in der TrueGames-App, window.TrueGames. */
-const APP_VERSION='1.14.0';
+const APP_VERSION='1.15.0';
 // Nur der eigene Cloudflare Worker hat die Route /api/v1/diag. Auf GitHub Pages gibt es nur Datei und App.
 const DIAG_URL=/\.workers\.dev$/.test(location.hostname)?'/api/v1/diag':null;
 let diag=null;

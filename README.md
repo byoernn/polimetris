@@ -11,6 +11,7 @@ Polimetris ist ein Fallblock-Puzzle mit Polyominos der Größe 4 bis 8. Größe 
 1. Starte im Repo-Ordner einen lokalen Server: `python3 -m http.server 8000`.
 2. Öffne `http://localhost:8000` im Browser.
 3. Führe die Tests aus: `node tests/run.js --quick` (etwa 20 s) oder `node tests/run.js` (einige Minuten).
+4. Browsertests: `node tests/browser.js` (etwa 1 min, braucht `playwright` mit Chromium).
 
 Achtung: Wenn du `index.html` direkt als Datei öffnest, startet das Spiel nicht. Der Browser lädt dann die Sprachkataloge nicht.
 

@@ -75,7 +75,8 @@ Nicht Teil des Systems: Anmeldung, Online-Partien, Bestenlisten über Geräte hi
 | Manifest | `manifest.json` | Name, Icons, Vollbild, Hochformat, Store-Screenshots. |
 | Vorberechner | `tools/precompute.js` | Schreibt `data.js` neu. |
 | Testsuite | `tests/run.js` | Prüft Engine und `data.js`, schreibt `tests/ERGEBNIS.md`. |
-| Diagnose-Modul | `vendor/truegames-core/` | Unveränderte Kopie von `createDiag()` und `redact()` aus `truegames-core` 0.6.0. Siehe `vendor/truegames-core/README.md`. |
+| Browsertests | `tests/browser.js` | Prüft Oberfläche, Sprachen, Pause, Spielende, Handy, Offline-Start und Diagnose mit Playwright. |
+| Diagnose-Modul | `vendor/truegames-core/` | Unveränderte Kopie von `createDiag()`, `saveFile()` und `redact()` aus `truegames-core` 0.8.0. Siehe `vendor/truegames-core/README.md`. |
 | Medien | `icons/`, `fonts/`, `store/` | App-Icons, Schriften (OFL), Katalogbilder. |
 
 ### Teile von `index.html`
@@ -193,7 +194,7 @@ Polimetris folgt dem Diagnose-Standard von `truegames-core` (`docs/diagnose.md`)
 - Solange sie läuft, zeigt das Spiel oben das Band „Diagnose aktiv · Lauf-ID“ mit „Datei speichern“ und „Beenden“. Die Lauf-ID wird nie abgeschnitten.
 - Nach 24 Stunden schaltet sich die Diagnose selbst aus. Nach einem Neuladen läuft sie mit derselben Lauf-ID weiter.
 - Wenn das Spiel unter `*.workers.dev` läuft, sendet `createDiag()` bei laufender Diagnose alle 10 s an `/api/v1/diag`. Auf GitHub Pages läuft es mit `endpoint: null` und sendet nichts selbst.
-- „Datei speichern“ lädt die Datei `truegames-diag-polimetris-<Lauf-ID>.json` herunter. In der TrueGames-App gehen die Einträge stattdessen an `window.TrueGames`. Dort gibt das Modul neue Einträge auch alle 10 s an die App.
+- „Datei speichern“ lädt die Datei `truegames-diag-polimetris-<Lauf-ID>.json` herunter. In der TrueGames-App ab Version 2 geht die Datei mit `saveFile()` an die App. In App-Version 1 gehen die Einträge als `diag` an `window.TrueGames`, dort gibt das Modul neue Einträge auch alle 10 s an die App.
 
 Resource: `service.name` = `polimetris`, `service.version` = `APP_VERSION` aus `index.html`, `truegames.run`, `truegames.core.version`, `browser.language`.
 
@@ -269,7 +270,7 @@ Das Spiel nutzt `Math.random()`. Die Tests nutzen den Generator mulberry32 mit f
 | Alle Größen folgen einem Regelwerk. | keine Sonderwerte; Spiegelsymmetrie im Steinsatz „frei“ |
 | `data.js` stimmt. | Neuberechnung ohne `data.js`, Vergleich Form für Form und Zahl für Zahl |
 | Das Spiel bleibt spielbar. | Simulation mit Autopilot je Größe |
-| Oberfläche, Offline, Pause, Vollbild | Browsertests mit Playwright (nicht im Repo) |
+| Oberfläche, Offline, Pause, Vollbild, Diagnose | `tests/browser.js` mit Playwright, 32 Prüfungen |
 
 Stand der Testsuite: 162 Prüfungen, alle bestanden ([tests/ERGEBNIS.md](../tests/ERGEBNIS.md)).
 
@@ -277,6 +278,7 @@ So führst du die Tests aus:
 
 1. Führe `node tests/run.js --quick` aus (etwa 20 s).
 2. Führe vor einer Veröffentlichung `node tests/run.js` aus (einige Minuten). Der Lauf schreibt `tests/ERGEBNIS.md`.
+3. Wenn du `index.html`, `sw.js`, `i18n/` oder `vendor/` änderst, führe `node tests/browser.js` aus (etwa 1 min). Der Test startet einen eigenen Webserver und braucht das Paket `playwright` mit Chromium.
 
 ## 11. Risiken und technische Schulden
 
@@ -288,7 +290,6 @@ So führst du die Tests aus:
 | Eigene große Felder bei n = 8 brauchen einige Sekunden. | Die Prüfung läuft im Worker. Die Seite bleibt bedienbar. |
 | `index.html` ist groß (etwa 70 KB in einer Datei). | Vorschlag: Oberfläche bei Bedarf in Module teilen. |
 | Wenn die Sprachkataloge nicht laden, startet das Spiel nicht. Das betrifft auch das Öffnen als Datei (`file://`). | Der Service Worker hält die Kataloge im Cache. Starte lokal immer mit einem Webserver. |
-| Browsertests liegen nicht im Repo. | Vorschlag: Playwright-Tests nach `tests/` übernehmen. |
 | Die Kopie des Diagnose-Moduls veraltet, wenn `truegames-core` sich ändert. | Version und Commit stehen in `vendor/truegames-core/README.md`. Vergleiche bei neuen Kernversionen. |
 
 ## 12. Glossar
