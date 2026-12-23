@@ -1,6 +1,6 @@
 # Polimetris – Spielbeschreibung
 
-Stand: 22.12.2026 · Status: abgenommen · Schreibregeln: [schreibregeln.md](schreibregeln.md)
+Stand: 23.12.2026 · Status: abgenommen · Schreibregeln: [schreibregeln.md](schreibregeln.md)
 
 Diese Datei beschreibt das Spiel aus Sicht der Spielenden. Aufbau und Technik beschreibt [architektur.md](architektur.md). Die Beweise stehen in [BEWEIS.md](../BEWEIS.md).
 
@@ -76,7 +76,16 @@ Das Spiel ist eine einzige Seite. Sie zeigt von oben nach unten:
 
 Ganz unten steht der Fuß mit dem Datenschutztext zur Diagnose.
 
-Eine Überlagerung auf dem Feld zeigt die Zustände „Rechne …“, „Bereit“, „Pause“, „Spiel vorbei“ und „Nicht spielbar“.
+Eine Überlagerung auf dem Feld zeigt die Zustände „Rechne …“, „Bereit“, „Partie gesichert“, „Pause“, „Spiel vorbei“ und „Nicht spielbar“.
+
+### Partie fortsetzen
+
+Das Spiel sichert die laufende Partie nach jedem Stein, bei Pause und beim Verlassen der Seite. Wenn du das Spiel wieder öffnest, zeigt es „Partie gesichert“ mit Punkten, Reihen und Level.
+
+- „Weiterspielen“ setzt die Partie an derselben Stelle fort.
+- „Neues Spiel“ verwirft die gesicherte Partie.
+
+Es gibt genau eine gesicherte Partie. Sie gehört zu ihrer Größe, ihrem Steinsatz und ihrem Feld. Wenn du eine andere Größe wählst, bleibt sie erhalten, bis du dort eine neue Partie startest. Nach „Spiel vorbei“ löscht das Spiel sie.
 
 ### Vollbild auf dem Handy
 
@@ -156,7 +165,9 @@ Die Diagnose hilft bei der Fehlersuche. Sie ist standardmäßig aus.
 2. Oben erscheint das Band „Diagnose aktiv · Lauf-ID“.
 3. Wenn ein Fehler auftritt, tippe „Datei speichern“. In der TrueGames-App gehen die Einträge an die App.
 4. Gib die Datei oder die Lauf-ID an die Person weiter, die den Fehler sucht.
-5. Tippe „Beenden“. Das löscht die Einträge in diesem Browser.
+5. Tippe „Beenden“. Das löscht die Einträge in diesem Browser, aber nicht die schon gesendeten.
+
+Unter `polimetris.byoernn.workers.dev` sendet das Spiel neue Einträge alle 10 s an den Diagnosedienst von TrueGames bei Cloudflare. Unter anderen Adressen sendet es nichts selbst.
 
 Nach 24 Stunden schaltet sich die Diagnose selbst aus. Den Datenschutztext zeigt die Seite ganz unten. Was die Diagnose erfasst, beschreibt [architektur.md](architektur.md), Kapitel 8.
 

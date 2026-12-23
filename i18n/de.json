@@ -46,6 +46,9 @@
  "ready": "Bereit",
  "readyS": "{n} {name}, Feld {w} × {h}. Leertaste oder Knopf startet.",
  "play": "Spielen",
+ "saved": "Partie gesichert",
+ "savedS": "{s} Punkte, {l} Reihen, Level {v}. „Neues Spiel“ verwirft diese Partie.",
+ "goOn": "Weiterspielen",
  "pause": "Pause",
  "pauseS": "Weiter mit P, Leertaste oder dem Knopf.",
  "resume": "Weiter",
@@ -193,8 +196,8 @@
  "diagSave": "Datei speichern",
  "diagStop": "Beenden",
  "diagOn": "Diagnose aktiv · {run}",
- "diagAsk": "Diagnose einschalten? Das Spiel speichert dann technische Einträge wie Fehlermeldungen und Ladezeiten in diesem Browser. Es sendet nichts selbst.",
+ "diagAsk": "Diagnose einschalten? Das Spiel speichert dann technische Einträge wie Fehlermeldungen und Ladezeiten in diesem Browser. Unter polimetris.byoernn.workers.dev sendet es sie an den Diagnosedienst von TrueGames bei Cloudflare.",
  "diagFile": "Diagnosedatei gespeichert.",
  "diagApp": "Diagnose an die TrueGames-App übergeben.",
- "privacy": "Diagnose (freiwillig, standardmäßig aus): Wenn du sie einschaltest, speichert das Spiel technische Einträge in diesem Browser, zum Beispiel Fehlermeldungen und Ladezeiten. Polimetris sendet nichts selbst. „Datei speichern“ lädt die Einträge als Datei herunter. In der TrueGames-App gehen die Einträge an die App. Die App sendet sie an den Diagnosedienst von TrueGames bei Cloudflare, wenn du dort „An Diagnose senden“ tippst. Cloudflare löscht sie nach höchstens 7 Tagen. Gespeichert sind nur eine zufällige Lauf-ID, die Version, der Browsertyp und die technischen Einträge. Keine IP-Adresse, keine Namen, keine Eingaben, keine Spielstände. Nach 24 Stunden schaltet sich die Diagnose aus. „Beenden“ schaltet sie aus und löscht die Einträge in diesem Browser."
+ "privacy": "Diagnose (freiwillig, standardmäßig aus): Wenn du sie einschaltest, speichert das Spiel technische Einträge in diesem Browser, zum Beispiel Fehlermeldungen und Ladezeiten. Unter polimetris.byoernn.workers.dev sendet das Spiel neue Einträge etwa alle 10 Sekunden an den Diagnosedienst von TrueGames bei Cloudflare. Unter anderen Adressen sendet es nichts selbst. „Datei speichern“ lädt die Einträge als Datei herunter. In der TrueGames-App gehen die Einträge auch an die App. Die App sendet sie an den Diagnosedienst, wenn du dort „An Diagnose senden“ tippst. Der Diagnosedienst löscht sie nach höchstens 7 Tagen. Gespeichert sind nur eine zufällige Lauf-ID, die Version, der Browsertyp und die technischen Einträge. Um Anfragen zu begrenzen, bekommt der Diagnosedienst einen täglich wechselnden Prüfwert deiner IP-Adresse, nicht die Adresse selbst. Keine Namen, keine Eingaben, keine Spielstände. Nach 24 Stunden schaltet sich die Diagnose aus. „Beenden“ schaltet sie aus und löscht die Einträge in diesem Browser, aber nicht die schon gesendeten."
 }

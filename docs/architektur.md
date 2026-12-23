@@ -1,6 +1,6 @@
 # Polimetris – Architektur
 
-Stand: 22.12.2026 · Status: abgenommen · Gliederung: arc42 · Schreibregeln: [schreibregeln.md](schreibregeln.md)
+Stand: 23.12.2026 · Status: abgenommen · Gliederung: arc42 · Schreibregeln: [schreibregeln.md](schreibregeln.md)
 
 Dieses Dokument beschreibt Aufbau und Technik von Polimetris. Regeln und Bedienung beschreibt [spiel.md](spiel.md). Die mathematischen Grundlagen beweist [BEWEIS.md](../BEWEIS.md).
 
@@ -16,7 +16,7 @@ Polimetris ist ein Fallblock-Puzzle im Browser. Die Steine sind Polyominos der G
 | --- | --- | --- |
 | 1 | Korrektheit | Erzeugung, Vergleich, Drehen und Vorberechnung sind bewiesen. Tests prüfen jede Aussage gegen den echten Code. |
 | 2 | Ein Regelwerk | Alle Größen folgen denselben Regeln. Sonderregeln für einzelne Größen darf es nicht geben. |
-| 3 | Privatsphäre und Offline | Das Spiel lädt nichts von fremden Servern, sammelt keine Daten und läuft nach dem ersten Laden offline. |
+| 3 | Privatsphäre und Offline | Das Spiel lädt nichts von fremden Servern, sendet ohne eingeschaltete Diagnose keine Daten und läuft nach dem ersten Laden offline. |
 | 4 | Reaktionszeit | Ein Spielstart dauert bei jeder Größe höchstens 150 ms. Die Pfadsuche braucht höchstens 3 ms pro Stein. |
 | 5 | Bedienbarkeit auf dem Handy | Eine Hand reicht. Ein Daumenweg von etwa 150 px schiebt einen Stein über die ganze Feldbreite. |
 
@@ -75,7 +75,7 @@ Nicht Teil des Systems: Anmeldung, Online-Partien, Bestenlisten über Geräte hi
 | Manifest | `manifest.json` | Name, Icons, Vollbild, Hochformat, Store-Screenshots. |
 | Vorberechner | `tools/precompute.js` | Schreibt `data.js` neu. |
 | Testsuite | `tests/run.js` | Prüft Engine und `data.js`, schreibt `tests/ERGEBNIS.md`. |
-| Browsertests | `tests/browser.js` | Prüft Oberfläche, Sprachen, Pause, Spielende, Handy, Offline-Start und Diagnose mit Playwright. |
+| Browsertests | `tests/browser.js` | Prüft Oberfläche, Sprachen, Pause, Spielende, gesicherte Partie, Handy, Offline-Start und Diagnose mit Playwright. |
 | Diagnose-Modul | `vendor/truegames-core/` | Unveränderte Kopie von `createDiag()`, `saveFile()` und `redact()` aus `truegames-core` 0.8.0. Siehe `vendor/truegames-core/README.md`. |
 | Medien | `icons/`, `fonts/`, `store/` | App-Icons, Schriften (OFL), Katalogbilder. |
 
@@ -90,6 +90,7 @@ Nicht Teil des Systems: Anmeldung, Online-Partien, Bestenlisten über Geräte hi
 | `fx` | Funken, Schriftzug und XP-Staub; Staub auf eigener Ebene `#fxc` über der ganzen Seite |
 | `snd` | Klänge per Web Audio API |
 | Gesten und Tasten | Touch auf `#well`, Tastatur über `KEYS` |
+| `saveGame`, `savedGame`, `loadGame` | Partie sichern, prüfen und fortsetzen |
 | Fortschritt | Erfolge, Stufen, Statistiken, `truegames.progress` |
 | Diagnose | `diag`, `diagStart`, `diagStop`, `diagUi`, `dlog`, `dmetric`: Schalter, Band, Messwerte |
 | Katalog, Vergleich, Vorberechnungs-Anzeige | weitere Bereiche der Seite |
@@ -119,7 +120,8 @@ Nicht Teil des Systems: Anmeldung, Online-Partien, Bestenlisten über Geräte hi
 5. Wenn das Feld ein Standardfeld ist, liegt das Ergebnis sofort vor.
 6. Wenn das Feld kein Standardfeld ist, rechnet `worker.js`. Die Überlagerung zeigt den Fortschritt in Prozent.
 7. Wenn der Worker nicht startet, rechnet die Seite selbst.
-8. Das Spiel erstellt eine neue Partie und zeigt „Bereit“ oder „Nicht spielbar“.
+8. Das Spiel erstellt eine neue Partie. Wenn eine gesicherte Partie passt, lädt es diese.
+9. Die Überlagerung zeigt „Bereit“, „Partie gesichert“ oder „Nicht spielbar“.
 
 Ein neuer Aufruf von `setup()` verwirft das Ergebnis eines älteren Aufrufs über eine laufende Nummer.
 
@@ -158,7 +160,7 @@ Die angezeigte Punktzahl ist `G.score` minus die Punkte des Staubs, der noch fli
 | Ort | Inhalt |
 | --- | --- |
 | GitHub `byoernn/polimetris`, Branch `main` | Quelltext, Doku, Tests |
-| GitHub Pages `https://byoernn.github.io/polimetris/` | ausgelieferte Seite |
+| GitHub Pages `https://byoernn.github.io/polimetris/` | ausgelieferte Seite unter der alten Adresse; eigener Speicher, darum getrennter Spielstand |
 | Cloudflare Worker `https://polimetris.byoernn.workers.dev/` | ausgelieferte Seite unter eigener Origin; Konfiguration in `wrangler.toml`, ausgeschlossene Dateien in `.assetsignore` |
 | Gerät der spielenden Person | Cache des Service Workers, `localStorage` |
 | Claude-Artefakt | Kopie von `index.html`, `engine.js`, `data.js`, `worker.js`, `sw.js`, `i18n/`, `vendor/` und Medien zur Vorschau |
@@ -178,13 +180,28 @@ Der Worker nutzt `html_handling = "none"`. So liefert er `index.html` ohne Weite
 | `polimetris.lang` | gewählte Sprache |
 | `polimetris.settings` | Größe, Steinsatz, Feld, Optionen Hinweis, fairer Beutel, Ton |
 | `polimetris.best` | Bestwert je Schlüssel `n-steinsatz-BxH`, zum Beispiel `5-einseitig-12x24` |
+| `polimetris.game` | gesicherte Partie, Format v1, höchstens eine |
 | `polimetris.progress` | Statistiken, Erfolge, gespielte Größen |
 | `truegames.diag.v1` | Puffer der laufenden Diagnose, höchstens 400 KB, vom Diagnose-Modul verwaltet |
 | `truegames.progress` | Fortschrittsdatei v1 für TrueGames: `v`, `updatedAt`, `xp`, `level`, `levelTitle`, `achievements`, `stats`; alle Titel als `{de, en}` |
 
+### Partie sichern
+
+`saveGame()` schreibt die Partie nach jedem Stein, nach „Halten“, bei Pause und bei `pagehide`. `end()` löscht sie. Nur eine gestartete Partie überschreibt den Speicherplatz.
+
+- Gesichert sind Feld, fallender Stein, gehaltener Stein, Vorschau, Beutel, Punkte, Reihen, Level, Kombo und Zähler. Dazu kommt, ob Hinweis oder Autopilot liefen.
+- In der Abräum-Phase sichert das Spiel die vollen Reihen. Nach dem Laden beginnt die Phase von vorn.
+- `sig` ist eine Prüfsumme über den Steinsatz. Wenn sich die Reihenfolge der Steine in `engine.js` ändert, passt sie nicht mehr.
+- `savedGame()` prüft Version, Größe, Steinsatz, Feld, `sig` und alle Werte. Wenn etwas nicht passt, startet das Spiel mit „Bereit“.
+
 ### Datenschutz
 
-Das Spiel sendet keine Daten. Es nutzt keine Cookies und keine fremden Server. Alle Daten bleiben auf dem Gerät. Die einzige Ausnahme ist die Diagnose in der TrueGames-App: Die App sendet die Einträge, wenn die Person dort „An Diagnose senden“ tippt.
+Das Spiel nutzt keine Cookies und keine fremden Server. Alle Daten bleiben auf dem Gerät. Die einzige Ausnahme ist die eingeschaltete Diagnose:
+
+- Unter `*.workers.dev` sendet das Spiel die Einträge selbst, siehe Abschnitt „Diagnose“.
+- In der TrueGames-App gehen die Einträge auch an die App. Die App sendet sie, wenn die Person dort „An Diagnose senden“ tippt.
+
+Der Worker gibt dem Collector einen täglich wechselnden Hash der IP-Adresse für die Ratenbegrenzung. Die IP-Adresse selbst gibt er nicht weiter. Den Text für Spielende enthält der Schlüssel `privacy` in den Sprachkatalogen.
 
 ### Diagnose
 
@@ -257,6 +274,7 @@ Das Spiel nutzt `Math.random()`. Die Tests nutzen den Generator mulberry32 mit f
 | 22.12.2026 | Eigene Origin als Cloudflare Worker mit Static Assets (PR #1) | TrueGames-Katalog verlangt eigene Origin je Spiel; GitHub Pages teilt den Speicher mit anderen Spielen | nur GitHub Pages |
 | 22.12.2026 | Diagnose mit Datei-Export und Weg über die TrueGames-App, Modul als Kopie im Repo | keine fremden Server im Browser | Modul von fremdem Server laden |
 | 22.12.2026 | Route `/api/v1/diag` im Worker, Versand alle 10 s nur unter `*.workers.dev` | eigener Worker vorhanden; GitHub Pages hat keine Route | Versand auch von GitHub Pages (Collector nimmt keine Browser-Origins an) |
+| 23.12.2026 | Genau eine gesicherte Partie in `localStorage` | einfach und klein; Neuladen verliert nichts | eine Partie je Größe |
 
 ## 10. Qualitätsanforderungen
 
@@ -270,7 +288,7 @@ Das Spiel nutzt `Math.random()`. Die Tests nutzen den Generator mulberry32 mit f
 | Alle Größen folgen einem Regelwerk. | keine Sonderwerte; Spiegelsymmetrie im Steinsatz „frei“ |
 | `data.js` stimmt. | Neuberechnung ohne `data.js`, Vergleich Form für Form und Zahl für Zahl |
 | Das Spiel bleibt spielbar. | Simulation mit Autopilot je Größe |
-| Oberfläche, Offline, Pause, Vollbild, Diagnose | `tests/browser.js` mit Playwright, 32 Prüfungen |
+| Oberfläche, Offline, Pause, gesicherte Partie, Vollbild, Diagnose | `tests/browser.js` mit Playwright, 49 Prüfungen |
 
 Stand der Testsuite: 162 Prüfungen, alle bestanden ([tests/ERGEBNIS.md](../tests/ERGEBNIS.md)).
 
@@ -305,6 +323,7 @@ So führst du die Tests aus:
 | Drehbox | k × k-Quadrat, in dem ein Stein dreht; k = Ausdehnung |
 | Fairer Beutel | Option: Ein Stein ohne Ablageort wird gegen einen spielbaren getauscht |
 | Fülleffizienz | gelöschte Reihen · Breite ÷ gesetzte Zellen, in der Simulation |
+| Gesicherte Partie | die eine laufende Partie, die das Spiel im Browser speichert und nach dem Öffnen fortsetzen kann |
 | Kanonischer Schlüssel | kleinster Matrix-Hash aller erlaubten Lagen einer Form |
 | Kombo | Zähler für Steine in Folge, die Reihen löschen; startet bei 0 |
 | Kongruent | gleich bis auf Verschiebung, Drehung und Spiegelung |

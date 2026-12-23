@@ -269,7 +269,7 @@ const $=id=>document.getElementById(id);
 const LANGS=['de','en'],I18N={};
 try{await Promise.all(LANGS.map(l=>fetch('i18n/'+l+'.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>{I18N[l]=j})))}
 catch(e){$('ovt').textContent='Polimetris';$('ovs').textContent='i18n/*.json: '+e.message;return}
-const store={get(k,d){try{const v=localStorage.getItem('polimetris.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('polimetris.'+k,JSON.stringify(v))}catch(e){}}};
+const store={get(k,d){try{const v=localStorage.getItem('polimetris.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('polimetris.'+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem('polimetris.'+k)}catch(e){}}};
 const nav=(navigator.language||'').slice(0,2).toLowerCase();
 let lang=store.get('lang',null);if(!I18N[lang])lang=I18N[nav]?nav:'de';
 const t=(k,p={})=>String(I18N[lang][k]??I18N.de[k]??k).replace(/\{(\w+)\}/g,(_,x)=>p[x]??'');
@@ -283,7 +283,7 @@ function applyStatic(){document.documentElement.lang=lang;$('lang').value=lang;
 
 /* ---------- Diagnose (truegames-core, docs/architektur.md Kapitel 8) ----------
    Standardmäßig aus. Auf dem eigenen Worker sendet das Spiel alle 10 s an /api/v1/diag. Sonst gibt es nur den Datei-Export und, in der TrueGames-App, window.TrueGames. */
-const APP_VERSION='1.15.0';
+const APP_VERSION='1.16.0';
 // Nur der eigene Cloudflare Worker hat die Route /api/v1/diag. Auf GitHub Pages gibt es nur Datei und App.
 const DIAG_URL=/\.workers\.dev$/.test(location.hostname)?'/api/v1/diag':null;
 let diag=null;
@@ -307,8 +307,25 @@ const cfg={n:4,mode:'einseitig',W:10,H:20,auto:true},opt={hint:true,pilot:false,
 let G=null,ok=false;
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function pull(){if(!G.bag.length)G.bag=shuffle([...P.keys()]);return G.bag.shift()}
-function newGame(){fx.parts=[];fx.pops=[];fx.dust=[];fx.pend=0;G={combo:-1,W:cfg.W,H:cfg.H,top:-(cfg.n+2),B:blank(cfg.W,cfg.H),bag:[],q:[],hold:null,canHold:true,score:0,lines:0,level:1,pieces:0,swaps:0,acc:0,lock:0,resets:0,over:false,paused:true,plan:null,pi:1,pacc:0};
+function newGame(){fx.parts=[];fx.pops=[];fx.dust=[];fx.pend=0;G={n:cfg.n,mode:cfg.mode,combo:-1,W:cfg.W,H:cfg.H,top:-(cfg.n+2),B:blank(cfg.W,cfg.H),bag:[],q:[],hold:null,canHold:true,score:0,lines:0,level:1,pieces:0,swaps:0,acc:0,lock:0,resets:0,over:false,paused:true,plan:null,pi:1,pacc:0};
  for(let i=0;i<3;i++)G.q.push(pull());spawn();ui();fit()}
+/* Partie sichern (docs/architektur.md Kapitel 8, „Partie sichern“). Es gibt genau einen Platz: polimetris.game.
+   Nur eine gestartete Partie überschreibt ihn. sig erkennt, ob die Steinnummern noch zum Steinsatz passen. */
+const SAVED=['combo','W','H','B','bag','q','hold','canHold','score','lines','level','pieces','swaps','lock','resets','cur'];
+const setSig=()=>{let h=0;for(const c of P.map(p=>p.key).join())h=(h*31+c.charCodeAt(0))|0;return P.length+':'+h};
+function saveGame(){if(!G||G.over)return;const g={v:1,n:G.n,mode:G.mode,sig:setSig(),hintUsed:!!G.hintUsed,pilotUsed:!!G.pilotUsed,clr:G.clr?{rows:G.clr.rows,over:G.clr.over}:null};
+ for(const k of SAVED)g[k]=G[k];store.set('game',g)}
+// Liefert die gesicherte Partie, wenn sie zu Größe, Steinsatz und Feld passt und in sich stimmt. Sonst null.
+function savedGame(){const g=store.get('game',null),int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b,N=P.length,pc=v=>int(v,0,N-1),big=1e12;
+ try{if(!g||g.v!==1||g.n!==cfg.n||g.mode!==cfg.mode||g.W!==cfg.W||g.H!==cfg.H||g.sig!==setSig())return null;
+  if(g.B.length!==g.H||!g.B.every(r=>r.length===g.W&&r.every(v=>int(v,0,N))))return null;
+  if(g.q.length!==3||!g.q.every(pc)||!g.bag.every(pc)||!(g.hold===null||pc(g.hold)))return null;
+  if(!['score','lines','pieces','swaps','lock','resets'].every(k=>Number.isFinite(g[k])&&g[k]>=0&&g[k]<big)||!int(g.level,1,big)||!int(g.combo,-1,big))return null;
+  if(g.clr)return g.clr.rows.length&&g.clr.rows.every(y=>int(y,0,g.H-1)&&g.B[y].every(v=>v))?g:null;
+  const c=g.cur;return pc(c.p)&&P[c.p].o[c.o]&&int(c.x,-g.W,g.W)&&int(c.y,-g.H,g.H)&&fits({W:g.W,H:g.H,top:-(g.n+2),B:g.B},c)?g:null}catch(e){return null}}
+// Ersetzt die neue, noch nicht gestartete Partie durch die gesicherte. Eine laufende Abräum-Phase beginnt von vorn.
+function loadGame(g){for(const k of SAVED)G[k]=g[k];G.hintUsed=!!g.hintUsed;G.pilotUsed=!!g.pilotUsed;
+ if(g.clr){G.cur=null;G.plan=null;G.clr={rows:g.clr.rows,t:0,over:!!g.clr.over}}else replan();fit();ui()}
 const spawnAt=p=>EN.spawnAt(G,p);
 const viable=p=>{const s=spawnAt(p);return fits(G,s)&&search(G,s).locks.some(l=>cellsOf(l).every(c=>c[1]>=0))};
 function spawn(p){
@@ -317,7 +334,7 @@ function spawn(p){
   if(i>=0){const alt=pool[i];if(i<G.q.length)G.q[i]=p;else G.bag[i-G.q.length]=p;p=alt;G.swaps++}}
  const s=spawnAt(p);G.cur=s;G.canHold=true;G.lock=0;G.resets=0;
  if(!fits(G,s))return end();
- replan()}
+ replan();if(!G.paused)saveGame()}
 function replan(){if(opt.hint)G.hintUsed=true;const t0=performance.now();G.plan=(opt.hint||opt.pilot)&&!G.over?plan(G,G.cur):null;
  if(G.plan){const d=performance.now()-t0;G.thinkN=(G.thinkN|0)+1;G.thinkSum=(G.thinkSum||0)+d;G.thinkMax=Math.max(G.thinkMax||0,d)}G.pi=1;info()}
 // Volle Reihen zählen sofort. Danach bleiben sie CLR ms sichtbar (Blitz, Funken, Nachrutschen), bevor sie das Feld verlassen.
@@ -358,7 +375,7 @@ function lock(){const s=G.cur;let over=false;for(const[x,y]of cellsOf(s)){if(y<0
  if(k){const lv=G.level;G.combo++;const cb=50*G.combo*lv,pts=100*k*k*lv+cb;G.lines+=k;G.score+=pts;G.level=1+Math.floor(G.lines/10);
   G.cur=null;G.plan=null;G.clr={rows,t:0,over};fx.burst(rows,G.B);fx.pop(k,pts,G.level>lv?G.level:0,rows,G.combo);
   snd.clear(k,G.combo);if(G.level>lv)setTimeout(()=>snd.level(),HOLD()+260);
-  navigator.vibrate?.(k>=4?[25,40,45]:k>1?[20,30,25]:20);progLock(k);ui();return}
+  navigator.vibrate?.(k>=4?[25,40,45]:k>1?[20,30,25]:20);progLock(k);saveGame();ui();return}
  G.combo=-1;if(!G.dropped)snd.land();G.dropped=false;progLock(0);if(over)return end();spawn();ui()}
 function clearDone(){const c=G.clr;G.clr=null;const rm=new Set(c.rows),keep=G.B.filter((r,y)=>!rm.has(y));
  while(keep.length<G.H)keep.unshift(Array(G.W).fill(0));G.B=keep;if(c.over)return end();spawn();ui()}
@@ -407,7 +424,7 @@ const fx={parts:[],pops:[],dust:[],pend:0,
    if(p.lv){g.textAlign='center';g.font=`600 ${f*.75}px "Chakra Petch",sans-serif`;g.strokeText(p.lv,X,Y+f*1.05);g.fillStyle='#7fe0ff';g.fillText(p.lv,X,Y+f*1.05)}
    g.restore()}}};
 const bestKey=()=>`${cfg.n}-${cfg.mode}-${cfg.W}x${cfg.H}`;
-function end(){G.over=true;G.plan=null;snd.over();
+function end(){G.over=true;store.del('game');G.plan=null;snd.over();
  if(G.thinkN){dmetric('ai.think',G.thinkSum/G.thinkN,'ms');dmetric('ai.think.max',G.thinkMax,'ms')}dlog('INFO','game.over',`n=${cfg.n} ${cfg.mode} pieces=${G.pieces}`);
  const best=store.get('best',{}),k=bestKey(),old=best[k]|0,nb=G.score>old&&!G.pilotUsed;if(nb){best[k]=G.score;store.set('best',best)}
  progEnd();G.endInfo={s:G.score,l:G.lines,p:G.pieces,sw:G.swaps,b:Math.max(old,nb?G.score:0),nb};
@@ -415,7 +432,7 @@ function end(){G.over=true;G.plan=null;snd.over();
 function act(m){if(!G||G.over)return;if(m==='p'){G.paused?go():pause();return}if(G.paused||G.clr)return;
  const s=G.cur;let n=null;
  if(m==='drop'){let d=0;while(fits(G,{...G.cur,y:G.cur.y+1})){G.cur={...G.cur,y:G.cur.y+1};d++}G.score+=2*d;snd.drop(d);G.dropped=true;return lock()}
- if(m==='hold'){if(!G.canHold)return;const h=G.hold;G.hold=s.p;spawn(h);G.canHold=false;snd.hold();return ui()}
+ if(m==='hold'){if(!G.canHold)return;const h=G.hold;G.hold=s.p;spawn(h);G.canHold=false;saveGame();snd.hold();return ui()}
  if(m==='l')n={...s,x:s.x-1};else if(m==='r')n={...s,x:s.x+1};else if(m==='d')n={...s,y:s.y+1};else n=turn(G,s,m==='cw'?1:m==='ccw'?-1:0);
  if(!n||!fits(G,n))return;G.cur=n;if(m==='l'||m==='r')snd.move();else if(m!=='d')snd.rot();if(m==='d'){G.score++;G.acc=0;ui()}if(G.resets<15){G.lock=0;G.resets++}replan()}
 
@@ -477,17 +494,19 @@ function pzLabel(){$('pz2').textContent=G&&!G.paused&&!G.over?t('pauseBtn'):ov==
 function renderOv(){const e=$('ov');if(!ov){e.hidden=true;pzLabel();return}e.hidden=false;let s='',b='';
  if(k('calc')){s=t('calcS')}
  else if(k('ready')){s=t('readyS',{n:P.length,name:nm(cfg.n,P.length!==1),w:cfg.W,h:cfg.H});b=t('play')}
+ else if(k('saved')){s=t('savedS',{s:fmt(G.score),l:fmt(G.lines),v:G.level});b=t('goOn')}
  else if(k('pause')){s=t('pauseS');b=t('resume')}
  else if(k('unplay')){s=t('unplayS')}
  else if(k('over')){const i=G.endInfo;s=t('overS',{s:fmt(i.s),l:i.l,p:i.p})+(i.sw?t('overSwaps',{n:i.sw}):'')+(i.nb?t('newBest'):i.b?t('best',{b:fmt(i.b)}):'');b=t('newGame')}
  if(ov==='ready'&&coarse.matches)s+=' '+t('gest');
- const b2=document.body.classList.contains('play')&&(ov==='pause'||ov==='over')?t('menu'):'';
+ const b2=document.body.classList.contains('play')&&(ov==='pause'||ov==='over')?t('menu'):ov==='saved'?t('newGame'):'';
  $('ovt').textContent=t(ov);$('ovs').textContent=s;$('ovb').hidden=!b;$('ovb').textContent=b;$('ovb2').hidden=!b2;$('ovb2').textContent=b2;pzLabel();
  function k(x){return ov===x}}
-function pause(){if(!G||G.over)return;G.paused=true;showOv('pause')}
-function go(){if(!ok)return;if(!G||G.over)newGame();G.paused=false;showOv(null);last=0;
+// Eine Partie, die noch nicht läuft, darf die gesicherte nicht überschreiben.
+function pause(){if(!G||G.over||G.paused)return;G.paused=true;saveGame();showOv('pause')}
+function go(){if(!ok)return;if(!G||G.over)newGame();G.paused=false;saveGame();showOv(null);last=0;
  enterPlay()}
-$('ovb').onclick=go;$('ovb2').onclick=()=>exitPlay();
+$('ovb').onclick=go;$('ovb2').onclick=()=>{if(ov==='saved'){newGame();go()}else exitPlay()};
 $('pz').onclick=()=>act('p');$('pz2').onclick=()=>{if(G&&G.paused)go();else act('p')};
 const inPlay=()=>document.body.classList.contains('play');
 function enterPlay(){if(!coarse.matches||inPlay())return;document.body.classList.add('play');
@@ -511,6 +530,7 @@ function loop(ts){const dt=last?Math.min(100,ts-last):0;last=ts;
    if(grounded(G,G.cur)){G.lock+=dt;if(G.lock>=500)lock()}else G.lock=0}}
  draw();requestAnimationFrame(loop)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+addEventListener('pagehide',()=>pause());
 
 /* ---------- Fortschritt (auch für TrueGames) ---------- */
 const TIERS=[0,20,100,300,1000];
@@ -619,11 +639,12 @@ $('aRnd').onclick=()=>{const L=gen(Math.min(6,Math.max(4,cfg.n))).filter(c=>Math
 const save=()=>store.set('settings',{cfg,opt:{hint:opt.hint,fair:opt.fair,snd:opt.snd}});
 function syncIn(){$('n').value=cfg.n;$('nv').textContent=t('sizeVal',{n:cfg.n,name:nm(cfg.n,cfg.n>1)});$('mode').value=cfg.mode;$('w').value=cfg.W;$('h').value=cfg.H;$('auto').checked=cfg.auto;$('hint').checked=opt.hint;$('pilot').checked=opt.pilot;$('fair').checked=opt.fair;$('sndc').checked=opt.snd;sndLabel()}
 let tm=0;
-function setup(restore){clearTimeout(tm);save();syncIn();PR=null;renderPre();showOv('calc');
+function setup(restore){clearTimeout(tm);if(G&&!G.over&&!G.paused){G.paused=true;saveGame()}ok=false;save();syncIn();PR=null;renderPre();showOv('calc');
  tm=setTimeout(()=>{const t0=performance.now();build(cfg.n,cfg.mode);sel=-1;catalog();precheck(()=>{newGame();
   dmetric('game.setup',performance.now()-t0,'ms');if(!PR.cached)dmetric('game.precheck',PR.ms,'ms');dlog('INFO','game.setup',`n=${cfg.n} ${cfg.mode} ${cfg.W}x${cfg.H} ok=${ok}`);
-  if(restore&&restore.W===G.W&&restore.H===G.H&&restore.B?.length===G.H&&restore.B.flat().every(v=>v>=0&&v<=P.length)){G.B=restore.B;G.score=restore.score|0;G.lines=restore.lines|0;G.level=restore.level|0||1;replan();ui()}
-  showOv(ok?'ready':'unplay')})},30)}
+  const g=ok&&savedGame();if(g)loadGame(g);
+  else if(restore&&restore.W===G.W&&restore.H===G.H&&restore.B?.length===G.H&&restore.B.flat().every(v=>v>=0&&v<=P.length)){G.B=restore.B;G.score=restore.score|0;G.lines=restore.lines|0;G.level=restore.level|0||1;replan();ui()}
+  showOv(g?'saved':ok?'ready':'unplay')})},30)}
 function setLang(l){if(!I18N[l])return;lang=l;store.set('lang',l);applyStatic();syncIn();renderPre();catText();comp();renderOv();info();renderProg()}
 $('lang').onchange=()=>setLang($('lang').value);
 $('n').oninput=()=>{cfg.n=+$('n').value;if(cfg.auto){cfg.W=defW(cfg.n);cfg.H=defH(cfg.n)}setup()};

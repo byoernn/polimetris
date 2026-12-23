@@ -46,6 +46,9 @@
  "ready": "Ready",
  "readyS": "{n} {name}, field {w} × {h}. Press Space or the button to start.",
  "play": "Play",
+ "saved": "Game saved",
+ "savedS": "{s} points, {l} lines, level {v}. “New game” discards this game.",
+ "goOn": "Keep playing",
  "pause": "Paused",
  "pauseS": "Continue with P, Space or the button.",
  "resume": "Resume",
@@ -193,8 +196,8 @@
  "diagSave": "Save file",
  "diagStop": "Stop",
  "diagOn": "Diagnostics on · {run}",
- "diagAsk": "Turn on diagnostics? The game then stores technical entries such as error messages and load times in this browser. It sends nothing by itself.",
+ "diagAsk": "Turn on diagnostics? The game then stores technical entries such as error messages and load times in this browser. On polimetris.byoernn.workers.dev it sends them to the TrueGames diagnostics service at Cloudflare.",
  "diagFile": "Diagnostics file saved.",
  "diagApp": "Diagnostics handed to the TrueGames app.",
- "privacy": "Diagnostics (optional, off by default): when you turn them on, the game stores technical entries in this browser, such as error messages and load times. Polimetris sends nothing by itself. “Save file” downloads the entries as a file. In the TrueGames app the entries go to the app. The app sends them to the TrueGames diagnostics service at Cloudflare when you tap “Send to diagnostics” there. Cloudflare deletes them after at most 7 days. Only a random run ID, the version, the browser type and the technical entries are stored. No IP address, no names, no input, no game data. Diagnostics turn off by themselves after 24 hours. “Stop” turns them off and deletes the entries in this browser."
+ "privacy": "Diagnostics (optional, off by default): when you turn them on, the game stores technical entries in this browser, such as error messages and load times. On polimetris.byoernn.workers.dev the game sends new entries to the TrueGames diagnostics service at Cloudflare about every 10 seconds. On other addresses it sends nothing by itself. “Save file” downloads the entries as a file. In the TrueGames app the entries also go to the app. The app sends them to the diagnostics service when you tap “Send to diagnostics” there. The diagnostics service deletes them after at most 7 days. Only a random run ID, the version, the browser type and the technical entries are stored. To limit requests, the diagnostics service receives a value derived from your IP address that changes daily, not the address itself. No names, no input, no game data. Diagnostics turn off by themselves after 24 hours. “Stop” turns them off and deletes the entries in this browser, but not those already sent."
 }
