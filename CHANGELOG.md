@@ -1,0 +1,25 @@
+# Changelog
+
+Stand: 24.12.2026. Die Versionen folgen Semantic Versioning. Ältere Versionen stehen in der Git-Historie.
+
+## 1.19.0 (24.12.2026)
+
+- Das Spiel startet auch bei hängendem Netz sofort aus dem Cache.
+- Eine neue Version meldet sich auf der Startseite und wechselt nie mitten in der Partie.
+- Content-Security-Policy, dafür liegt das Skript jetzt in `game.js`.
+- Ein Fehler beim Zeichnen hält das Spiel nicht mehr an.
+
+## 1.18.0 (24.12.2026)
+
+- Startseite mit Größe, Bestwert und „Spielen“; Erfolge und Labor als eigene Ansichten.
+- Schmales Feld als Wahl für alle Größen.
+
+## 1.17.0 (24.12.2026)
+
+- Gehaltener Stein und 3 Vorschau-Steine im Vollbild sichtbar, Spiegeltaste auf Touch.
+- Anlauf und Wiederholung der Tasten, ein Timer je Finger, Landeverzögerung ab Bodenkontakt.
+
+## 1.16.0 (23.12.2026)
+
+- Die laufende Partie wird gesichert und lässt sich fortsetzen.
+- Datenschutztext zur Diagnose richtiggestellt.

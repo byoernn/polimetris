@@ -1,6 +1,6 @@
 # Polimetris
 
-Stand: 23.12.2026 · Status: veröffentlicht
+Stand: 24.12.2026 · Status: veröffentlicht
 
 **Spielen:** https://polimetris.byoernn.workers.dev/
 
@@ -11,7 +11,8 @@ Polimetris ist ein Fallblock-Puzzle mit Polyominos der Größe 4 bis 8. Größe 
 1. Starte im Repo-Ordner einen lokalen Server: `python3 -m http.server 8000`.
 2. Öffne `http://localhost:8000` im Browser.
 3. Führe die Tests aus: `node tests/run.js --quick` (etwa 20 s) oder `node tests/run.js` (einige Minuten).
-4. Browsertests: `node tests/browser.js` (etwa 1 min, braucht `playwright` mit Chromium).
+4. Versionen und Betrieb: `node tests/betrieb.js` (etwa 1 s).
+5. Browsertests: `node tests/browser.js` (etwa 1 min, braucht `playwright` mit Chromium).
 
 Achtung: Wenn du `index.html` direkt als Datei öffnest, startet das Spiel nicht. Der Browser lädt dann die Sprachkataloge nicht.
 
@@ -22,6 +23,7 @@ Achtung: Wenn du `index.html` direkt als Datei öffnest, startet das Spiel nicht
 | [docs/README.md](docs/README.md) | Übersicht der Dokumente, offene Punkte |
 | [docs/spiel.md](docs/spiel.md) | Regeln, Punkte, Bildschirme, Bedienung, Autopilot, Ton, Diagnose, Erfolge |
 | [docs/architektur.md](docs/architektur.md) | Architektur nach arc42 |
+| [CHANGELOG.md](CHANGELOG.md) | Änderungen je Version |
 | [BEWEIS.md](BEWEIS.md) | Mathematische Beweise und ihre Grenzen |
 | [tests/ERGEBNIS.md](tests/ERGEBNIS.md) | Letztes Testergebnis |
 | [docs/schreibregeln.md](docs/schreibregeln.md) | Verweis auf die Schreibregeln aller TrueGames-Repos |

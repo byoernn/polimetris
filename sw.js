@@ -1,11 +1,12 @@
 // Service Worker von Polimetris: hält alle Dateien im Cache, damit das Spiel offline läuft.
 // Wenn sich eine ausgelieferte Datei ändert, VERSION hochzählen. Sonst behalten Geräte die alten Dateien.
-const VERSION = 'polimetris-v18';
+const VERSION = 'polimetris-1.19.0';
 const FILES = [
   './',
   'index.html',
   'data.js',
   'engine.js',
+  'game.js',
   'worker.js',
   'i18n/de.json',
   'i18n/en.json',
@@ -28,9 +29,13 @@ const FILES = [
   'icons/favicon-48.png'
 ];
 
+// Am HTTP-Cache vorbei laden, damit alle Dateien zur selben Version gehören.
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))));
 });
+
+// Die Seite schickt das, wenn die Person „Aktualisieren“ tippt.
+self.addEventListener('message', e => { if (e.data === 'skipWaiting') self.skipWaiting(); });
 
 self.addEventListener('activate', e => {
   e.waitUntil(
@@ -40,25 +45,16 @@ self.addEventListener('activate', e => {
   );
 });
 
+// Immer zuerst der Cache dieser Version, auch für die Seite selbst. So startet das Spiel bei hängendem Netz sofort,
+// und Seite, Skripte und Texte passen immer zusammen. Updates kommen über eine neue sw.js.
 self.addEventListener('fetch', e => {
-  const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-  if (req.mode === 'navigate') {
-    // Für die Seite selbst zuerst das Netz, damit Updates online ankommen.
-    e.respondWith(
-      fetch(req).then(res => {
-        const copy = res.clone();
-        caches.open(VERSION).then(c => c.put('index.html', copy));
-        return res;
-      }).catch(() => caches.match('index.html'))
-    );
-    return;
-  }
-  // Für Schriften, Icons und andere statische Dateien zuerst der Cache.
+  const req = e.request, url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.includes('/api/')) return;
+  const base = new URL('./', location.href).pathname;
+  const page = req.mode === 'navigate' && (url.pathname === base || url.pathname === base + 'index.html');
   e.respondWith(
-    caches.match(req).then(hit => hit || fetch(req).then(res => {
-      if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
-      return res;
-    }))
+    caches.open(VERSION)
+      .then(c => c.match(page ? 'index.html' : req, { ignoreSearch: true }))
+      .then(hit => hit || fetch(req))
   );
 });

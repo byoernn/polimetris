@@ -7,6 +7,8 @@
  "bestH": "Best: {b}",
  "lab": "Lab: the maths of the pieces",
  "privH": "Privacy",
+ "updT": "New version available.",
+ "updB": "Update",
  "board": "Playing field",
  "aRotL": "Rotate left",
  "aLeft": "Left",

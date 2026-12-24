@@ -69,9 +69,10 @@ Nicht Teil des Systems: Anmeldung, Online-Partien, Bestenlisten über Geräte hi
 | Engine | `engine.js` | Spiellogik ohne DOM: Geometrie, Matrix-Hash, Erzeugung, Steinsatz, Züge, Drehbox, Pfadsuche, Bewertung, Vorberechnung. Läuft im Browser, im Worker und in Node. |
 | Vorberechnete Daten | `data.js` | Freie Formen n = 4 bis 8 als Matrix-Hashes und Prüfergebnisse der Standardfelder, 21 KB. Erzeugt von `tools/precompute.js`. |
 | Prüf-Worker | `worker.js` | Führt die Vorberechnung für eigene Feldgrößen aus und meldet den Fortschritt. |
-| Oberfläche | `index.html` | HTML, CSS und JavaScript in einer Datei, siehe Tabelle unten. |
+| Seite | `index.html` | HTML und CSS, ohne Skript im HTML. |
+| Oberfläche | `game.js` | Partie, Zeichnen, Ton, Eingabe, Ansichten, siehe Tabelle unten. |
 | Sprachkataloge | `i18n/de.json`, `i18n/en.json` | Alle Texte für Spielende, auch Erfolge, Stufen und Statistiken. Je Sprache dieselben Schlüssel. |
-| Service Worker | `sw.js` | Hält alle Dateien im Cache. Navigation: erst Netz, dann Cache. Andere Dateien: erst Cache. |
+| Service Worker | `sw.js` | Hält alle Dateien einer Version im Cache und liefert immer zuerst aus dem Cache, auch die Seite selbst. |
 | Manifest | `manifest.json` | Name, Icons, Vollbild, Hochformat, Store-Screenshots. |
 | Vorberechner | `tools/precompute.js` | Schreibt `data.js` neu. |
 | Testsuite | `tests/run.js` | Prüft Engine und `data.js`, schreibt `tests/ERGEBNIS.md`. |
@@ -79,12 +80,12 @@ Nicht Teil des Systems: Anmeldung, Online-Partien, Bestenlisten über Geräte hi
 | Diagnose-Modul | `vendor/truegames-core/` | Unveränderte Kopie von `createDiag()`, `saveFile()` und `redact()` aus `truegames-core` 0.8.0. Siehe `vendor/truegames-core/README.md`. |
 | Medien | `icons/`, `fonts/`, `store/` | App-Icons, Schriften (OFL), Katalogbilder. |
 
-### Teile von `index.html`
+### Teile von `game.js`
 
 | Teil | Aufgabe |
 | --- | --- |
 | `I18N`, `t(key, params)` | lädt die Sprachkataloge und setzt Texte ein |
-| Spielschleife `loop` | Fallen, Landeverzögerung, Autopilot, Abräum-Phase |
+| Spielschleife `loop`, `frame` | `loop` fängt Fehler ab und pausiert nach 30 Fehlern in Folge; `frame`: Fallen, Landeverzögerung, Autopilot, Abräum-Phase |
 | `lock`, `clearDone` | Stein ablegen, Punkte und Kombo zählen, Reihen entfernen |
 | `draw`, `tile` | Feld, Geist, Hinweis-Pfad und Abräum-Animation zeichnen |
 | `fx` | Funken, Schriftzug und XP-Staub; Staub auf eigener Ebene `#fxc` über der ganzen Seite |
@@ -116,7 +117,7 @@ Nicht Teil des Systems: Anmeldung, Online-Partien, Bestenlisten über Geräte hi
 
 ### Spielstart
 
-1. Die Seite lädt `data.js`, dann `engine.js`, dann ihr eigenes Skript.
+1. Die Seite lädt `data.js`, dann `engine.js`, dann `game.js`.
 2. Das Skript lädt `i18n/de.json` und `i18n/en.json`. Wenn das nicht gelingt, zeigt die Überlagerung den Fehler, und das Spiel startet nicht.
 3. `setup()` zeigt „Rechne …“ und baut mit `build(n, mode)` den Steinsatz aus den Hashes in `data.js`.
 4. `precheck()` sucht das Prüfergebnis in `data.js`.
@@ -154,9 +155,13 @@ Die angezeigte Punktzahl ist `G.score` minus die Punkte des Staubs, der noch fli
 
 ### Neue Version
 
-1. Der Inhaber pusht nach `main`.
-2. GitHub Pages liefert die neuen Dateien nach 1 bis 2 Minuten aus.
-3. Der Browser lädt `sw.js` neu. Weil `VERSION` neu ist, legt der Service Worker einen neuen Cache an und löscht alte `polimetris-`-Caches.
+1. Der Inhaber pusht nach `main`. Workers Builds liefert die neuen Dateien aus.
+2. Der Browser lädt `sw.js` neu, beim Öffnen und höchstens einmal pro Stunde bei der Rückkehr zum Spiel.
+3. Weil `VERSION` neu ist, lädt der neue Service Worker alle Dateien am HTTP-Cache vorbei in einen neuen Cache. Dann wartet er.
+4. Die Startseite zeigt „Neue Version verfügbar“.
+5. Wenn die Person „Aktualisieren“ tippt oder alle Fenster des Spiels schließt, übernimmt der neue Service Worker. Er löscht alte `polimetris-`-Caches.
+
+Bis dahin läuft die alte Version vollständig weiter. Eine Partie bleibt gesichert.
 
 ## 7. Verteilungssicht
 
@@ -166,7 +171,7 @@ Die angezeigte Punktzahl ist `G.score` minus die Punkte des Staubs, der noch fli
 | GitHub Pages `https://byoernn.github.io/polimetris/` | ausgelieferte Seite unter der alten Adresse; eigener Speicher, darum getrennter Spielstand |
 | Cloudflare Worker `https://polimetris.byoernn.workers.dev/` | ausgelieferte Seite unter eigener Origin; Konfiguration in `wrangler.toml`, ausgeschlossene Dateien in `.assetsignore` |
 | Gerät der spielenden Person | Cache des Service Workers, `localStorage` |
-| Claude-Artefakt | Kopie von `index.html`, `engine.js`, `data.js`, `worker.js`, `sw.js`, `i18n/`, `vendor/` und Medien zur Vorschau |
+| Claude-Artefakt | Kopie von `index.html`, `game.js`, `engine.js`, `data.js`, `worker.js`, `sw.js`, `i18n/`, `vendor/` und Medien zur Vorschau |
 
 Einrichtung von GitHub Pages: Settings → Pages → Source „Deploy from a branch“, Branch `main`, Ordner `/ (root)`.
 
@@ -216,7 +221,7 @@ Polimetris folgt dem Diagnose-Standard von `truegames-core` (`docs/diagnose.md`)
 - Wenn das Spiel unter `*.workers.dev` läuft, sendet `createDiag()` bei laufender Diagnose alle 10 s an `/api/v1/diag`. Auf GitHub Pages läuft es mit `endpoint: null` und sendet nichts selbst.
 - „Datei speichern“ lädt die Datei `truegames-diag-polimetris-<Lauf-ID>.json` herunter. In der TrueGames-App ab Version 2 geht die Datei mit `saveFile()` an die App. In App-Version 1 gehen die Einträge als `diag` an `window.TrueGames`, dort gibt das Modul neue Einträge auch alle 10 s an die App.
 
-Resource: `service.name` = `polimetris`, `service.version` = `APP_VERSION` aus `index.html`, `truegames.run`, `truegames.core.version`, `browser.language`.
+Resource: `service.name` = `polimetris`, `service.version` = `APP_VERSION` aus `game.js`, `truegames.run`, `truegames.core.version`, `browser.language`.
 
 | Eintrag | Inhalt |
 | --- | --- |
@@ -229,7 +234,13 @@ Resource: `service.name` = `polimetris`, `service.version` = `APP_VERSION` aus `
 | Messwert `ai.think`, `ai.think.max` | mittlere und längste Zeit der Pfadsuche pro Stein in ms, am Ende einer Partie |
 | `game.over` | Größe, Steinsatz, Anzahl Steine |
 
-Punkte, Bestwerte und Erfolge kommen nicht in die Diagnose. Wenn du `APP_VERSION` änderst, zähle auch `VERSION` in `sw.js` hoch.
+Punkte, Bestwerte und Erfolge kommen nicht in die Diagnose. Den Eintrag `loop.error` schreibt das Spiel höchstens 5 Mal, wenn ein Bild einen Fehler auslöst.
+
+### Sicherheit
+
+- Die Content-Security-Policy erlaubt nur eigene Skripte aus Dateien und keine fremden Server. Sie steht als Meta-Element in `index.html`.
+- `_headers` setzt sie auch als HTTP-Header, dazu `frame-ancestors 'none'`, `nosniff` und `no-referrer`. Darum lässt sich das Spiel nicht in fremde Seiten einbetten.
+- Für `/` setzt `cloudflare/index-route.js` dieselben Werte. `tests/betrieb.js` vergleicht beide.
 
 ### Sprachen
 
@@ -241,7 +252,7 @@ So fügst du eine Sprache hinzu:
 
 1. Kopiere `i18n/de.json` nach `i18n/<code>.json`, zum Beispiel `i18n/fr.json`.
 2. Übersetze alle Werte. Ändere die Schlüssel nicht.
-3. Ergänze den Code in `LANGS` in `index.html`.
+3. Ergänze den Code in `LANGS` in `game.js`.
 4. Ergänze im Auswahlfeld `#lang` eine Option.
 5. Ergänze die Datei in `FILES` in `sw.js` und zähle `VERSION` hoch.
 
@@ -254,6 +265,7 @@ So fügst du eine Sprache hinzu:
 
 - Wenn der Worker fehlt oder abbricht, rechnet die Seite die Vorberechnung selbst.
 - Wenn `localStorage` fehlt oder voll ist, läuft das Spiel ohne Speichern weiter.
+- Wenn die Sprachkataloge nach 15 s nicht da sind, zeigt die Startseite den Fehler und einen Knopf zum Neuladen.
 - Wenn die Web Audio API fehlt, bleibt das Spiel stumm.
 
 ### Zufall
@@ -280,6 +292,7 @@ Das Spiel nutzt `Math.random()`. Die Tests nutzen den Generator mulberry32 mit f
 | 23.12.2026 | Genau eine gesicherte Partie in `localStorage` | einfach und klein; Neuladen verliert nichts | eine Partie je Größe |
 | 24.12.2026 | Startseite, Erfolge und Labor als Ansichten in `index.html` | Einstieg ohne Lehrtext, gemeinsamer Code ohne Build-Schritt | eigene HTML-Datei für das Labor |
 | 24.12.2026 | Schmales Feld n + 1 als Wahl für alle Größen | mehr volle Reihen bei Größe 6 bis 8 ohne Sonderregel | Eingriff in den Beutel, eigene Regeln für große Steine |
+| 24.12.2026 | Seite zuerst aus dem Cache, Wechsel auf Wunsch der Person | Start bei hängendem Netz; Seite und Skripte passen immer zusammen | Seite zuerst aus dem Netz |
 
 ## 10. Qualitätsanforderungen
 
@@ -293,7 +306,8 @@ Das Spiel nutzt `Math.random()`. Die Tests nutzen den Generator mulberry32 mit f
 | Alle Größen folgen einem Regelwerk. | keine Sonderwerte; Spiegelsymmetrie im Steinsatz „frei“ |
 | `data.js` stimmt. | Neuberechnung ohne `data.js`, Vergleich Form für Form und Zahl für Zahl |
 | Das Spiel bleibt spielbar. | Simulation mit Autopilot je Größe |
-| Oberfläche, Offline, Pause, gesicherte Partie, Steuerung mit Touch, Startseite, Vollbild, Diagnose | `tests/browser.js` mit Playwright, 81 Prüfungen |
+| Oberfläche, Offline, Pause, gesicherte Partie, Steuerung mit Touch, Startseite, Vollbild, Diagnose | `tests/browser.js` mit Playwright, 88 Prüfungen |
+| Versionen, Cache-Liste, Header, Worker-Route | `tests/betrieb.js`, 11 Prüfungen |
 
 Stand der Testsuite: 167 Prüfungen, alle bestanden ([tests/ERGEBNIS.md](../tests/ERGEBNIS.md)).
 
@@ -301,17 +315,18 @@ So führst du die Tests aus:
 
 1. Führe `node tests/run.js --quick` aus (etwa 20 s).
 2. Führe vor einer Veröffentlichung `node tests/run.js` aus (einige Minuten). Der Lauf schreibt `tests/ERGEBNIS.md`.
-3. Wenn du `index.html`, `sw.js`, `i18n/` oder `vendor/` änderst, führe `node tests/browser.js` aus (etwa 1 min). Einzelne Teile startest du mit `basis`, `partie`, `handy`, `steuerung` oder `start`. Der Test startet einen eigenen Webserver und braucht das Paket `playwright` mit Chromium.
+3. Führe nach jeder Änderung an ausgelieferten Dateien `node tests/betrieb.js` aus.
+4. Wenn du `index.html`, `game.js`, `sw.js`, `i18n/` oder `vendor/` änderst, führe `node tests/browser.js` aus (etwa 1 min). Einzelne Teile startest du mit `basis`, `partie`, `handy`, `steuerung`, `start` oder `betrieb`. Der Test startet einen eigenen Webserver und braucht das Paket `playwright` mit Chromium.
 
 ## 11. Risiken und technische Schulden
 
 | Risiko | Gegenmaßnahme |
 | --- | --- |
 | Eine Änderung an `engine.js` macht `data.js` ungültig. | Tests vergleichen `data.js` mit einer Neuberechnung. Führe nach jeder Änderung `node tools/precompute.js` aus. |
-| `VERSION` in `sw.js` bleibt alt, Geräte behalten alte Dateien. | Zähle `VERSION` bei jeder Änderung einer ausgelieferten Datei hoch. |
+| Eine Versionsnummer bleibt alt, Geräte behalten alte Dateien. | `tests/betrieb.js` vergleicht `version.txt`, `game.js`, `sw.js`, `index.html` und `CHANGELOG.md`. Den Vergleich mit der ausgelieferten Version machst du selbst. |
 | Größen 6 bis 8 sind sehr schwer. | Beobachten. Eine Sonderregel darf es nicht geben. Siehe offene Punkte in [README.md](README.md). |
 | Eigene große Felder bei n = 8 brauchen einige Sekunden. | Die Prüfung läuft im Worker. Die Seite bleibt bedienbar. |
-| `index.html` ist groß (etwa 70 KB in einer Datei). | Vorschlag: Oberfläche bei Bedarf in Module teilen. |
+| `game.js` ist groß (etwa 48 KB in einer Datei). | Vorschlag: Oberfläche bei Bedarf in Module teilen. |
 | Wenn die Sprachkataloge nicht laden, startet das Spiel nicht. Das betrifft auch das Öffnen als Datei (`file://`). | Der Service Worker hält die Kataloge im Cache. Starte lokal immer mit einem Webserver. |
 | Die Kopie des Diagnose-Moduls veraltet, wenn `truegames-core` sich ändert. | Version und Commit stehen in `vendor/truegames-core/README.md`. Vergleiche bei neuen Kernversionen. |
 

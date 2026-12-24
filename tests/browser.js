@@ -14,18 +14,20 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applic
 // Einfacher Webserver für die Dateien des Repos
 function serve() {
   const srv = http.createServer((req, res) => {
+    if (srv.hang) return; // hängendes Netz: nie antworten
     let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (p.endsWith('/')) p += 'index.html';
     const f = path.join(ROOT, path.normalize(p));
     if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
     res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' });
+    if (srv.next && p === '/sw.js') { res.end(fs.readFileSync(f, 'utf8').replace(/polimetris-[\d.]+/, 'polimetris-99.0.0')); return; }
     fs.createReadStream(f).pipe(res);
   });
   return new Promise((ok) => srv.listen(0, '127.0.0.1', () => ok(srv)));
 }
 
 // Ohne Angabe laufen alle Teile. Mit Namen nur diese, zum Beispiel: node tests/browser.js basis handy
-const PARTS = ['basis', 'partie', 'handy', 'steuerung', 'start'], want = process.argv.slice(2);
+const PARTS = ['basis', 'partie', 'handy', 'steuerung', 'start', 'betrieb'], want = process.argv.slice(2);
 if (want.some((x) => !PARTS.includes(x))) { console.error('Teile: ' + PARTS.join(', ')); process.exit(2); }
 const part = (x) => !want.length || want.includes(x);
 
@@ -311,6 +313,45 @@ const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hidden, i
       await g.tap('#hplay'); await g.waitForTimeout(200); await shot('spiel8');
       await g.goBack(); await g.waitForTimeout(200);
       check('Zurück-Geste im Spiel: Startseite mit „Weiterspielen“', (await vis('#start')) && (await $t(g, 'hplay')) === 'Weiterspielen');
+      await k.close();
+    }
+
+    if (part('betrieb')) {
+      console.log('Betrieb');
+      const k = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'de-DE' });
+      const g = await k.newPage(); watch(g);
+      await g.goto(URL0); await ready(g);
+      await g.evaluate(() => navigator.serviceWorker.ready); await g.waitForFunction(() => navigator.serviceWorker.controller);
+      check('Erster Start: kein Hinweis auf neue Version', await hidden(g, 'upd'));
+      check('CSP blockiert eingeschleustes Skript', await g.evaluate(() => { const s = document.createElement('script'); s.textContent = 'window.boese=1'; document.body.append(s); return !window.boese; }));
+      errs.splice(0, errs.length, ...errs.filter((e) => !/Content Security Policy/.test(e)));
+
+      srv.hang = true; const t0 = Date.now();
+      await g.reload({ waitUntil: 'commit' }); await ready(g);
+      check('Start bei hängendem Netz unter 3 s', Date.now() - t0 < 3000, Date.now() - t0);
+      srv.hang = false; srv.closeAllConnections();
+
+      // Fehler beim Zeichnen: Das Spiel läuft danach weiter.
+      await g.goto(URL0); await ready(g); await g.waitForFunction(() => !document.getElementById('hplay').disabled);
+      await g.click('#hplay');
+      const moves = await g.evaluate(async () => {
+        const P = CanvasRenderingContext2D.prototype, old = P.fillRect, wait = (ms) => new Promise((o) => setTimeout(o, ms)); let n = 0;
+        P.fillRect = () => { throw new Error('Test'); }; await wait(150);
+        P.fillRect = function (...a) { n++; return old.apply(this, a); }; await wait(200); P.fillRect = old; return n;
+      });
+      check('Schleife übersteht Fehler beim Zeichnen', moves > 0 && await hidden(g, 'ov'), moves);
+      await g.keyboard.press('Space'); await g.keyboard.press('p'); await g.click('#ovb2');
+
+      srv.next = true;
+      await g.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()));
+      await g.waitForFunction(() => !document.getElementById('upd').hidden, null, { timeout: 8000 });
+      check('Neue Version meldet sich auf der Startseite', await g.locator('#updb').isVisible());
+      await Promise.all([g.waitForEvent('load'), g.click('#updb')]); await ready(g);
+      const keys = await g.evaluate(() => caches.keys());
+      check('Aktualisieren lädt neu, nur der neue Cache bleibt', keys.length === 1 && keys[0] === 'polimetris-99.0.0', keys);
+      await g.waitForFunction(() => !document.getElementById('hplay').disabled);
+      check('Partie übersteht die Aktualisierung', (await $t(g, 'hplay')) === 'Weiterspielen');
+      srv.next = false;
       await k.close();
     }
 

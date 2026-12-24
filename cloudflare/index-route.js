@@ -3,6 +3,12 @@
 // - Pfade auf "/": index.html aus dem Ordner liefern.
 const SERVICE = 'polimetris';
 const LIMIT = 64 * 1024;
+// Dieselben Werte stehen in _headers für direkt ausgelieferte Dateien. tests/betrieb.js vergleicht beide.
+const HEADERS = {
+  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+};
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 
@@ -37,7 +43,9 @@ export default {
     }
     if (url.pathname.endsWith('/')) {
       url.pathname += 'index.html';
-      return env.ASSETS.fetch(new Request(url, request));
+      const res = await env.ASSETS.fetch(new Request(url, request)), headers = new Headers(res.headers);
+      for (const [k, v] of Object.entries(HEADERS)) headers.set(k, v);
+      return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
     }
     return new Response('Nicht gefunden', { status: 404 });
   },
