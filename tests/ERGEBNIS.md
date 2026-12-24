@@ -1,8 +1,8 @@
 # Testergebnis
 
-Erzeugt von `node tests/run.js` am 2026-12-21. Die Sätze stehen in [BEWEIS.md](../BEWEIS.md).
+Erzeugt von `node tests/run.js` am 2026-12-24. Die Sätze stehen in [BEWEIS.md](../BEWEIS.md).
 
-**162 von 162 Prüfungen bestanden.**
+**167 von 167 Prüfungen bestanden.**
 
 ## Satz 3: Anzahlen
 
@@ -39,7 +39,7 @@ Erzeugt von `node tests/run.js` am 2026-12-21. Die Sätze stehen in [BEWEIS.md](
 - ✅ Redelmeier n = 8: 2725 feste Formen
 - ✅ Redelmeier n = 9: 9910 feste Formen
 - ✅ Redelmeier n = 10: 36446 feste Formen
-- ✅ n = 8: gleiche 369 Klassen wie die Erzeugung (369 Klassen, 114 ms)
+- ✅ n = 8: gleiche 369 Klassen wie die Erzeugung (369 Klassen, 97 ms)
 
 ## Satz 1: Erzeugung
 
@@ -116,38 +116,38 @@ Erzeugt von `node tests/run.js` am 2026-12-21. Die Sätze stehen in [BEWEIS.md](
 - ✅ frei, n = 6: data.js gleich der Neuberechnung im Standardfeld
 - ✅ frei, n = 7: data.js gleich der Neuberechnung im Standardfeld
 - ✅ frei, n = 8: data.js gleich der Neuberechnung im Standardfeld
-- ✅ Spielstart aus data.js für n = 4..8, beide Modi: gleiche Steine, Prüfung ohne Suche (373 ms für alle zusammen)
+- ✅ Spielstart aus data.js für n = 4..8, beide Modi: gleiche Steine, Prüfung ohne Suche (269 ms für alle zusammen)
 
 ## Vorberechnung
 
 - ✅ einseitig, n = 4: Standardfeld 10 × 20 spielbar (4417 Zustände, 8 ms)
 - ✅ einseitig, n = 4: Breite 3 < Ausdehnung wird abgelehnt
 - ✅ einseitig, n = 4: Höhe 9 wird abgelehnt
-- ✅ einseitig, n = 5: Standardfeld 12 × 24 spielbar (16142 Zustände, 30 ms)
+- ✅ einseitig, n = 5: Standardfeld 12 × 24 spielbar (16142 Zustände, 21 ms)
 - ✅ einseitig, n = 5: Breite 4 < Ausdehnung wird abgelehnt
 - ✅ einseitig, n = 5: Höhe 11 wird abgelehnt
-- ✅ einseitig, n = 6: Standardfeld 14 × 28 spielbar (72063 Zustände, 151 ms)
+- ✅ einseitig, n = 6: Standardfeld 14 × 28 spielbar (72063 Zustände, 100 ms)
 - ✅ einseitig, n = 6: Breite 5 < Ausdehnung wird abgelehnt
 - ✅ einseitig, n = 6: Höhe 13 wird abgelehnt
-- ✅ einseitig, n = 7: Standardfeld 16 × 32 spielbar (306765 Zustände, 688 ms)
+- ✅ einseitig, n = 7: Standardfeld 16 × 32 spielbar (306765 Zustände, 453 ms)
 - ✅ einseitig, n = 7: Breite 6 < Ausdehnung wird abgelehnt
 - ✅ einseitig, n = 7: Höhe 15 wird abgelehnt
-- ✅ einseitig, n = 8: Standardfeld 18 × 36 spielbar (1392846 Zustände, 3262 ms)
+- ✅ einseitig, n = 8: Standardfeld 18 × 36 spielbar (1392846 Zustände, 2193 ms)
 - ✅ einseitig, n = 8: Breite 7 < Ausdehnung wird abgelehnt
 - ✅ einseitig, n = 8: Höhe 17 wird abgelehnt
-- ✅ frei, n = 4: Standardfeld 10 × 20 spielbar (6354 Zustände, 14 ms)
+- ✅ frei, n = 4: Standardfeld 10 × 20 spielbar (6354 Zustände, 8 ms)
 - ✅ frei, n = 4: Breite 3 < Ausdehnung wird abgelehnt
 - ✅ frei, n = 4: Höhe 9 wird abgelehnt
-- ✅ frei, n = 5: Standardfeld 12 × 24 spielbar (21508 Zustände, 55 ms)
+- ✅ frei, n = 5: Standardfeld 12 × 24 spielbar (21508 Zustände, 35 ms)
 - ✅ frei, n = 5: Breite 4 < Ausdehnung wird abgelehnt
 - ✅ frei, n = 5: Höhe 11 wird abgelehnt
-- ✅ frei, n = 6: Standardfeld 14 × 28 spielbar (84356 Zustände, 210 ms)
+- ✅ frei, n = 6: Standardfeld 14 × 28 spielbar (84356 Zustände, 145 ms)
 - ✅ frei, n = 6: Breite 5 < Ausdehnung wird abgelehnt
 - ✅ frei, n = 6: Höhe 13 wird abgelehnt
-- ✅ frei, n = 7: Standardfeld 16 × 32 spielbar (338294 Zustände, 890 ms)
+- ✅ frei, n = 7: Standardfeld 16 × 32 spielbar (338294 Zustände, 620 ms)
 - ✅ frei, n = 7: Breite 6 < Ausdehnung wird abgelehnt
 - ✅ frei, n = 7: Höhe 15 wird abgelehnt
-- ✅ frei, n = 8: Standardfeld 18 × 36 spielbar (1461578 Zustände, 4372 ms)
+- ✅ frei, n = 8: Standardfeld 18 × 36 spielbar (1461578 Zustände, 2925 ms)
 - ✅ frei, n = 8: Breite 7 < Ausdehnung wird abgelehnt
 - ✅ frei, n = 8: Höhe 17 wird abgelehnt
 
@@ -193,6 +193,14 @@ Erzeugt von `node tests/run.js` am 2026-12-21. Die Sätze stehen in [BEWEIS.md](
 - ✅ n = 6: gespiegelte Lage dreht sich exakt gespiegelt (152 Zufallslagen)
 - ✅ n = 7: gespiegelte Lage dreht sich exakt gespiegelt (153 Zufallslagen)
 - ✅ n = 8: gespiegelte Lage dreht sich exakt gespiegelt (152 Zufallslagen)
+
+## Schmales Feld
+
+- ✅ n = 4: Feld 5 × 20 besteht alle Prüfungen
+- ✅ n = 5: Feld 6 × 24 besteht alle Prüfungen
+- ✅ n = 6: Feld 7 × 28 besteht alle Prüfungen
+- ✅ n = 7: Feld 8 × 32 besteht alle Prüfungen
+- ✅ n = 8: Feld 9 × 36 besteht alle Prüfungen
 
 ## Simulation
 

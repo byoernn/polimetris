@@ -1,7 +1,7 @@
 // Browsertests für Polimetris mit Playwright.
 // Start: node tests/browser.js   (braucht das Paket playwright mit Chromium)
 // Startet einen eigenen Webserver auf einem freien Port und prüft Oberfläche, Sprachen,
-// Pause, Spielende, gesicherte Partie, Steuerung, Handy-Ansicht, Offline-Start und Diagnose. Exit-Code 1 bei Fehlern.
+// Startseite, Pause, Spielende, gesicherte Partie, Steuerung, Handy-Ansicht, Offline-Start und Diagnose. Exit-Code 1 bei Fehlern.
 'use strict';
 const http = require('http');
 const fs = require('fs');
@@ -24,6 +24,11 @@ function serve() {
   return new Promise((ok) => srv.listen(0, '127.0.0.1', () => ok(srv)));
 }
 
+// Ohne Angabe laufen alle Teile. Mit Namen nur diese, zum Beispiel: node tests/browser.js basis handy
+const PARTS = ['basis', 'partie', 'handy', 'steuerung', 'start'], want = process.argv.slice(2);
+if (want.some((x) => !PARTS.includes(x))) { console.error('Teile: ' + PARTS.join(', ')); process.exit(2); }
+const part = (x) => !want.length || want.includes(x);
+
 let pass = 0, fail = 0;
 function check(name, cond, info) {
   if (cond) { pass++; console.log('  ok  ' + name); } else { fail++; console.log('  FEHLER  ' + name + (info !== undefined ? ' · ' + JSON.stringify(info) : '')); }
@@ -44,6 +49,7 @@ const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hidden, i
     p.on('request', (r) => { if (!r.url().startsWith(URL0) && !r.url().startsWith('data:') && !r.url().startsWith('blob:')) ext.push(r.url()); });
   };
   try {
+    if (part('basis')) {
     console.log('Start und Sprachen');
     const c = await b.newContext({ viewport: { width: 1280, height: 900 }, locale: 'de-DE', acceptDownloads: true });
     const p = await c.newPage(); watch(p);
@@ -52,14 +58,16 @@ const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hidden, i
     check('Deutsch nach Browsersprache', (await p.evaluate(() => document.documentElement.lang)) === 'de');
     check('Vorprüfung meldet spielbar', /spielbar/.test(await $t(p, 'verdict')), await $t(p, 'verdict'));
     check('Service Worker aktiv', await p.evaluate(async () => !!(await navigator.serviceWorker.ready).active));
+    await p.click('#opts summary');
     await p.selectOption('#lang', 'en');
     check('Umschalten auf Englisch', (await p.evaluate(() => document.documentElement.lang)) === 'en');
     await p.reload(); await ready(p);
     check('Sprache bleibt nach Neuladen', (await p.evaluate(() => document.documentElement.lang)) === 'en');
+    await p.click('#opts summary');
     await p.selectOption('#lang', 'de');
 
     console.log('Pause und Spielende');
-    await p.click('#pz2'); await p.waitForTimeout(200);
+    await p.click('#hplay'); await p.waitForTimeout(200);
     check('Spiel startet', await hidden(p, 'ov'));
     await p.click('#pz2'); await p.waitForTimeout(200);
     check('Pause zeigt Überlagerung', !(await hidden(p, 'ov')));
@@ -72,6 +80,8 @@ const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hidden, i
 
     console.log('Diagnose: Schalter, Band, Datei');
     check('Diagnose standardmäßig aus', (await hidden(p, 'diagbar')) && (await p.evaluate(() => localStorage.getItem('truegames.diag.v1'))) === null);
+    await p.click('#ovb2'); await p.waitForTimeout(100);
+    check('Vom Spielende zurück zur Startseite', await p.locator('#hplay').isVisible() && !(await p.locator('#boardcase').isVisible()));
     await p.check('#diagc'); await p.waitForTimeout(200);
     const band = await $t(p, 'diagt');
     check('Band mit Lauf-ID', !(await hidden(p, 'diagbar')) && /^Diagnose aktiv · [0-9A-Z]{10}$/.test(band), band);
@@ -114,9 +124,10 @@ const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hidden, i
       check(`App ${api}: Hinweis angezeigt`, (await $t(q, 'toast')).length > 0);
       await a.close();
     }
+    }
 
-    console.log('Partie sichern');
-    {
+    if (part('partie')) {
+      console.log('Partie sichern');
       const k = await b.newContext({ viewport: { width: 1280, height: 900 }, locale: 'de-DE' });
       const g = await k.newPage(); watch(g);
       const load = async () => { await g.goto(URL0); await ready(g); await g.waitForFunction(() => !document.getElementById('ovb').hidden); };
@@ -127,21 +138,21 @@ const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hidden, i
       await k.addInitScript(() => { if (!localStorage.getItem('polimetris.settings')) { localStorage.setItem('polimetris.settings', JSON.stringify({ cfg: { n: 4, mode: 'einseitig', W: 10, H: 20, auto: true }, opt: { hint: true, fair: true, snd: true } })); localStorage.setItem('polimetris.best', '{"4-einseitig-10x20":777}'); } });
       await load();
       check('Alter Stand ohne Partie startet mit „Bereit“', (await $t(g, 'ovt')) === 'Bereit' && (await game()) === null);
-      await g.click('#ovb'); await g.keyboard.press('c');
+      await g.click('#hplay'); await g.keyboard.press('c');
       for (let i = 0; i < 4; i++) await g.keyboard.press('Space');
       await g.keyboard.press('ArrowLeft'); await g.keyboard.press('p');
       const s1 = await game();
       check('Pause sichert die Partie', s1 && s1.pieces === 4 && s1.score > 0 && s1.hold !== null, s1);
       await load();
-      check('Nach Neuladen „Weiterspielen“ und „Neues Spiel“', (await $t(g, 'ovb')) === 'Weiterspielen' && (await $t(g, 'ovb2')) === 'Neues Spiel' && !(await hidden(g, 'ovb2')));
-      await g.click('#ovb'); await g.keyboard.press('p');
+      check('Nach Neuladen „Weiterspielen“ und „Neues Spiel“', (await $t(g, 'hplay')) === 'Weiterspielen' && !(await hidden(g, 'hnew')));
+      await g.click('#hplay'); await g.keyboard.press('p');
       const s2 = await game();
       check('Weiterspielen stellt alles wieder her', board(s1) === board(s2), [board(s1), board(s2)]);
       await g.keyboard.press('p'); await g.keyboard.press('Space');
       await load();
       check('Neuladen ohne Pause behält die Partie', (await $t(g, 'ovt')) === 'Partie gesichert' && (await game()).pieces === 5);
-      await g.locator('#n').fill('5'); await ready(g); await g.waitForFunction(() => document.getElementById('ovt').textContent === 'Bereit');
-      await g.locator('#n').fill('4'); await g.waitForFunction(() => document.getElementById('ovt').textContent === 'Partie gesichert');
+      await g.click('#sizes [data-n="5"]'); await ready(g); await g.waitForFunction(() => document.getElementById('ovt').textContent === 'Bereit');
+      await g.click('#sizes [data-n="4"]'); await g.waitForFunction(() => document.getElementById('ovt').textContent === 'Partie gesichert');
       check('Andere Größe ansehen verwirft die Partie nicht', (await game()).pieces === 5);
 
       // Abräum-Phase: unterste Reihe bis auf die Zellen des fallenden Steins füllen.
@@ -153,12 +164,12 @@ const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hidden, i
         F.B[x.H - 1] = F.B[x.H - 1].map((_, i) => (own.has(i + ',' + (x.H - 1)) ? 0 : 1));
         return { ...x, B: F.B };
       }, s3);
-      await put(s4); await load(); await g.click('#ovb');
+      await put(s4); await load(); await g.click('#hplay');
       // Drücken und lesen im selben Schritt, damit die Phase sicher noch läuft
       const mid = await g.evaluate(() => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true })); return JSON.parse(localStorage.getItem('polimetris.game')); });
       await load();
       check('Abräum-Phase wird gesichert', mid.clr && mid.clr.rows.length === 1 && mid.lines === s3.lines + 1, mid.clr);
-      await g.click('#ovb'); await g.waitForTimeout(700); await g.keyboard.press('p');
+      await g.click('#hplay'); await g.waitForTimeout(700); await g.keyboard.press('p');
       const s5 = await game();
       check('Abräum-Phase läuft nach dem Laden zu Ende', !s5.clr && s5.cur && s5.lines === mid.lines && !s5.B.some((r) => r.every(Boolean)));
 
@@ -166,7 +177,7 @@ const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hidden, i
         await put(bad); await load();
         check(`Ungültige Partie (${name}): „Bereit“`, (await $t(g, 'ovt')) === 'Bereit');
       }
-      await put(s3); await load(); await g.click('#ovb2');
+      await put(s3); await load(); await g.click('#hnew');
       check('„Neues Spiel“ beginnt von vorn', (await hidden(g, 'ov')) && (await game()).pieces === 0);
       for (let i = 0; i < 80 && (await hidden(g, 'ov')); i++) { await g.keyboard.press('Space'); if (i % 10 === 9) await g.waitForTimeout(500); }
       check('Spielende löscht die gesicherte Partie', (await $t(g, 'ovt')) === 'Spiel vorbei' && (await game()) === null);
@@ -174,13 +185,14 @@ const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hidden, i
       await k.close();
     }
 
+    if (part('handy')) {
     console.log('Handy');
     const m = await b.newContext({ ...devices['Pixel 7'], locale: 'de-DE' });
     const q = await m.newPage(); watch(q);
     await q.goto(URL0); await ready(q);
     check('Keine waagrechte Scrollleiste', (await q.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
     await q.evaluate(() => document.getElementById('diagc').click());
-    await q.tap('#ovb'); await q.waitForTimeout(600);
+    await q.tap('#hplay'); await q.waitForTimeout(600);
     check('Vollbild-Spielmodus', await q.evaluate(() => document.body.classList.contains('play')));
     const lay = await q.evaluate(() => [document.getElementById('diagbar').getBoundingClientRect().bottom, document.getElementById('mstat').getBoundingClientRect().top]);
     check('Band verdeckt die Spielleiste nicht', lay[0] <= lay[1], lay);
@@ -189,13 +201,14 @@ const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hidden, i
     await q.tap('#pz'); await q.waitForTimeout(300);
     check('Pause auf dem Handy', !(await hidden(q, 'ov')));
     await q.reload(); await ready(q); await q.waitForFunction(() => !document.getElementById('ovb').hidden);
-    check('Handy: „Weiterspielen“ nach Neuladen', (await $t(q, 'ovb')) === 'Weiterspielen');
-    await q.tap('#ovb'); await q.waitForTimeout(300);
+    check('Handy: „Weiterspielen“ nach Neuladen', (await $t(q, 'hplay')) === 'Weiterspielen');
+    await q.tap('#hplay'); await q.waitForTimeout(300);
     check('Handy: Tippen setzt die Partie im Vollbild fort', (await hidden(q, 'ov')) && await q.evaluate(() => document.body.classList.contains('play')));
     await m.close();
+    }
 
-    console.log('Steuerung');
-    {
+    if (part('steuerung')) {
+      console.log('Steuerung');
       const k = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'de-DE' });
       const g = await k.newPage(); watch(g);
       // Ohne echtes Vollbild, sonst lässt sich die Fenstergröße nicht ändern
@@ -208,7 +221,7 @@ const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hidden, i
         await g.evaluate((m) => { localStorage.setItem('polimetris.settings', JSON.stringify({ cfg: { n: 4, mode: m, W: 10, H: 20, auto: true }, opt: { hint: false, fair: true, snd: false } })); }, mode);
         await g.goto('about:blank'); await g.goto(URL0); await g.evaluate(() => localStorage.removeItem('polimetris.game'));
         await g.goto(URL0); await ready(g); await g.waitForFunction(() => document.getElementById('ovt').textContent === 'Bereit');
-        await g.tap('#ovb'); await g.waitForTimeout(150);
+        await g.tap('#hplay'); await g.waitForTimeout(150);
       };
       // Stand lesen: kurz pausieren, die Pause sichert die Partie
       const peek = async () => { await g.evaluate(() => document.getElementById('pz').click()); const x = await g.evaluate(() => JSON.parse(localStorage.getItem('polimetris.game'))); await g.evaluate(() => document.getElementById('ovb').click()); return x; };
@@ -261,6 +274,43 @@ const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hidden, i
         check(`${w}×${h}: Halten und Vorschau sichtbar, verdecken das Feld nicht`, (await painted('hold1')) && (await painted('nx3')) && !lap);
         if (process.env.SHOTS) await g.screenshot({ path: `${process.env.SHOTS}/${w}.png` });
       }
+      await k.close();
+    }
+
+    if (part('start')) {
+      console.log('Startseite');
+      const k = await b.newContext({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true, locale: 'de-DE' });
+      await k.addInitScript(() => { Element.prototype.requestFullscreen = undefined; });
+      const g = await k.newPage(); watch(g);
+      const shot = async (n) => { if (process.env.SHOTS) await g.screenshot({ path: `${process.env.SHOTS}/${n}.png` }); };
+      const bereit = () => g.waitForFunction(() => document.getElementById('ovt').textContent === 'Bereit');
+      const vis = (i) => g.locator(i).isVisible();
+      await g.goto(URL0); await bereit();
+      check('360×640: Titel, Größe, Bestwert und Spielen ohne Scrollen', await g.evaluate(() => ['h1', '#sizes', '#hbest', '#hplay'].every((i) => { const r = document.querySelector(i).getBoundingClientRect(); return r.width > 0 && r.top >= 0 && r.bottom <= innerHeight; })));
+      check('Startseite ohne Mathematik und ohne Feld', !(await vis('#cat')) && !(await vis('#pre')) && !(await vis('#boardcase')));
+      await shot('home');
+      await g.tap('#nav a[href="#labor"]'); await g.waitForTimeout(200);
+      check('Labor zeigt Prüfung und Katalog', (await vis('#cat')) && (await vis('#pre')) && !(await vis('#start')) && await g.evaluate(() => { const c = document.getElementById('catcv'); return c.width > 100 && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(Boolean); }));
+      await shot('labor');
+      await g.goBack(); await g.waitForTimeout(150);
+      check('Zurück-Geste führt zur Startseite', await vis('#start'));
+      await g.goto(URL0 + '#erfolge'); await g.reload(); await bereit();
+      check('Adresse #erfolge öffnet die Erfolge', (await vis('#achl')) && !(await vis('#start')));
+      await g.tap('.back'); await g.waitForTimeout(150);
+      for (const n of [4, 5, 6, 7, 8]) {
+        await g.tap(`#sizes [data-n="${n}"]`); await g.waitForTimeout(60); await bereit();
+        for (const [id, w] of [['#fn', n + 1], ['#fw', Math.max(10, 2 * n + 2)]]) {
+          await g.tap(id); await g.waitForTimeout(60);
+          await g.waitForFunction((x) => document.getElementById('ovt').textContent === 'Bereit' && document.getElementById('hs').textContent.includes(` ${x} ×`), w).catch(() => {});
+          check(`Größe ${n}: Feld mit Breite ${w} spielbar`, (await $t(g, 'hs')).includes(` ${w} ×`), await $t(g, 'hs'));
+        }
+      }
+      await g.tap('#fn'); await g.waitForTimeout(60); await bereit(); await shot('home8');
+      await g.reload(); await bereit();
+      check('Schmales Feld bleibt nach Neuladen', (await g.getAttribute('#fn', 'aria-pressed')) === 'true');
+      await g.tap('#hplay'); await g.waitForTimeout(200); await shot('spiel8');
+      await g.goBack(); await g.waitForTimeout(200);
+      check('Zurück-Geste im Spiel: Startseite mit „Weiterspielen“', (await vis('#start')) && (await $t(g, 'hplay')) === 'Weiterspielen');
       await k.close();
     }
 

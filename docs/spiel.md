@@ -64,19 +64,32 @@ Ein Stein bringt selbst keine Punkte. Punkte gibt es für das Fallenlassen und f
 
 ## 3. Bildschirme
 
-Das Spiel ist eine einzige Seite. Sie zeigt von oben nach unten:
+Das Spiel hat 4 Ansichten:
 
-1. **Kopf** mit Titel und Kurzbeschreibung.
-2. **Spielfeld** mit Leiste (Pause, Ton, Punkte, Reihen, Level, nächster Stein), Feld, Halten, Vorschau, Optionen und Einstellungen (Sprache, Größe n, Steinsatz, Feldgröße).
-3. **Vorberechnung:** Ergebnis jeder Prüfung und Ablageorte je Stein.
-4. **Katalog:** alle Steine des Steinsatzes. Ein Klick zeigt Drehlagen und Matrix-Hash.
-5. **Vergleich:** 2 Raster mit 5 × 5 Zellen. Das Spiel zeigt, ob die Formen gleich, orientierungsgleich, kongruent oder verschieden sind.
-6. **Erfolge:** Stufe, Statistiken, Erfolge.
-7. **So rechnet Polimetris:** 5 Karten zu Erzeugung, Matrix-Hash, Pfadsuche, Spielbarkeit sowie Beweis und Tests, mit Verweis auf [BEWEIS.md](../BEWEIS.md).
+1. **Startseite:** Titel, Größe 4 bis 8, normales oder schmales Feld, Bestwert, „Spielen“ oder „Weiterspielen“. Darunter liegen Einstellungen (Hinweis, Autopilot, Fairer Beutel, Ton, Diagnose, Steinsatz, eigene Feldgröße, Sprache) und die Links zu Erfolgen und Labor.
+2. **Partie:** Leiste (Pause, Ton, Punkte, Reihen, Level), Feld, gehaltener Stein und Vorschau.
+3. **Erfolge** (`#erfolge`): Stufe, Statistiken, Erfolge.
+4. **Labor** (`#labor`): die Mathematik der gewählten Größe.
+   - Vorberechnung: Ergebnis jeder Prüfung und Ablageorte je Stein.
+   - Katalog: alle Steine des Steinsatzes. Ein Klick zeigt Drehlagen und Matrix-Hash.
+   - Vergleich: 2 Raster. Das Spiel zeigt, ob die Formen gleich, orientierungsgleich, kongruent oder verschieden sind.
+   - „So rechnet Polimetris“: 5 Karten, mit Verweis auf [BEWEIS.md](../BEWEIS.md).
 
-Ganz unten steht der Fuß mit dem Datenschutztext zur Diagnose.
+Die Zurück-Geste führt aus jeder Ansicht zur Startseite. Ganz unten steht der Datenschutztext zur Diagnose zum Aufklappen.
 
-Eine Überlagerung auf dem Feld zeigt die Zustände „Rechne …“, „Bereit“, „Partie gesichert“, „Pause“, „Spiel vorbei“ und „Nicht spielbar“.
+In der Partie zeigt eine Überlagerung „Pause“ und „Spiel vorbei“. Die Zustände „Rechne …“, „Bereit“, „Partie gesichert“ und „Nicht spielbar“ zeigt die Startseite als Text.
+
+### Schmales Feld
+
+Das normale Feld ist max(10, 2n + 2) breit. Das schmale Feld ist n + 1 breit und gleich hoch. Beide Formeln gelten für jede Größe, alle Regeln bleiben gleich. Jedes Feld hat seinen eigenen Bestwert.
+
+Bei Größe 6 bis 8 fallen im schmalen Feld öfter volle Reihen, die Partien sind aber kürzer. Eine Simulation mit einem ungenauen Spieler und je 21 Partien ergab:
+
+| Größe | Partien ohne Reihe, normal | Partien ohne Reihe, schmal | Steine normal / schmal (Median) |
+| --- | --- | --- | --- |
+| 6 | 7 von 21 | 2 von 21 | 42 / 21 |
+| 7 | 14 von 21 | 4 von 21 | 43 / 20 |
+| 8 | 15 von 21 | 7 von 21 | 44 / 22 |
 
 ### Partie fortsetzen
 

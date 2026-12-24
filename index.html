@@ -159,18 +159,65 @@ footer{color:var(--mute);font-size:14px}
 #diagbar button{padding:4px 10px;font-size:13px;min-height:32px}
 body.diag{padding-top:44px}body.diag.play #boardcase{padding-top:calc(44px + max(8px,env(safe-area-inset-top,0px)))}
 footer .privacy{font-size:13px;opacity:.75;margin-top:10px}
+/* Ansichten: body[data-view] zeigt nur Teile, deren data-v die Ansicht nennt. */
+body[data-view=game] [data-v]:not([data-v=game]),body[data-view=home] [data-v]:not([data-v~=home]),body[data-view=lab] [data-v]:not([data-v~=lab]),body[data-view=ach] [data-v]:not([data-v~=ach]){display:none}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--sand);text-decoration:none}
+#home{display:grid;gap:16px;max-width:520px}
+body[data-view=home] header .wrap{max-width:520px}
+#start{padding:18px}#start h2{font-size:18px;color:var(--mute);margin:0 0 8px}
+#sizes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#sizes button{font:700 30px/1 "Chakra Petch",sans-serif;min-height:64px;padding:0}
+#sizes button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--sand);color:#1d0c06;border-color:transparent}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+#start p{margin:8px 0}#hbest{font:600 20px "Chakra Petch",sans-serif;color:var(--sand)}#hs{color:var(--mute);font-size:14px;min-height:1.5em}
+.big{display:grid;gap:8px;margin-top:12px}.big .pri{font:700 24px "Chakra Petch",sans-serif;min-height:64px}.big [hidden],#gest[hidden]{display:none}
+#start #gest{font-size:14px;margin-top:12px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+#nav{display:grid;grid-template-columns:1fr 1fr;gap:8px}#nav a{display:flex;align-items:center;justify-content:center;text-align:center;min-height:56px;padding:8px 12px;border-radius:14px;background:var(--case);color:var(--ink);text-decoration:none}
 #toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--sand);color:#1d0c06;font-weight:600;padding:12px 18px;border-radius:14px;box-shadow:0 10px 30px #000a;opacity:0;pointer-events:none;transition:opacity .25s;max-width:calc(100vw - 32px);z-index:9}
 #toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 </head>
-<body>
-<header class="band"><div class="wrap">
+<body data-view="home">
+<header class="band" data-v="home lab ach"><div class="wrap">
+<a class="back" href="#" data-v="lab ach">← <span data-i="menu">Zum Menü</span></a>
 <h1>Polimetris</h1>
-<p class="lede" data-i="lede">Fallende Polyominos in frei wählbarer Größe. Größe 4 liefert die sieben Tetrominos; jede andere Größe erzeugt ihren eigenen Steinsatz, und das Feld wird vorab darauf geprüft, ob es damit spielbar ist.</p>
+<p class="lede" data-v="home" data-i="lede">Fallende Steine aus 4 bis 8 Zellen. Fülle ganze Reihen.</p>
 </div></header>
 
-<section class="band" style="padding-top:12px"><div class="wrap" id="game">
+<main class="band" data-v="home" style="padding-top:12px"><div class="wrap" id="home">
+<div class="case" id="start">
+<h2 id="szh" data-i="size">Größe</h2>
+<div id="sizes" role="group" aria-labelledby="szh"></div>
+<p id="nv"></p>
+<div class="seg" role="group" data-ia="fieldL" aria-label="Feld"><button id="fw" data-i="fieldW">Normales Feld</button><button id="fn" data-i="fieldN">Schmales Feld</button></div>
+<p id="hbest"></p>
+<p id="hs" role="status"></p>
+<div class="big"><button class="pri" id="hplay"></button><button id="hnew" data-i="newGame">Neues Spiel</button></div>
+<p id="gest" class="lede" data-i="gest"></p>
+</div>
+<details class="case" id="opts"><summary data-i="settings">Einstellungen</summary>
+<div class="tg">
+<label><input type="checkbox" id="hint" checked> <span data-i="hint">Hinweis mit Pfad</span></label>
+<label><input type="checkbox" id="pilot"> <span data-i="pilot">Autopilot</span></label>
+<label><input type="checkbox" id="fair" checked> <span data-i="fair">Fairer Beutel</span></label>
+<label><input type="checkbox" id="sndc" checked> <span data-i="sound">Ton</span></label>
+<label><input type="checkbox" id="diagc"> <span data-i="diag">Diagnose</span></label>
+</div>
+<fieldset>
+<label class="full"><span class="lab" data-i="set">Steinsatz</span>
+<select id="mode"><option value="einseitig" data-i="modeOne">Einseitig: drehen, nicht spiegeln</option><option value="frei" data-i="modeFree">Frei: drehen und spiegeln</option></select></label>
+<label><span class="lab" data-i="width">Breite</span><input type="number" id="w" min="1" max="30" value="10"></label>
+<label><span class="lab" data-i="height">Höhe</span><input type="number" id="h" min="2" max="60" value="20"></label>
+<label class="full" style="display:flex;align-items:center;gap:8px;min-height:40px"><input type="checkbox" id="auto" checked> <span data-i="auto">Feldgröße automatisch</span></label>
+<label class="full"><span class="lab" data-i="lang">Sprache</span>
+<select id="lang"><option value="de">Deutsch</option><option value="en">English</option></select></label>
+</fieldset></details>
+<nav id="nav"><a href="#erfolge" data-i="achH">Erfolge</a><a href="#labor" data-i="lab">Labor: Mathematik der Steine</a></nav>
+</div></main>
+
+<section class="band" data-v="game" style="padding-top:12px"><div class="wrap" id="game">
 <div class="case" id="boardcase">
 <div id="mstat"><button id="pz" data-ia="aPause" aria-label="Pause">❚❚</button><button id="snd" aria-label="Ton aus" aria-pressed="true">🔊</button><span><span data-i="score">Punkte</span> <b id="msc">0</b></span><span><span data-i="lines">Reihen</span> <b id="mln">0</b></span><span><span data-i="level">Level</span> <b id="mlv">1</b></span><canvas id="nx1" aria-hidden="true"></canvas></div>
 <div id="well"><canvas id="cv" data-ia="board" aria-label="Spielfeld"></canvas>
@@ -199,32 +246,12 @@ footer .privacy{font-size:13px;opacity:.75;margin-top:10px}
 <div><span class="lab" data-i="hold">Halten</span><canvas id="hold"></canvas></div>
 <div><span class="lab" data-i="next">Nächste</span><canvas id="nx"></canvas></div>
 </div>
-<div class="tg">
-<label><input type="checkbox" id="hint" checked> <span data-i="hint">Hinweis mit Pfad</span></label>
-<label><input type="checkbox" id="pilot"> <span data-i="pilot">Autopilot</span></label>
-<label><input type="checkbox" id="fair" checked> <span data-i="fair">Fairer Beutel</span></label>
-<label><input type="checkbox" id="sndc" checked> <span data-i="sound">Ton</span></label>
-<label><input type="checkbox" id="diagc"> <span data-i="diag">Diagnose</span></label>
-</div>
 <p id="pinfo"></p>
-<div class="row" style="margin:0 0 14px"><button id="pz2">Pause</button></div>
-<fieldset>
-<legend data-i="settings">Einstellungen</legend>
-<label class="full" for="n"><span data-i="size">Größe</span>: <span id="nv">4 · Tetrominos</span></label>
-<input class="full" type="range" id="n" min="4" max="8" value="4" data-ia="size" aria-label="Größe">
-<label class="full"><span class="lab" data-i="set">Steinsatz</span>
-<select id="mode"><option value="einseitig" data-i="modeOne">Einseitig: drehen, nicht spiegeln</option><option value="frei" data-i="modeFree">Frei: drehen und spiegeln</option></select></label>
-<label><span class="lab" data-i="width">Breite</span><input type="number" id="w" min="1" max="30" value="10"></label>
-<label><span class="lab" data-i="height">Höhe</span><input type="number" id="h" min="2" max="60" value="20"></label>
-<label class="full" style="display:flex;align-items:center;gap:8px;min-height:40px"><input type="checkbox" id="auto" checked> <span data-i="auto">Feldgröße automatisch</span></label>
-<label class="full"><span class="lab" data-i="lang">Sprache</span>
-<select id="lang"><option value="de">Deutsch</option><option value="en">English</option></select></label>
-<button class="pri full" id="new" data-i="newGame">Neues Spiel</button>
-</fieldset>
+<div class="row" style="margin:0 0 14px"><button id="pz2">Pause</button><button id="tomenu" data-i="menu">Zum Menü</button></div>
 </aside>
 </div></section>
 
-<section class="band alt" id="pre"><div class="wrap">
+<section class="band alt" id="pre" data-v="lab"><div class="wrap">
 <h2 id="verdict">…</h2>
 <p class="lede" id="presum"></p>
 <div class="two">
@@ -233,14 +260,14 @@ footer .privacy{font-size:13px;opacity:.75;margin-top:10px}
 </div>
 </div></section>
 
-<section class="band" id="cat"><div class="wrap">
+<section class="band" id="cat" data-v="lab"><div class="wrap">
 <h2 id="cath"></h2>
 <div class="figs" id="figs"></div>
 <div id="catbox"><canvas id="catcv" data-ia="catAria" aria-label="Alle Steine des Satzes"></canvas></div>
 <div id="catinfo"></div>
 </div></section>
 
-<section class="band alt" id="cmp"><div class="wrap">
+<section class="band alt" id="cmp" data-v="lab"><div class="wrap">
 <h2 data-i="cmpH">Gleich, gedreht oder gespiegelt?</h2>
 <p class="lede" data-i="cmpLede">Zeichne zwei Formen. Beide werden auf ihre Bounding-Box normiert, als Bitmatrix gehasht und über alle Drehlagen (und Spiegelungen) verglichen.</p>
 <div class="cmpgrid">
@@ -250,7 +277,7 @@ footer .privacy{font-size:13px;opacity:.75;margin-top:10px}
 </div>
 </div></section>
 
-<section class="band" id="prog"><div class="wrap">
+<section class="band" id="prog" data-v="ach"><div class="wrap">
 <h2 data-i="achH">Erfolge</h2>
 <div id="rank">
 <div><p id="rankT"></p><div class="meter"><i id="rankM"></i></div><p class="lede" id="rankN" style="font-size:14px;margin:0"></p><div id="pstats"></div><p class="lede" data-i="achLede" style="font-size:14px">Spiele mit Autopilot zählen nicht.</p></div>
@@ -258,7 +285,7 @@ footer .privacy{font-size:13px;opacity:.75;margin-top:10px}
 </div>
 </div></section>
 
-<section class="band alt" id="how"><div class="wrap">
+<section class="band alt" id="how" data-v="lab"><div class="wrap">
 <h2 data-i="howH">So rechnet Polimetris</h2>
 <div class="how">
 <div><h3 data-i="h1">Erzeugung</h3><p data-i="p1"></p></div>
@@ -269,7 +296,7 @@ footer .privacy{font-size:13px;opacity:.75;margin-top:10px}
 </div>
 </div></section>
 
-<footer class="band"><div class="wrap"><p data-i="foot">Bewertung des Autopiloten: Gesamthöhe, gelöschte Reihen, Löcher und Unebenheit der Oberfläche. Keine Werbung, keine Käufe, kein Tracking.</p><p class="privacy" data-i="privacy"></p></div></footer>
+<footer class="band" data-v="home lab ach"><div class="wrap"><p data-i="foot">Bewertung des Autopiloten: Gesamthöhe, gelöschte Reihen, Löcher und Unebenheit der Oberfläche. Keine Werbung, keine Käufe, kein Tracking.</p><details class="privacy"><summary data-i="privH">Datenschutz</summary><p data-i="privacy"></p></details></div></footer>
 
 <script src="data.js"></script>
 <script src="engine.js"></script>
@@ -281,7 +308,7 @@ const $=id=>document.getElementById(id);
 // Texte für Spielende stehen in den Sprachkatalogen i18n/de.json und i18n/en.json.
 const LANGS=['de','en'],I18N={};
 try{await Promise.all(LANGS.map(l=>fetch('i18n/'+l+'.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>{I18N[l]=j})))}
-catch(e){$('ovt').textContent='Polimetris';$('ovs').textContent='i18n/*.json: '+e.message;return}
+catch(e){$('ovt').textContent='Polimetris';$('ovs').textContent=$('hs').textContent='i18n/*.json: '+e.message;return}
 const store={get(k,d){try{const v=localStorage.getItem('polimetris.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('polimetris.'+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem('polimetris.'+k)}catch(e){}}};
 const nav=(navigator.language||'').slice(0,2).toLowerCase();
 let lang=store.get('lang',null);if(!I18N[lang])lang=I18N[nav]?nav:'de';
@@ -296,7 +323,7 @@ function applyStatic(){document.documentElement.lang=lang;$('lang').value=lang;
 
 /* ---------- Diagnose (truegames-core, docs/architektur.md Kapitel 8) ----------
    Standardmäßig aus. Auf dem eigenen Worker sendet das Spiel alle 10 s an /api/v1/diag. Sonst gibt es nur den Datei-Export und, in der TrueGames-App, window.TrueGames. */
-const APP_VERSION='1.17.0';
+const APP_VERSION='1.18.0';
 // Nur der eigene Cloudflare Worker hat die Route /api/v1/diag. Auf GitHub Pages gibt es nur Datei und App.
 const DIAG_URL=/\.workers\.dev$/.test(location.hostname)?'/api/v1/diag':null;
 let diag=null;
@@ -316,8 +343,10 @@ let P=[],stat={};
 function build(n,mode){const r=EN.build(n,mode);P=r.P;stat=r.stat}
 
 /* ---------- Spiel ---------- */
-const cfg={n:4,mode:'einseitig',W:10,H:20,auto:true},opt={hint:true,pilot:false,fair:true,snd:true};
+const cfg={n:4,mode:'einseitig',W:10,H:20,auto:true,narrow:false},opt={hint:true,pilot:false,fair:true,snd:true};
 let G=null,ok=false;
+// Automatische Feldgröße, für jede Größe n nach derselben Formel. Schmal heißt Breite n + 1.
+const autoField=()=>{cfg.W=cfg.narrow?cfg.n+1:defW(cfg.n);cfg.H=defH(cfg.n)};
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function pull(){if(!G.bag.length)G.bag=shuffle([...P.keys()]);return G.bag.shift()}
 function newGame(){fx.parts=[];fx.pops=[];fx.dust=[];fx.pend=0;G={n:cfg.n,mode:cfg.mode,combo:-1,W:cfg.W,H:cfg.H,top:-(cfg.n+2),B:blank(cfg.W,cfg.H),bag:[],q:[],hold:null,canHold:true,score:0,lines:0,level:1,pieces:0,swaps:0,acc:0,lock:0,resets:0,over:false,paused:true,plan:null,pi:1,pacc:0};
@@ -508,36 +537,42 @@ function info(){const e=$('pinfo');if(!G||G.over){e.textContent='';return}
  else e.textContent=t('pinfoBag',{n:P.length})+sw}
 
 /* ---------- Overlay und Schleife ---------- */
-let ov='calc';
+let ov='calc',view='home';
 function showOv(k){ov=k;renderOv()}
+const bestNow=()=>store.get('best',{})[bestKey()]|0;
 function pzLabel(){$('pz2').textContent=G&&!G.paused&&!G.over?t('pauseBtn'):ov==='ready'?t('play'):t('resume');$('pz2').disabled=!ok||!!(G&&G.over);$('pz').textContent=G&&G.paused?'▶':'❚❚'}
 function renderOv(){const e=$('ov');if(!ov){e.hidden=true;pzLabel();return}e.hidden=false;let s='',b='';
  if(k('calc')){s=t('calcS')}
  else if(k('ready')){s=t('readyS',{n:P.length,name:nm(cfg.n,P.length!==1),w:cfg.W,h:cfg.H});b=t('play')}
  else if(k('saved')){s=t('savedS',{s:fmt(G.score),l:fmt(G.lines),v:G.level});b=t('goOn')}
- else if(k('pause')){s=t('pauseS');b=t('resume')}
+ else if(k('pause')){s=view==='game'?coarse.matches?'':t('pauseS'):t('savedS',{s:fmt(G.score),l:fmt(G.lines),v:G.level});b=t(view==='game'?'resume':'goOn')}
  else if(k('unplay')){s=t('unplayS')}
  else if(k('over')){const i=G.endInfo;s=t('overS',{s:fmt(i.s),l:i.l,p:i.p})+(i.sw?t('overSwaps',{n:i.sw}):'')+(i.nb?t('newBest'):i.b?t('best',{b:fmt(i.b)}):'');b=t('newGame')}
- if(ov==='ready'&&coarse.matches)s+=' '+t('gest');
- const b2=document.body.classList.contains('play')&&(ov==='pause'||ov==='over')?t('menu'):ov==='saved'?t('newGame'):'';
+ const b2=ov==='pause'||ov==='over'?t('menu'):'';
+ $('hs').textContent=s;$('hplay').textContent=b||t('play');$('hplay').disabled=!b;$('hnew').hidden=ov!=='saved'&&ov!=='pause';
+ $('hbest').textContent=t('bestH',{b:fmt(bestNow())});$('gest').hidden=!coarse.matches||PG.st.games>2;
  $('ovt').textContent=t(ov);$('ovs').textContent=s;$('ovb').hidden=!b;$('ovb').textContent=b;$('ovb2').hidden=!b2;$('ovb2').textContent=b2;pzLabel();
  function k(x){return ov===x}}
 // Eine Partie, die noch nicht läuft, darf die gesicherte nicht überschreiben.
 function pause(){if(!G||G.over||G.paused)return;G.paused=true;releaseAll();saveGame();showOv('pause')}
 function go(){if(!ok)return;if(!G||G.over)newGame();G.paused=false;saveGame();showOv(null);last=0;
  enterPlay()}
-$('ovb').onclick=go;$('ovb2').onclick=()=>{if(ov==='saved'){newGame();go()}else exitPlay()};
+$('ovb').onclick=go;$('ovb2').onclick=()=>exitPlay();$('hplay').onclick=go;$('hnew').onclick=()=>{if(!ok)return;newGame();go()};$('tomenu').onclick=()=>{pause();exitPlay()};
 $('pz').onclick=()=>act('p');$('pz2').onclick=()=>{if(G&&G.paused)go();else act('p')};
 const inPlay=()=>document.body.classList.contains('play');
-function enterPlay(){if(!coarse.matches||inPlay())return;document.body.classList.add('play');
- try{const d=document.documentElement;if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(e){}
+/* Ansichten: home (Start), game (Partie), lab (#labor), ach (#erfolge). Auf Touch-Geräten ist game zusätzlich Vollbild (body.play). */
+function setView(v){view=v;document.body.dataset.view=v;renderOv();if(v==='lab'&&P.length)catalog();if(v!=='game')scrollTo(0,0)}
+const route=()=>{const v={'#labor':'lab','#erfolge':'ach'}[location.hash]||'home';if(v!==view)setView(v)};
+addEventListener('hashchange',()=>{if(view!=='game')route()});
+function enterPlay(){if(view==='game')return;setView('game');if(coarse.matches)document.body.classList.add('play');
+ if(coarse.matches)try{const d=document.documentElement;if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(e){}
  try{history.pushState({polPlay:1},'')}catch(e){}
  requestAnimationFrame(()=>{fit();ui()})}
-function exitPlay(fromPop){if(!inPlay())return;document.body.classList.remove('play');
+function exitPlay(fromPop){if(view!=='game')return;document.body.classList.remove('play');setView('home');
  try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}
  if(!fromPop)try{if(history.state&&history.state.polPlay)history.back()}catch(e){}
- renderOv();requestAnimationFrame(()=>{fit();ui();$('boardcase').scrollIntoView({block:'start'})})}
-addEventListener('popstate',()=>{if(inPlay()){pause();exitPlay(true)}});
+}
+addEventListener('popstate',()=>{if(view==='game'){pause();exitPlay(true)}else route()});
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&inPlay()&&G&&!G.paused&&!G.over)pause()});
 let last=0;
 function loop(ts){const dt=last?Math.min(100,ts-last):0;last=ts;
@@ -597,7 +632,7 @@ function precheck(done){const id=++wkId,n=cfg.n,mode=cfg.mode,W=cfg.W,H=cfg.H,fi
  const c=EN.cachedAnalysis(n,mode,W,H);if(c)return fin(c);
  if(!wk&&window.Worker&&location.protocol!=='file:')try{wk=new Worker('worker.js')}catch(e){wk=null}
  if(!wk)return fin(analyze(n,W,H));
- wk.onmessage=({data:d})=>{if(d.id!==wkId)return;if(d.progress!=null){$('ovs').textContent=t('calcP',{p:Math.round(d.progress*100)});return}fin(d.result)};
+ wk.onmessage=({data:d})=>{if(d.id!==wkId)return;if(d.progress!=null){$('ovs').textContent=$('hs').textContent=t('calcP',{p:Math.round(d.progress*100)});return}fin(d.result)};
  wk.onerror=()=>{wk=null;if(id===wkId)fin(analyze(n,W,H))};
  wk.postMessage({id,n,mode,W,H})}
 function renderPre(){if(!PR){$('verdict').textContent=t('running');$('presum').textContent='';return}
@@ -611,7 +646,7 @@ function renderPre(){if(!PR){$('verdict').textContent=t('running');$('presum').t
 
 /* ---------- Katalog ---------- */
 let sel=-1,catBox=0,catCols=1;
-function catalog(){const n=cfg.n,c=$('catcv'),s=n<=3?20:n<=5?14:n<=6?10:7;catBox=(n+2)*s;
+function catalog(){if(view!=='lab')return;const n=cfg.n,c=$('catcv'),s=n<=3?20:n<=5?14:n<=6?10:7;catBox=(n+2)*s;
  const w=$('catbox').clientWidth-16;catCols=Math.max(1,Math.floor(w/catBox));const rows=Math.ceil(P.length/catCols),dpr=devicePixelRatio||1,cw=catCols*catBox,ch=rows*catBox;
  c.width=cw*dpr;c.height=ch*dpr;c.style.width=cw+'px';c.style.height=ch+'px';const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
  P.forEach((pc,i)=>{const bx=(i%catCols)*catBox,by=Math.floor(i/catCols)*catBox,[pw,ph]=pc.d[0];
@@ -657,7 +692,8 @@ $('aRnd').onclick=()=>{const L=gen(Math.min(6,Math.max(4,cfg.n))).filter(c=>Math
 
 /* ---------- Einstellungen ---------- */
 const save=()=>store.set('settings',{cfg,opt:{hint:opt.hint,fair:opt.fair,snd:opt.snd}});
-function syncIn(){$('n').value=cfg.n;$('nv').textContent=t('sizeVal',{n:cfg.n,name:nm(cfg.n,cfg.n>1)});$('mode').value=cfg.mode;$('pad').classList.toggle('free',cfg.mode==='frei');$('w').value=cfg.W;$('h').value=cfg.H;$('auto').checked=cfg.auto;$('hint').checked=opt.hint;$('pilot').checked=opt.pilot;$('fair').checked=opt.fair;$('sndc').checked=opt.snd;sndLabel()}
+function syncIn(){for(const b of $('sizes').children)b.setAttribute('aria-pressed',+b.dataset.n===cfg.n);$('fw').setAttribute('aria-pressed',cfg.auto&&!cfg.narrow);$('fn').setAttribute('aria-pressed',cfg.auto&&cfg.narrow);
+ $('nv').textContent=t('sizeVal',{n:cfg.n,name:nm(cfg.n,cfg.n>1)})+(cfg.n>5?' · '+t('expert'):'');$('mode').value=cfg.mode;$('pad').classList.toggle('free',cfg.mode==='frei');$('w').value=cfg.W;$('h').value=cfg.H;$('auto').checked=cfg.auto;$('hint').checked=opt.hint;$('pilot').checked=opt.pilot;$('fair').checked=opt.fair;$('sndc').checked=opt.snd;sndLabel()}
 let tm=0;
 function setup(restore){clearTimeout(tm);if(G&&!G.over&&!G.paused){G.paused=true;saveGame()}ok=false;save();syncIn();PR=null;renderPre();showOv('calc');
  tm=setTimeout(()=>{const t0=performance.now();build(cfg.n,cfg.mode);sel=-1;catalog();precheck(()=>{newGame();
@@ -667,13 +703,14 @@ function setup(restore){clearTimeout(tm);if(G&&!G.over&&!G.paused){G.paused=true
   showOv(g?'saved':ok?'ready':'unplay')})},30)}
 function setLang(l){if(!I18N[l])return;lang=l;store.set('lang',l);applyStatic();syncIn();renderPre();catText();comp();renderOv();info();renderProg()}
 $('lang').onchange=()=>setLang($('lang').value);
-$('n').oninput=()=>{cfg.n=+$('n').value;if(cfg.auto){cfg.W=defW(cfg.n);cfg.H=defH(cfg.n)}setup()};
+$('sizes').innerHTML=[4,5,6,7,8].map(n=>`<button data-n="${n}">${n}</button>`).join('');
+$('sizes').onclick=e=>{const n=+e.target.dataset.n;if(!n||n===cfg.n)return;cfg.n=n;if(cfg.auto)autoField();setup()};
+for(const[id,v]of[['fw',false],['fn',true]])$(id).onclick=()=>{if(cfg.auto&&cfg.narrow===v)return;cfg.narrow=v;cfg.auto=true;autoField();setup()};
 $('mode').onchange=()=>{cfg.mode=$('mode').value;setup()};
 const clampIn=(v,a,b,d)=>Number.isFinite(v)?Math.min(b,Math.max(a,Math.round(v))):d;
 $('w').onchange=()=>{cfg.W=clampIn(+$('w').value,1,30,cfg.W);cfg.auto=false;setup()};
 $('h').onchange=()=>{cfg.H=clampIn(+$('h').value,2,60,cfg.H);cfg.auto=false;setup()};
-$('auto').onchange=()=>{cfg.auto=$('auto').checked;if(cfg.auto){cfg.W=defW(cfg.n);cfg.H=defH(cfg.n)}setup()};
-$('new').onclick=()=>{if(!ok)return;newGame();go()};
+$('auto').onchange=()=>{cfg.auto=$('auto').checked;if(cfg.auto)autoField();setup()};
 $('hint').onchange=()=>{opt.hint=$('hint').checked;save();G&&replan()};
 $('pilot').onchange=()=>{opt.pilot=$('pilot').checked;G&&replan()};
 $('fair').onchange=()=>{opt.fair=$('fair').checked;save()};
@@ -694,9 +731,10 @@ const KEYS={ArrowLeft:'l',ArrowRight:'r',ArrowDown:'d',ArrowUp:'cw',x:'cw',X:'cw
 addEventListener('keydown',e=>{const tg=e.target.tagName;if(/INPUT|SELECT|TEXTAREA/.test(tg)||e.ctrlKey||e.metaKey||e.altKey)return;
  // Die Wiederholung des Systems gilt nie. Nur Bewegungen wiederholt das Spiel selbst, siehe press().
  if(e.repeat){if(KEYS[e.key]&&!(tg==='BUTTON'&&e.key===' '))e.preventDefault();return}
+ if(tg==='SUMMARY'||tg==='A')return;
  if(e.key==='h'||e.key==='H'){$('hint').click();return}
  if(e.key==='a'||e.key==='A'){$('pilot').click();return}
- const m=KEYS[e.key];if(!m||!G)return;
+ const m=KEYS[e.key];if(!m||!G||view==='lab'||view==='ach')return;
  const live=!G.over&&!G.paused;
  if(m==='drop'&&!live){if(tg==='BUTTON')return;e.preventDefault();go();return}
  if(!live&&m!=='p')return;
@@ -733,9 +771,9 @@ hot?.snapshot?.(()=>({cfg,opt,lang,A:[...A],B:[...B],g:G&&{B:G.B,score:G.score,l
 function start(d){d=d||{};const saved=store.get('settings',null);
  if(saved?.cfg)Object.assign(cfg,saved.cfg);if(saved?.opt)Object.assign(opt,saved.opt);
  if(d.cfg)Object.assign(cfg,d.cfg);if(d.opt)Object.assign(opt,d.opt);if(I18N[d.lang])lang=d.lang;opt.pilot=false;
- cfg.n=clampIn(+cfg.n,4,8,4);if(cfg.auto){cfg.W=defW(cfg.n);cfg.H=defH(cfg.n)};if(cfg.mode!=='frei')cfg.mode='einseitig';cfg.W=clampIn(+cfg.W,1,30,10);cfg.H=clampIn(+cfg.H,2,60,20);
+ cfg.n=clampIn(+cfg.n,4,8,4);cfg.narrow=!!cfg.narrow;if(cfg.auto)autoField();if(cfg.mode!=='frei')cfg.mode='einseitig';cfg.W=clampIn(+cfg.W,1,30,10);cfg.H=clampIn(+cfg.H,2,60,20);
  if(Array.isArray(d.A)){d.A.forEach(i=>A.add(i));(d.B||[]).forEach(i=>B.add(i))}else{setGrid(A,[[0,0],[1,0],[2,0],[1,1]]);setGrid(B,[[0,0],[0,1],[0,2],[1,1]])}
- applyStatic();renderProg();paintEd();comp();setup(d.g);requestAnimationFrame(loop);
+ applyStatic();renderProg();paintEd();comp();setup(d.g);route();requestAnimationFrame(loop);
  diag?.on(diagUi);diagUi();
  // ?diag=1: einmal nachfragen, dann den Zusatz aus der Adresse entfernen.
  const q=new URLSearchParams(location.search);if(q.get('diag')==='1'){q.delete('diag');try{history.replaceState(history.state,'',location.pathname+(q.toString()?'?'+q:'')+location.hash)}catch(e){}

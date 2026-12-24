@@ -1,6 +1,6 @@
 // Service Worker von Polimetris: hält alle Dateien im Cache, damit das Spiel offline läuft.
 // Wenn sich eine ausgelieferte Datei ändert, VERSION hochzählen. Sonst behalten Geräte die alten Dateien.
-const VERSION = 'polimetris-v17';
+const VERSION = 'polimetris-v18';
 const FILES = [
   './',
   'index.html',

@@ -93,6 +93,7 @@ Nicht Teil des Systems: Anmeldung, Online-Partien, Bestenlisten über Geräte hi
 | `settle` | Landeverzögerung zurücksetzen und Züge mit Bodenkontakt zählen |
 | `fit` | Zellgröße; Platz für gehaltenen Stein und Vorschau im Vollbild |
 | `saveGame`, `savedGame`, `loadGame` | Partie sichern, prüfen und fortsetzen |
+| `setView`, `route` | Ansichten Startseite, Partie, Erfolge, Labor; `body[data-view]` blendet Teile mit `data-v` ein |
 | Fortschritt | Erfolge, Stufen, Statistiken, `truegames.progress` |
 | Diagnose | `diag`, `diagStart`, `diagStop`, `diagUi`, `dlog`, `dmetric`: Schalter, Band, Messwerte |
 | Katalog, Vergleich, Vorberechnungs-Anzeige | weitere Bereiche der Seite |
@@ -123,7 +124,7 @@ Nicht Teil des Systems: Anmeldung, Online-Partien, Bestenlisten über Geräte hi
 6. Wenn das Feld kein Standardfeld ist, rechnet `worker.js`. Die Überlagerung zeigt den Fortschritt in Prozent.
 7. Wenn der Worker nicht startet, rechnet die Seite selbst.
 8. Das Spiel erstellt eine neue Partie. Wenn eine gesicherte Partie passt, lädt es diese.
-9. Die Überlagerung zeigt „Bereit“, „Partie gesichert“ oder „Nicht spielbar“.
+9. Die Startseite zeigt „Bereit“, „Partie gesichert“ oder „Nicht spielbar“.
 
 Ein neuer Aufruf von `setup()` verwirft das Ergebnis eines älteren Aufrufs über eine laufende Nummer.
 
@@ -180,7 +181,7 @@ Der Worker nutzt `html_handling = "none"`. So liefert er `index.html` ohne Weite
 | Schlüssel | Inhalt |
 | --- | --- |
 | `polimetris.lang` | gewählte Sprache |
-| `polimetris.settings` | Größe, Steinsatz, Feld, Optionen Hinweis, fairer Beutel, Ton |
+| `polimetris.settings` | Größe, Steinsatz, Feld (auch schmal), Optionen Hinweis, fairer Beutel, Ton |
 | `polimetris.best` | Bestwert je Schlüssel `n-steinsatz-BxH`, zum Beispiel `5-einseitig-12x24` |
 | `polimetris.game` | gesicherte Partie, Format v1, höchstens eine |
 | `polimetris.progress` | Statistiken, Erfolge, gespielte Größen |
@@ -277,6 +278,8 @@ Das Spiel nutzt `Math.random()`. Die Tests nutzen den Generator mulberry32 mit f
 | 22.12.2026 | Diagnose mit Datei-Export und Weg über die TrueGames-App, Modul als Kopie im Repo | keine fremden Server im Browser | Modul von fremdem Server laden |
 | 22.12.2026 | Route `/api/v1/diag` im Worker, Versand alle 10 s nur unter `*.workers.dev` | eigener Worker vorhanden; GitHub Pages hat keine Route | Versand auch von GitHub Pages (Collector nimmt keine Browser-Origins an) |
 | 23.12.2026 | Genau eine gesicherte Partie in `localStorage` | einfach und klein; Neuladen verliert nichts | eine Partie je Größe |
+| 24.12.2026 | Startseite, Erfolge und Labor als Ansichten in `index.html` | Einstieg ohne Lehrtext, gemeinsamer Code ohne Build-Schritt | eigene HTML-Datei für das Labor |
+| 24.12.2026 | Schmales Feld n + 1 als Wahl für alle Größen | mehr volle Reihen bei Größe 6 bis 8 ohne Sonderregel | Eingriff in den Beutel, eigene Regeln für große Steine |
 
 ## 10. Qualitätsanforderungen
 
@@ -290,15 +293,15 @@ Das Spiel nutzt `Math.random()`. Die Tests nutzen den Generator mulberry32 mit f
 | Alle Größen folgen einem Regelwerk. | keine Sonderwerte; Spiegelsymmetrie im Steinsatz „frei“ |
 | `data.js` stimmt. | Neuberechnung ohne `data.js`, Vergleich Form für Form und Zahl für Zahl |
 | Das Spiel bleibt spielbar. | Simulation mit Autopilot je Größe |
-| Oberfläche, Offline, Pause, gesicherte Partie, Steuerung mit Touch, Vollbild, Diagnose | `tests/browser.js` mit Playwright, 63 Prüfungen |
+| Oberfläche, Offline, Pause, gesicherte Partie, Steuerung mit Touch, Startseite, Vollbild, Diagnose | `tests/browser.js` mit Playwright, 81 Prüfungen |
 
-Stand der Testsuite: 162 Prüfungen, alle bestanden ([tests/ERGEBNIS.md](../tests/ERGEBNIS.md)).
+Stand der Testsuite: 167 Prüfungen, alle bestanden ([tests/ERGEBNIS.md](../tests/ERGEBNIS.md)).
 
 So führst du die Tests aus:
 
 1. Führe `node tests/run.js --quick` aus (etwa 20 s).
 2. Führe vor einer Veröffentlichung `node tests/run.js` aus (einige Minuten). Der Lauf schreibt `tests/ERGEBNIS.md`.
-3. Wenn du `index.html`, `sw.js`, `i18n/` oder `vendor/` änderst, führe `node tests/browser.js` aus (etwa 1 min). Der Test startet einen eigenen Webserver und braucht das Paket `playwright` mit Chromium.
+3. Wenn du `index.html`, `sw.js`, `i18n/` oder `vendor/` änderst, führe `node tests/browser.js` aus (etwa 1 min). Einzelne Teile startest du mit `basis`, `partie`, `handy`, `steuerung` oder `start`. Der Test startet einen eigenen Webserver und braucht das Paket `playwright` mit Chromium.
 
 ## 11. Risiken und technische Schulden
 
@@ -340,6 +343,7 @@ So führst du die Tests aus:
 | Progressive Web App (PWA) | Webseite, die sich installieren lässt und offline läuft |
 | Service Worker | Skript des Browsers, das Dateien im Cache hält |
 | Sofort-Fall | Stein fällt in einem Schritt ganz nach unten (engl. hard drop) |
+| Schmales Feld | Feld mit Breite n + 1 und der Höhe des Standardfelds |
 | Standardfeld | Feld mit Breite max(10, 2n + 2) und Höhe 2 · Breite |
 | Steinsatz | alle Steine einer Größe: „einseitig“ (C₄) oder „frei“ (D₄) |
 | Super Rotation System (SRS) | Drehsystem der Tetris-Richtlinie mit fester Drehbox |

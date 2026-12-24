@@ -281,6 +281,11 @@ for (const mode of ['einseitig', 'frei']) for (const n of SIZES) {
   }
 }
 
+for (const n of SIZES) {
+  E.build(n, 'einseitig');
+  check('Schmales Feld', `n = ${n}: Feld ${n + 1} × ${E.defH(n)} besteht alle Prüfungen`, E.analyze(n, n + 1, E.defH(n)).ok);
+}
+
 /* ---------- 7. Simulation (kein Beweis, sondern Messung) ---------- */
 const sim = [];
 for (const n of SIZES) {
