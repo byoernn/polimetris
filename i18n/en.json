@@ -8,6 +8,7 @@
  "aRotR": "Rotate right",
  "aDrop": "Hard drop",
  "aHold": "Hold",
+ "aFlip": "Mirror",
  "keys": "← → move · ↓ faster · ↑ or X rotate right · Z/Y rotate left · F mirror (free mode) · Space hard drop · C hold · P pause · H hint · A autopilot",
  "score": "Score",
  "lines": "Lines",

@@ -1,7 +1,7 @@
 // Browsertests für Polimetris mit Playwright.
 // Start: node tests/browser.js   (braucht das Paket playwright mit Chromium)
 // Startet einen eigenen Webserver auf einem freien Port und prüft Oberfläche, Sprachen,
-// Pause, Spielende, gesicherte Partie, Handy-Ansicht, Offline-Start und Diagnose. Exit-Code 1 bei Fehlern.
+// Pause, Spielende, gesicherte Partie, Steuerung, Handy-Ansicht, Offline-Start und Diagnose. Exit-Code 1 bei Fehlern.
 'use strict';
 const http = require('http');
 const fs = require('fs');
@@ -193,6 +193,76 @@ const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hidden, i
     await q.tap('#ovb'); await q.waitForTimeout(300);
     check('Handy: Tippen setzt die Partie im Vollbild fort', (await hidden(q, 'ov')) && await q.evaluate(() => document.body.classList.contains('play')));
     await m.close();
+
+    console.log('Steuerung');
+    {
+      const k = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'de-DE' });
+      const g = await k.newPage(); watch(g);
+      // Ohne echtes Vollbild, sonst lässt sich die Fenstergröße nicht ändern
+      await k.addInitScript(() => { Element.prototype.requestFullscreen = undefined; });
+      const cdp = await k.newCDPSession(g);
+      const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+      const at = async (sel, id) => { const r = await g.locator(sel).boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, id }; };
+      const start = async (mode) => {
+        await g.goto(URL0); await ready(g);
+        await g.evaluate((m) => { localStorage.setItem('polimetris.settings', JSON.stringify({ cfg: { n: 4, mode: m, W: 10, H: 20, auto: true }, opt: { hint: false, fair: true, snd: false } })); }, mode);
+        await g.goto('about:blank'); await g.goto(URL0); await g.evaluate(() => localStorage.removeItem('polimetris.game'));
+        await g.goto(URL0); await ready(g); await g.waitForFunction(() => document.getElementById('ovt').textContent === 'Bereit');
+        await g.tap('#ovb'); await g.waitForTimeout(150);
+      };
+      // Stand lesen: kurz pausieren, die Pause sichert die Partie
+      const peek = async () => { await g.evaluate(() => document.getElementById('pz').click()); const x = await g.evaluate(() => JSON.parse(localStorage.getItem('polimetris.game'))); await g.evaluate(() => document.getElementById('ovb').click()); return x; };
+      const key = (key, type = 'keydown', repeat = false) => g.evaluate(([a, t, r]) => document.body.dispatchEvent(new KeyboardEvent(t, { key: a, bubbles: true, cancelable: true, repeat: r })), [key, type, repeat]);
+      const painted = (id) => g.evaluate((i) => { const c = document.getElementById(i), r = c.getBoundingClientRect(), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; return r.width > 0 && r.top >= 0 && r.right <= innerWidth && d.some(Boolean); }, id);
+
+      await start('einseitig');
+      check('Spiegeltaste fehlt im Steinsatz „einseitig“', !(await g.locator('#pad [data-m=f]').isVisible()));
+      check('Vorschau sichtbar, Halten leer', (await painted('nx3')) && !(await painted('hold1')));
+      let p0 = await peek();
+      const R = await at('#pad [data-m=r]', 1), L = await at('#pad [data-m=l]', 1);
+      await touch('touchStart', [R]); await g.waitForTimeout(90); await touch('touchEnd', []);
+      let p1 = await peek();
+      check('Kurzer Druck bewegt genau 1 Spalte', p1.cur.x === p0.cur.x + 1, [p0.cur, p1.cur]);
+      await touch('touchStart', [L]); await g.waitForTimeout(700); await touch('touchEnd', []);
+      p1 = await peek();
+      check('Langer Druck erreicht den Rand', p1.cur.x === 0, p1.cur);
+      p0 = await peek();
+      const D = await at('#pad [data-m=d]', 1), C = await at('#pad [data-m=cw]', 2);
+      await touch('touchStart', [D]); await g.waitForTimeout(60);
+      await touch('touchStart', [D, C]);
+      const a0 = await $t(g, 'msc'); await g.waitForTimeout(350); const a1 = await $t(g, 'msc');
+      await touch('touchEnd', []);
+      check('Zweiter Finger bricht den schnellen Fall nicht ab', +a1 >= +a0 + 3, [a0, a1]);
+      await g.tap('#pad [data-m=hold]'); await g.waitForTimeout(100);
+      check('Gehaltener Stein ist sichtbar', await painted('hold1'));
+
+      await start('einseitig');
+      for (let i = 0; i < 10; i++) { await key('ArrowDown'); await key('ArrowDown', 'keyup'); }
+      for (let i = 0; i < 5; i++) { const x = i % 2 ? 'ArrowLeft' : 'ArrowRight'; await key(x); await key(x, 'keyup'); }
+      p1 = await peek();
+      check('Züge in der Luft verbrauchen keine Landeverzögerung', p1.pieces === 0 && p1.cur.y >= 10 && p1.resets === 0, [p1.cur, p1.resets]);
+      p0 = await peek();
+      await key(' '); for (let i = 0; i < 4; i++) await key(' ', 'keydown', true); await key(' ', 'keyup');
+      p1 = await peek();
+      check('Gehaltene Leertaste setzt nur einen Stein', p1.pieces === p0.pieces + 1, [p0.pieces, p1.pieces]);
+      // Am Boden hin und her: Nach 15 Zügen landet der Stein trotzdem.
+      for (let i = 0; i < 25; i++) { await key('ArrowDown'); await key('ArrowDown', 'keyup'); if ((await peek()).pieces > p1.pieces) break; if (i > 18) break; }
+      const n0 = (await peek()).pieces; let landed = false;
+      for (let i = 0; i < 60 && !landed; i++) { const x = i % 2 ? 'ArrowLeft' : 'ArrowRight'; await key(x); await key(x, 'keyup'); await g.waitForTimeout(60); landed = +(await g.evaluate(() => JSON.parse(localStorage.getItem('polimetris.game')).pieces)) > n0; }
+      check('Stein landet trotz ständiger Züge am Boden', landed);
+
+      await start('frei');
+      check('Spiegeltaste im Steinsatz „frei“ sichtbar, mindestens 44 px', await g.evaluate(() => { const r = document.querySelector('#pad [data-m=f]').getBoundingClientRect(); return r.width >= 44 && r.height >= 44; }));
+      await g.tap('#pad [data-m=f]'); p1 = await peek();
+      check('Spiegeltaste spiegelt', p1.cur.o >= 4, p1.cur);
+      for (const [w, h] of [[390, 844], [360, 640], [844, 390]]) {
+        await g.setViewportSize({ width: w, height: h }); await g.waitForTimeout(250); await g.tap('#pad [data-m=hold]'); await g.waitForTimeout(80);
+        const lap = await g.evaluate(() => { const f = document.getElementById('cv').getBoundingClientRect(); return ['trH', 'trN'].some((i) => { const r = document.getElementById(i).getBoundingClientRect(); return r.right > f.left + 1 && r.left < f.right - 1 && r.bottom > f.top + 1 && r.top < f.bottom - 1; }); });
+        check(`${w}×${h}: Halten und Vorschau sichtbar, verdecken das Feld nicht`, (await painted('hold1')) && (await painted('nx3')) && !lap);
+        if (process.env.SHOTS) await g.screenshot({ path: `${process.env.SHOTS}/${w}.png` });
+      }
+      await k.close();
+    }
 
     console.log('Gesamt');
     check('Keine Fehler auf den Seiten', errs.length === 0, errs);

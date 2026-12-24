@@ -1,6 +1,6 @@
 # Polimetris – Spielbeschreibung
 
-Stand: 23.12.2026 · Status: abgenommen · Schreibregeln: [schreibregeln.md](schreibregeln.md)
+Stand: 24.12.2026 · Status: abgenommen · Schreibregeln: [schreibregeln.md](schreibregeln.md)
 
 Diese Datei beschreibt das Spiel aus Sicht der Spielenden. Aufbau und Technik beschreibt [architektur.md](architektur.md). Die Beweise stehen in [BEWEIS.md](../BEWEIS.md).
 
@@ -21,7 +21,7 @@ Der Steinsatz „einseitig“ mit n = 4 entspricht den 7 Tetrominos von Tetris.
 
 1. Ein Stein erscheint oben in der Mitte des Felds, flach liegend.
 2. Der Stein fällt nach unten. Du kannst ihn verschieben, drehen, spiegeln (nur Steinsatz „frei“), schneller fallen lassen oder sofort fallen lassen.
-3. Wenn der Stein aufliegt, landet er nach 500 ms. Jede Bewegung setzt diese Wartezeit zurück, höchstens 15 Mal pro Stein.
+3. Wenn der Stein aufliegt, landet er nach 500 ms. Jeder Zug mit Bodenkontakt setzt diese Wartezeit zurück, höchstens 15 Mal. Wenn der Stein eine neue tiefste Zeile erreicht, beginnen Wartezeit und Zähler neu.
 4. Wenn eine Reihe voll ist, verschwindet sie. Die Reihen darüber rutschen nach unten.
 5. Du kannst einen Stein einmal pro Stein zur Seite legen („Halten“) und später holen.
 6. Die Partie endet, wenn ein Stein über dem Feld landet oder ein neuer Stein keinen Platz hat.
@@ -89,7 +89,7 @@ Es gibt genau eine gesicherte Partie. Sie gehört zu ihrer Größe, ihrem Steins
 
 ### Vollbild auf dem Handy
 
-Auf Geräten mit Touch-Bedienung öffnet „Spielen“ einen Vollbildmodus. Nur Leiste, Feld und Knöpfe sind sichtbar. Wenn du die Zurück-Geste machst oder das Vollbild verlässt, pausiert die Partie.
+Auf Geräten mit Touch-Bedienung öffnet „Spielen“ einen Vollbildmodus. Nur Leiste, Feld, gehaltener Stein, 3 Vorschau-Steine und Knöpfe sind sichtbar. Gehaltener Stein und Vorschau liegen neben oder über dem Feld, je nachdem, was die größeren Zellen ergibt. Wenn du die Zurück-Geste machst oder das Vollbild verlässt, pausiert die Partie.
 
 ### Abräumen
 
@@ -120,6 +120,8 @@ Wenn das System „Bewegung reduzieren“ meldet, dauert die Animation 240 ms un
 | H | Hinweis an oder aus |
 | A | Autopilot an oder aus |
 
+Wenn du ← oder → hältst, folgt nach 170 ms alle 40 ms ein weiterer Schritt. Bei ↓ sind es 110 ms und 45 ms. Alle anderen Tasten wirken nur einmal pro Druck. Für die Knöpfe auf dem Handy gelten dieselben Zeiten.
+
 ### Touch
 
 | Geste auf dem Feld | Aktion |
@@ -130,7 +132,7 @@ Wenn das System „Bewegung reduzieren“ meldet, dauert die Animation 240 ms un
 | schnell nach unten wischen | Sofort-Fall |
 | nach oben wischen | halten |
 
-Unter dem Feld liegen Knöpfe für beide Daumen: links Verschieben und schneller Fall, rechts Drehen, Sofort-Fall und Halten.
+Unter dem Feld liegen Knöpfe für beide Daumen: links Verschieben und schneller Fall, rechts Drehen, Sofort-Fall und Halten. Im Steinsatz „frei“ kommt der Knopf „Spiegeln“ dazu. Jeder Finger hat seinen eigenen Timer: Du kannst ▼ halten und gleichzeitig drehen.
 
 ## 5. Hinweis und Autopilot
 

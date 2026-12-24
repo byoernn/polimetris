@@ -1,6 +1,6 @@
 # Polimetris – Architektur
 
-Stand: 23.12.2026 · Status: abgenommen · Gliederung: arc42 · Schreibregeln: [schreibregeln.md](schreibregeln.md)
+Stand: 24.12.2026 · Status: abgenommen · Gliederung: arc42 · Schreibregeln: [schreibregeln.md](schreibregeln.md)
 
 Dieses Dokument beschreibt Aufbau und Technik von Polimetris. Regeln und Bedienung beschreibt [spiel.md](spiel.md). Die mathematischen Grundlagen beweist [BEWEIS.md](../BEWEIS.md).
 
@@ -89,7 +89,9 @@ Nicht Teil des Systems: Anmeldung, Online-Partien, Bestenlisten über Geräte hi
 | `draw`, `tile` | Feld, Geist, Hinweis-Pfad und Abräum-Animation zeichnen |
 | `fx` | Funken, Schriftzug und XP-Staub; Staub auf eigener Ebene `#fxc` über der ganzen Seite |
 | `snd` | Klänge per Web Audio API |
-| Gesten und Tasten | Touch auf `#well`, Tastatur über `KEYS` |
+| Gesten und Tasten | Touch auf `#well`, Tastatur über `KEYS`; `press`, `release`: gehaltene Tasten mit einem Timer je Finger oder Taste |
+| `settle` | Landeverzögerung zurücksetzen und Züge mit Bodenkontakt zählen |
+| `fit` | Zellgröße; Platz für gehaltenen Stein und Vorschau im Vollbild |
 | `saveGame`, `savedGame`, `loadGame` | Partie sichern, prüfen und fortsetzen |
 | Fortschritt | Erfolge, Stufen, Statistiken, `truegames.progress` |
 | Diagnose | `diag`, `diagStart`, `diagStop`, `diagUi`, `dlog`, `dmetric`: Schalter, Band, Messwerte |
@@ -288,7 +290,7 @@ Das Spiel nutzt `Math.random()`. Die Tests nutzen den Generator mulberry32 mit f
 | Alle Größen folgen einem Regelwerk. | keine Sonderwerte; Spiegelsymmetrie im Steinsatz „frei“ |
 | `data.js` stimmt. | Neuberechnung ohne `data.js`, Vergleich Form für Form und Zahl für Zahl |
 | Das Spiel bleibt spielbar. | Simulation mit Autopilot je Größe |
-| Oberfläche, Offline, Pause, gesicherte Partie, Vollbild, Diagnose | `tests/browser.js` mit Playwright, 49 Prüfungen |
+| Oberfläche, Offline, Pause, gesicherte Partie, Steuerung mit Touch, Vollbild, Diagnose | `tests/browser.js` mit Playwright, 63 Prüfungen |
 
 Stand der Testsuite: 162 Prüfungen, alle bestanden ([tests/ERGEBNIS.md](../tests/ERGEBNIS.md)).
 
