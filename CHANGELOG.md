@@ -2,6 +2,12 @@
 
 Stand: 25.12.2026. Die Versionen folgen Semantic Versioning. Ältere Versionen stehen in der Git-Historie.
 
+## 1.22.1 (25.12.2026)
+
+- Neues App-Icon, Cover und 5 neue Katalogbilder mit den Designs Glas, Holz und Klassisch.
+- `tools/media.js` erzeugt Icons und Katalogbilder aus dem echten Spiel.
+- Startbildschirm der installierten App in der Farbe des Designs Glas.
+
 ## 1.22.0 (25.12.2026)
 
 - Neue Auswahl „4+5“: Tetrominos und Pentominos gemischt, 25 Steine im Feld 12 × 24, mit eigenem Bestwert.

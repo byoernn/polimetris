@@ -78,7 +78,7 @@ Nicht Teil des Systems: Anmeldung, Online-Partien, Bestenlisten über Geräte hi
 | Testsuite | `tests/run.js` | Prüft Engine und `data.js`, schreibt `tests/ERGEBNIS.md`. |
 | Browsertests | `tests/browser.js` | Prüft Oberfläche, Sprachen, Pause, Spielende, gesicherte Partie, Handy, Offline-Start und Diagnose mit Playwright. |
 | Diagnose-Modul | `vendor/truegames-core/` | Unveränderte Kopie von `createDiag()`, `saveFile()` und `redact()` aus `truegames-core` 0.8.0. Siehe `vendor/truegames-core/README.md`. |
-| Medien | `icons/`, `fonts/`, `store/` | App-Icons, Schriften (OFL), Katalogbilder. |
+| Medien | `icons/`, `fonts/`, `store/` | App-Icons, Schriften (OFL), Katalogbilder. `tools/media.js` erzeugt Icons und Katalogbilder aus dem Spiel. |
 
 ### Teile von `game.js`
 

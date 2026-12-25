@@ -1,7 +1,7 @@
 {
   "name": "Polimetris",
   "short_name": "Polimetris",
-  "description": "Falling-block puzzle with polyominoes of any size, path finding and playability check.",
+  "description": "Falling-block puzzle with polyominoes of 4 to 8 cells, path finding and playability check.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",
@@ -12,8 +12,8 @@
     "standalone"
   ],
   "orientation": "portrait",
-  "background_color": "#1a1411",
-  "theme_color": "#1a1411",
+  "background_color": "#1b2440",
+  "theme_color": "#1b2440",
   "categories": [
     "games",
     "puzzle",
@@ -51,35 +51,35 @@
       "sizes": "1080x1920",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "Spiel mit Tetrominos und Pfadhinweis"
+      "label": "Design Glas: Vierfach-Reihe zerspringt"
     },
     {
       "src": "store/screenshot-2-en.png",
       "sizes": "1080x1920",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "Free pentominoes with path hint"
+      "label": "Wood design: pentominoes with path hint"
     },
     {
       "src": "store/screenshot-3-de.png",
       "sizes": "1080x1920",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "Vorberechnung der Spielbarkeit"
+      "label": "Größen 4 bis 8 und Mischung 4+5"
     },
     {
       "src": "store/screenshot-4-en.png",
       "sizes": "1080x1920",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "Catalogue of all pentominoes"
+      "label": "Classic design with path hint"
     },
     {
       "src": "store/screenshot-5-de.png",
       "sizes": "1080x1920",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "Vergleich: kongruentes Spiegelpaar"
+      "label": "Labor: Katalog aller Pentominos"
     },
     {
       "src": "store/cover.png",
