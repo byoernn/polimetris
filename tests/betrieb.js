@@ -1,6 +1,7 @@
 // Prüft Versionen, Cache-Liste, Sicherheits-Header und die Worker-Route. Start: node tests/betrieb.js
 'use strict';
 const fs = require('fs'), path = require('path');
+const { hash, entries } = require('../tools/hashes.js');
 const ROOT = path.join(__dirname, '..'), read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 let pass = 0, fail = 0;
 const check = (name, ok, info) => { ok ? pass++ : fail++; console.log(`  ${ok ? 'ok ' : 'FEHLER'}  ${name}${ok || info === undefined ? '' : ' · ' + JSON.stringify(info)}`); };
@@ -11,8 +12,10 @@ const check = (name, ok, info) => { ok ? pass++ : fail++; console.log(`  ${ok ? 
   check('version.txt ist eine Version', /^\d+\.\d+\.\d+$/.test(v), v);
   for (const [f, x] of Object.entries(found)) check(`${f} nennt Version ${v}`, x === v, x);
 
-  const files = [...sw.slice(sw.indexOf('FILES'), sw.indexOf('];')).matchAll(/'([^']+)'/g)].map((m) => m[1]).filter((f) => f !== './');
+  const files = entries().map(([f]) => f).filter((f) => f !== './');
   check('Alle Dateien im Cache gibt es', files.every((f) => fs.existsSync(path.join(ROOT, f))), files.filter((f) => !fs.existsSync(path.join(ROOT, f))));
+  const old = entries().filter(([f, h]) => fs.existsSync(path.join(ROOT, f)) && h !== hash(f)).map(([f]) => f);
+  check('Fingerabdrücke in sw.js sind aktuell (sonst: node tools/hashes.js)', files.length > 20 && !old.length, old);
   const used = [...html.matchAll(/(?:src|href)="([\w./-]+\.\w+)(?:\?[^"]*)?"/g)].map((m) => m[1]).filter((f) => !f.endsWith('.md'));
   check('Alle Dateien der Seite liegen im Cache', used.every((f) => files.includes(f)), used.filter((f) => !files.includes(f)));
 

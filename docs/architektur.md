@@ -72,9 +72,10 @@ Nicht Teil des Systems: Anmeldung, Online-Partien, Bestenlisten über Geräte hi
 | Seite | `index.html` | HTML und CSS, ohne Skript im HTML. |
 | Oberfläche | `game.js` | Partie, Zeichnen, Ton, Eingabe, Ansichten, siehe Tabelle unten. |
 | Sprachkataloge | `i18n/de.json`, `i18n/en.json` | Alle Texte für Spielende, auch Erfolge, Stufen und Statistiken. Je Sprache dieselben Schlüssel. |
-| Service Worker | `sw.js` | Hält alle Dateien einer Version im Cache und liefert immer zuerst aus dem Cache, auch die Seite selbst. |
+| Service Worker | `sw.js` | Prüft alle Dateien einer Version mit ihrem Fingerabdruck, hält sie im Cache und liefert immer zuerst aus dem Cache, auch die Seite selbst. |
 | Manifest | `manifest.json` | Name, Icons, Vollbild, Hochformat, Store-Screenshots. |
 | Vorberechner | `tools/precompute.js` | Schreibt `data.js` neu. |
+| Fingerabdrücke | `tools/hashes.js` | Schreibt die Fingerabdrücke aller Dateien im Cache nach `sw.js`. |
 | Testsuite | `tests/run.js` | Prüft Engine und `data.js`, schreibt `tests/ERGEBNIS.md`. |
 | Browsertests | `tests/browser.js` | Prüft Oberfläche, Sprachen, Pause, Spielende, gesicherte Partie, Handy, Offline-Start und Diagnose mit Playwright. |
 | Diagnose-Modul | `vendor/truegames-core/` | Unveränderte Kopie von `createDiag()`, `saveFile()` und `redact()` aus `truegames-core` 0.8.0. Siehe `vendor/truegames-core/README.md`. |
@@ -162,7 +163,7 @@ Die angezeigte Punktzahl ist `G.score` minus die Punkte des Staubs, der noch fli
 
 1. Der Inhaber pusht nach `main`. Workers Builds liefert die neuen Dateien aus.
 2. Der Browser lädt `sw.js` neu, beim Öffnen und höchstens einmal pro Stunde bei der Rückkehr zum Spiel.
-3. Weil `VERSION` neu ist, lädt der neue Service Worker alle Dateien am HTTP-Cache vorbei in einen neuen Cache. Dann wartet er.
+3. Weil `VERSION` neu ist, lädt der neue Service Worker alle Dateien am HTTP-Cache vorbei. Er vergleicht jede Datei mit ihrem Fingerabdruck in `HASH` und versucht es bis zu dreimal. Wenn alle passen, legt er sie in einen neuen Cache und wartet. Wenn eine nicht passt, bleibt die alte Version aktiv. Der Browser versucht es bei der nächsten Suche erneut.
 4. Die Startseite zeigt „Neue Version verfügbar“.
 5. Wenn die Person „Aktualisieren“ tippt oder alle Fenster des Spiels schließt, übernimmt der neue Service Worker. Er löscht alte `polimetris-`-Caches.
 
@@ -258,7 +259,8 @@ So fügst du eine Sprache hinzu:
 2. Übersetze alle Werte. Ändere die Schlüssel nicht.
 3. Ergänze den Code in `LANGS` in `game.js`.
 4. Ergänze im Auswahlfeld `#lang` eine Option.
-5. Ergänze die Datei in `FILES` in `sw.js` und zähle `VERSION` hoch.
+5. Ergänze die Datei in `HASH` in `sw.js` mit leerem Wert und zähle die Version hoch.
+6. Führe `node tools/hashes.js` aus.
 
 ### Barrierefreiheit und Bewegung
 
@@ -305,6 +307,7 @@ Eigene Partien nutzen `Math.random()`. Die Tagespartie nutzt mulberry32 mit eine
 | 25.12.2026 | Sterne mit gleichen Zielen für alle Größen | Ziele über Wochen ohne Sonderregel | eigene Ziele je Größe |
 | 25.12.2026 | Hinweis nur in den ersten 3 Partien an | er nimmt sonst die wichtigste Entscheidung ab | immer an, immer aus |
 | 25.12.2026 | Schriftzug beim Abräumen bleibt klein und durchsichtig | er soll das Spiel nicht überlagern (Inhaber) | volle Deckkraft |
+| 25.12.2026 | Fingerabdruck je Datei im Service Worker | alte und neue Dateien dürfen sich nie mischen; gleiche Lösung wie in Polimetris Puzzles | `addAll` ohne Prüfung; Dateinamen mit Version |
 | 25.12.2026 | GitHub Pages abgeschaltet | eine Adresse, ein Speicher | Weiterleitung von der alten Adresse |
 
 ## 10. Qualitätsanforderungen
@@ -319,8 +322,8 @@ Eigene Partien nutzen `Math.random()`. Die Tagespartie nutzt mulberry32 mit eine
 | Alle Größen folgen einem Regelwerk. | keine Sonderwerte; Spiegelsymmetrie im Steinsatz „frei“ |
 | `data.js` stimmt. | Neuberechnung ohne `data.js`, Vergleich Form für Form und Zahl für Zahl |
 | Das Spiel bleibt spielbar. | Simulation mit Autopilot je Größe |
-| Oberfläche, Offline, Pause, gesicherte Partie, Steuerung mit Touch, Startseite, Vollbild, Diagnose, Tagespartie, Sterne, Hinweis | `tests/browser.js` mit Playwright, 129 Prüfungen |
-| Versionen, Cache-Liste, Header, Worker-Route | `tests/betrieb.js`, 11 Prüfungen |
+| Oberfläche, Offline, Pause, gesicherte Partie, Steuerung mit Touch, Startseite, Vollbild, Diagnose, Tagespartie, Sterne, Hinweis | `tests/browser.js` mit Playwright, 131 Prüfungen |
+| Versionen, Cache-Liste, Fingerabdrücke, Header, Worker-Route | `tests/betrieb.js`, 12 Prüfungen |
 
 Stand der Testsuite: 208 Prüfungen, alle bestanden ([tests/ERGEBNIS.md](../tests/ERGEBNIS.md)).
 
@@ -328,7 +331,7 @@ So führst du die Tests aus:
 
 1. Führe `node tests/run.js --quick` aus (etwa 20 s).
 2. Führe vor einer Veröffentlichung `node tests/run.js` aus (einige Minuten). Der Lauf schreibt `tests/ERGEBNIS.md`.
-3. Führe nach jeder Änderung an ausgelieferten Dateien `node tests/betrieb.js` aus.
+3. Führe nach jeder Änderung an ausgelieferten Dateien `node tools/hashes.js` und danach `node tests/betrieb.js` aus.
 4. Wenn du `index.html`, `game.js`, `sw.js`, `i18n/` oder `vendor/` änderst, führe `node tests/browser.js` aus (etwa 1 min). Einzelne Teile startest du mit `basis`, `partie`, `handy`, `steuerung`, `start`, `betrieb`, `design` oder `ziele`. Der Test startet einen eigenen Webserver und braucht das Paket `playwright` mit Chromium.
 
 ## 11. Risiken und technische Schulden
@@ -337,6 +340,8 @@ So führst du die Tests aus:
 | --- | --- |
 | Eine Änderung an `engine.js` macht `data.js` ungültig. | Tests vergleichen `data.js` mit einer Neuberechnung. Führe nach jeder Änderung `node tools/precompute.js` aus. |
 | Eine Versionsnummer bleibt alt, Geräte behalten alte Dateien. | `tests/betrieb.js` vergleicht `version.txt`, `game.js`, `sw.js`, `index.html` und `CHANGELOG.md`. Den Vergleich mit der ausgelieferten Version machst du selbst. |
+| Cloudflare verteilt neue Dateien nicht überall gleichzeitig. | `sw.js` prüft jede Datei mit ihrem Fingerabdruck. |
+| Liefert der Server eine Datei nicht bytegleich aus, installiert sich keine neue Version mehr. | `tests/betrieb.js` prüft die Werte im Repo. Vergleiche vor und nach einer Veröffentlichung die ausgelieferten Dateien, auch `/`. |
 | Größen 6 bis 8 sind sehr schwer. | Beobachten. Eine Sonderregel darf es nicht geben. Siehe offene Punkte in [README.md](README.md). |
 | Eigene große Felder bei n = 8 brauchen einige Sekunden. | Die Prüfung läuft im Worker. Die Seite bleibt bedienbar. |
 | `game.js` ist groß (etwa 48 KB in einer Datei). | Vorschlag: Oberfläche bei Bedarf in Module teilen. |
@@ -359,6 +364,7 @@ So führst du die Tests aus:
 | Drehbox | k × k-Quadrat, in dem ein Stein dreht; k = Ausdehnung |
 | Fairer Beutel | Option: Ein Stein ohne Ablageort wird gegen einen spielbaren getauscht |
 | Fülleffizienz | gelöschte Reihen · Breite ÷ gesetzte Zellen, in der Simulation |
+| Fingerabdruck | die ersten 16 Zeichen des SHA-256-Werts einer Datei; ändert sich mit jeder Änderung am Inhalt |
 | Gesicherte Partie | laufende Partie, die das Spiel im Browser speichert und nach dem Öffnen fortsetzen kann |
 | Kanonischer Schlüssel | kleinster Matrix-Hash aller erlaubten Lagen einer Form |
 | Kombo | Zähler für Steine in Folge, die Reihen löschen; startet bei 0 |

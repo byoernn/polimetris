@@ -2,6 +2,10 @@
 
 Stand: 25.12.2026. Die Versionen folgen Semantic Versioning. Ältere Versionen stehen in der Git-Historie.
 
+## 1.23.1 (25.12.2026)
+
+- Updates kommen immer vollständig an. Vorher konnte ein Gerät kurz nach einer Veröffentlichung alte und neue Dateien gemischt speichern.
+
 ## 1.23.0 (25.12.2026)
 
 - Tagespartie: jeden Tag 50 Steine in fester Folge, für alle gleich, mit bestem Ergebnis des Tages und Serie.

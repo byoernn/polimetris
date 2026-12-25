@@ -21,6 +21,8 @@ function serve() {
     if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
     res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' });
     if (srv.next && p === '/sw.js') { res.end(fs.readFileSync(f, 'utf8').replace(/polimetris-[\d.]+/, 'polimetris-99.0.0')); return; }
+    // Halb verteilte Veröffentlichung: Diese Datei kommt noch srv.stale.n-mal in alter Fassung. Ein weiterer Abruf setzt n auf unter 0.
+    if (srv.stale && p === srv.stale.p && srv.stale.n-- > 0) { res.end(fs.readFileSync(f, 'utf8') + '\n// alte Fassung'); return; }
     fs.createReadStream(f).pipe(res);
   });
   return new Promise((ok) => srv.listen(0, '127.0.0.1', () => ok(srv)));
@@ -366,16 +368,26 @@ const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hidden, i
       check('Schleife übersteht Fehler beim Zeichnen', moves > 0 && await hidden(g, 'ov'), moves);
       await g.keyboard.press('Space'); await g.keyboard.press('p'); await g.click('#ovb2');
 
-      srv.next = true;
-      await g.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()));
+      // Neue sw.js, aber game.js kommt noch alt: Die neue Version darf sich nicht installieren.
+      const update = () => g.evaluate(() => navigator.serviceWorker.getRegistration().then(async (r) => {
+        await r.update().catch(() => {}); const w = r.installing;
+        if (w) await new Promise((ok) => { const f = () => { if (w.state !== 'installing') ok(); }; w.addEventListener('statechange', f); f(); });
+        return !!r.waiting;
+      }));
+      srv.next = true; srv.stale = { p: '/game.js', n: 99 };
+      const mixed = await update(), kept = await g.evaluate(() => caches.keys());
+      check('Halb verteilte Version installiert sich nicht, die alte bleibt', !mixed && await hidden(g, 'upd') && kept.length === 1 && !kept[0].includes('99.0.0'), [mixed, kept]);
+      // Beim nächsten Versuch kommt nur die erste Antwort alt: Der Service Worker lädt die Datei noch einmal.
+      srv.stale = { p: '/game.js', n: 1 }; await update();
       await g.waitForFunction(() => !document.getElementById('upd').hidden, null, { timeout: 8000 });
       check('Neue Version meldet sich auf der Startseite', await g.locator('#updb').isVisible());
       await Promise.all([g.waitForEvent('load'), g.click('#updb')]); await ready(g);
       const keys = await g.evaluate(() => caches.keys());
+      check('Der neue Cache enthält die richtige Fassung', srv.stale.n < 0 && await g.evaluate(async () => !(await (await caches.match('game.js')).text()).includes('// alte Fassung')), srv.stale);
       check('Aktualisieren lädt neu, nur der neue Cache bleibt', keys.length === 1 && keys[0] === 'polimetris-99.0.0', keys);
       await g.waitForFunction(() => !document.getElementById('hplay').disabled);
       check('Partie übersteht die Aktualisierung', (await $t(g, 'hplay')) === 'Weiterspielen');
-      srv.next = false;
+      srv.next = false; srv.stale = null;
       await k.close();
     }
 
