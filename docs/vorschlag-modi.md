@@ -1,6 +1,6 @@
-# Vorschlag: Mischmodus und Tagesaufgabe
+# Vorschlag: Mischmodus
 
-Stand: 24.12.2026 · Status: Vorschlag, nicht umgesetzt · Schreibregeln: [schreibregeln.md](schreibregeln.md)
+Stand: 25.12.2026 · Status: Vorschlag, nicht umgesetzt · Schreibregeln: [schreibregeln.md](schreibregeln.md)
 
 ## 1. Mischmodus 4 + 5
 
@@ -17,21 +17,28 @@ Messung mit geraden Fallwegen, Median, höchstens 300 Steine pro Partie. „Unge
 
 Vorschlag: Feld 12 × 24. Der Modus liegt dann zwischen Größe 4 und 5, aber näher an Größe 5.
 
-- **Beweise:** Drehen, Pfadsuche und Vorberechnung gelten je Stein und bleiben gültig. Die Vorberechnung meldet beide Felder als spielbar. Satz 4 und 5 gelten nur für Steine einer Größe. Für den Mischmodus brauchen sie eine eigene Fassung.
+Mathematisch geht das. Die Sätze verhalten sich so:
+
+| Satz | Gilt gemischt? |
+| --- | --- |
+| 1 bis 3 (Erzeugung, Schlüssel, Anzahlen) | ja, sie gelten je Größe |
+| 8 und 9 (Pfadsuche, Drehen) | ja, sie gelten je Stein |
+| 4 (Reihen-Garantie) | ja: W gerade Steine derselben Größe füllen 4 oder 5 Reihen, und beide geraden Steine liegen im Beutel |
+| 5 (Säulen-Lemma) | in neuer Fassung, siehe unten |
+| 6 (Flächenbilanz) | neu zu rechnen: Fläche 4a + 5b statt n · Anzahl |
+| 7 (keine Garantie für jede Folge) | ja, die Grenze bleibt |
+| 10 (ein Regelwerk) | ja, wenn der Modus für jede Mischung gleich gebildet ist |
+
+**Säulen-Lemma, gemischt (Entwurf):** Bei einer Größe müssen alle Säulenhöhen denselben Rest mod n haben. Mit geraden Steinen der Längen 4 und 5 entfällt diese Bedingung, wenn genug Platz ist. Denn jede Zahl ab 12 ist eine Summe 4a + 5b. Die größte Zahl ohne solche Darstellung ist 4 · 5 − 4 − 5 = 11. Ein lückenloses Profil mit größter Höhe h lässt sich darum abräumen, wenn über der Höhe h + 12 noch 12 Reihen zum Drehen frei sind.
+
+Im Feld 12 × 24 reicht dieser Platz nur für niedrige Lücken, die selbst als 4a + 5b darstellbar sind. Vor der Umsetzung gehören der Beweis nach `BEWEIS.md` und eine Prüfung mit der echten Pfadsuche nach `tests/run.js`.
+
 - **Aufwand:** `build()` für 2 Größen, Einträge in `data.js`, Tests, Auswahl „4 + 5“ auf der Startseite, eigener Bestwert.
 
 ## 2. Tagesaufgabe
 
-Alle bekommen am selben Tag dieselbe Steinfolge. Es gibt keinen Server und keine Rangliste.
+Der Inhaber hat am 25.12.2026 entschieden: Rätsel, bei denen Polyominos eine Form füllen, werden ein eigenes Spiel „Polimetris Puzzles“. Die Tagesaufgabe gehört dorthin und entfällt hier.
 
-- **Startwert:** Datum in UTC und Größe. Der Generator mulberry32 aus den Tests ersetzt `Math.random()` nur im Beutel.
-- **Größe:** wechselt nach Wochentag, zum Beispiel Montag 4, Dienstag 5.
-- **Ziel:** „So viele Punkte wie möglich mit 40 Steinen“. Eine Partie dauert so wenige Minuten, und das Ziel klappt auch bei Größe 8.
-- **Fairer Beutel:** immer an. Er tauscht je nach Feld, darum kann die Folge zwischen 2 Personen abweichen.
-- **Speicher:** `polimetris.daily` mit Datum, bestem Ergebnis und Serie in Tagen.
-- **Aufwand:** Zufall im Beutel austauschbar machen, Partie-Ende nach 40 Steinen, Kachel auf der Startseite, 2 Erfolge, Tests.
+## 3. Frage an den Inhaber
 
-## 3. Fragen an den Inhaber
-
-1. Umsetzen: Mischmodus, Tagesaufgabe, beides oder nichts?
-2. Tagesaufgabe: wechselnde Größe oder immer Größe 5?
+- Mischmodus 4 + 5 mit dieser Grundlage umsetzen?

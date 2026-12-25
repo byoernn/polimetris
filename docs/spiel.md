@@ -1,6 +1,6 @@
 # Polimetris – Spielbeschreibung
 
-Stand: 24.12.2026 · Status: abgenommen · Schreibregeln: [schreibregeln.md](schreibregeln.md)
+Stand: 25.12.2026 · Status: abgenommen · Schreibregeln: [schreibregeln.md](schreibregeln.md)
 
 Diese Datei beschreibt das Spiel aus Sicht der Spielenden. Aufbau und Technik beschreibt [architektur.md](architektur.md). Die Beweise stehen in [BEWEIS.md](../BEWEIS.md).
 
@@ -66,7 +66,7 @@ Ein Stein bringt selbst keine Punkte. Punkte gibt es für das Fallenlassen und f
 
 Das Spiel hat 4 Ansichten:
 
-1. **Startseite:** Titel, Größe 4 bis 8, normales oder schmales Feld, Bestwert, „Spielen“ oder „Weiterspielen“. Darunter liegen Einstellungen (Hinweis, Autopilot, Fairer Beutel, Ton, Diagnose, Steinsatz, eigene Feldgröße, Sprache) und die Links zu Erfolgen und Labor.
+1. **Startseite:** Titel, Größe 4 bis 8, normales oder schmales Feld, Bestwert, „Spielen“ oder „Weiterspielen“. Darunter liegen Einstellungen (Design, Hinweis, Autopilot, Fairer Beutel, Ton, Diagnose, Steinsatz, eigene Feldgröße, Sprache) und die Links zu Erfolgen und Labor.
 2. **Partie:** Leiste (Pause, Ton, Punkte, Reihen, Level), Feld, gehaltener Stein und Vorschau.
 3. **Erfolge** (`#erfolge`): Stufe, Statistiken, Erfolge.
 4. **Labor** (`#labor`): die Mathematik der gewählten Größe.
@@ -78,6 +78,18 @@ Das Spiel hat 4 Ansichten:
 Die Zurück-Geste führt aus jeder Ansicht zur Startseite. Ganz unten steht der Datenschutztext zur Diagnose zum Aufklappen.
 
 In der Partie zeigt eine Überlagerung „Pause“ und „Spiel vorbei“. Die Zustände „Rechne …“, „Bereit“, „Partie gesichert“ und „Nicht spielbar“ zeigt die Startseite als Text.
+
+### Design
+
+In den Einstellungen wählst du das Design. Es ändert nur das Aussehen, nie die Regeln. Eine laufende Partie übernimmt es sofort.
+
+| Design | Steine | Hintergrund |
+| --- | --- | --- |
+| Bleiglas (Standard) | farbiges Glas mit Bleiruten | Fenster in einer Steinwand, hinter dem es bis Level 10 heller wird |
+| Holz | Furnier mit Maserung und Messingfuge | Werkstatt, Morgenlicht wird zu Lampenlicht |
+| Klassisch | einzelne Blöcke mit Fase | schwarzes Feld |
+
+In Bleiglas und Holz ist jeder Stein eine durchgehende Form. Wenn eine Reihe einen Stein zerteilt, schließen sich die Reste neu.
 
 ### Schmales Feld
 
@@ -115,6 +127,10 @@ Wenn Reihen voll sind, läuft eine Animation von 460 ms. Während der Animation 
 Gleichzeitig erscheint klein der Schriftzug, zum Beispiel „Doppel! +400“, bei Kombo oder Levelaufstieg mit Zusatz. Aus jeder gelöschten Zelle fliegt ein Staubkorn („XP-Staub“) zur Punkteanzeige. Die Anzeige zählt hoch, wenn der Staub ankommt. Das Handy vibriert kurz. Erfolgsmeldungen erscheinen erst nach der Animation.
 
 Wenn das System „Bewegung reduzieren“ meldet, dauert die Animation 240 ms und zeigt keine Funken und keinen Staub.
+
+### Sofort-Fall und Spielende
+
+Beim Sofort-Fall zeigt das Spiel eine helle Spur und einen kurzen Stoß, das Handy vibriert 10 ms. Am Ende der Partie wird das Feld in 700 ms von unten dunkel, dann erscheint das Ergebnis. Bei neuem Bestwert fliegen bunte Funken. Mit „Bewegung reduzieren“ entfallen Spur, Stoß, Verdunkelung und Funken.
 
 ## 4. Bedienung
 

@@ -2,6 +2,13 @@
 
 Stand: 24.12.2026. Die Versionen folgen Semantic Versioning. Ältere Versionen stehen in der Git-Historie.
 
+## 1.20.0 (25.12.2026)
+
+- 3 Designs in den Einstellungen: Bleiglas, Holz und Klassisch. Bleiglas ist der Standard.
+- In Bleiglas und Holz ist jeder Stein eine durchgehende Form. Der Hintergrund ändert sich mit dem Level.
+- Schacht mit Rahmen, deutlicheres Raster, Hinweis und Schatten als geschlossene Umrisse.
+- Fallspur, Stoß und Vibration beim Sofort-Fall, Feuerwerk bei neuem Bestwert, das Feld wird am Ende dunkel.
+
 ## 1.19.0 (24.12.2026)
 
 - Das Spiel startet auch bei hängendem Netz sofort aus dem Cache.

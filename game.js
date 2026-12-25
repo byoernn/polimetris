@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id);
 
 /* ---------- Sprachen ---------- */
 // Version nach Semantic Versioning. tests/betrieb.js prüft, dass version.txt, sw.js, index.html und CHANGELOG.md dieselbe nennen.
-const APP_VERSION='1.19.0';
+const APP_VERSION='1.20.0';
 // Der Zusatz ?v= umgeht alte Dateien im Cache, wenn sich nur ein Teil des Spiels schon aktualisiert hat.
 // Texte für Spielende stehen in den Sprachkatalogen i18n/de.json und i18n/en.json.
 const LANGS=['de','en'],I18N={};
@@ -43,17 +43,17 @@ let P=[],stat={};
 function build(n,mode){const r=EN.build(n,mode);P=r.P;stat=r.stat}
 
 /* ---------- Spiel ---------- */
-const cfg={n:4,mode:'einseitig',W:10,H:20,auto:true,narrow:false},opt={hint:true,pilot:false,fair:true,snd:true};
+const cfg={n:4,mode:'einseitig',W:10,H:20,auto:true,narrow:false},opt={hint:true,pilot:false,fair:true,snd:true,style:'glas'};
 let G=null,ok=false;
 // Automatische Feldgröße, für jede Größe n nach derselben Formel. Schmal heißt Breite n + 1.
 const autoField=()=>{cfg.W=cfg.narrow?cfg.n+1:defW(cfg.n);cfg.H=defH(cfg.n)};
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function pull(){if(!G.bag.length)G.bag=shuffle([...P.keys()]);return G.bag.shift()}
-function newGame(){fx.parts=[];fx.pops=[];fx.dust=[];fx.pend=0;G={n:cfg.n,mode:cfg.mode,combo:-1,W:cfg.W,H:cfg.H,top:-(cfg.n+2),B:blank(cfg.W,cfg.H),bag:[],q:[],hold:null,canHold:true,score:0,lines:0,level:1,pieces:0,swaps:0,acc:0,lock:0,resets:0,over:false,paused:true,plan:null,pi:1,pacc:0};
+function newGame(){fx.parts=[];fx.pops=[];fx.dust=[];fx.pend=0;fx.trail=null;G={n:cfg.n,mode:cfg.mode,combo:-1,W:cfg.W,H:cfg.H,top:-(cfg.n+2),B:blank(cfg.W,cfg.H),I:blank(cfg.W,cfg.H),bag:[],q:[],hold:null,canHold:true,score:0,lines:0,level:1,pieces:0,swaps:0,acc:0,lock:0,resets:0,over:false,paused:true,plan:null,pi:1,pacc:0};
  for(let i=0;i<3;i++)G.q.push(pull());spawn();ui();fit()}
 /* Partie sichern (docs/architektur.md Kapitel 8, „Partie sichern“). Es gibt genau einen Platz: polimetris.game.
    Nur eine gestartete Partie überschreibt ihn. sig erkennt, ob die Steinnummern noch zum Steinsatz passen. */
-const SAVED=['combo','W','H','B','bag','q','hold','canHold','score','lines','level','pieces','swaps','lock','resets','low','cur'];
+const SAVED=['combo','W','H','B','I','bag','q','hold','canHold','score','lines','level','pieces','swaps','lock','resets','low','cur'];
 const setSig=()=>{let h=0;for(const c of P.map(p=>p.key).join())h=(h*31+c.charCodeAt(0))|0;return P.length+':'+h};
 function saveGame(){if(!G||G.over)return;const g={v:1,n:G.n,mode:G.mode,sig:setSig(),hintUsed:!!G.hintUsed,pilotUsed:!!G.pilotUsed,clr:G.clr?{rows:G.clr.rows,over:G.clr.over}:null};
  for(const k of SAVED)g[k]=G[k];store.set('game',g)}
@@ -66,7 +66,7 @@ function savedGame(){const g=store.get('game',null),int=(v,a,b)=>Number.isIntege
   if(g.clr)return g.clr.rows.length&&g.clr.rows.every(y=>int(y,0,g.H-1)&&g.B[y].every(v=>v))?g:null;
   const c=g.cur;return pc(c.p)&&P[c.p].o[c.o]&&int(c.x,-g.W,g.W)&&int(c.y,-g.H,g.H)&&fits({W:g.W,H:g.H,top:-(g.n+2),B:g.B},c)?g:null}catch(e){return null}}
 // Ersetzt die neue, noch nicht gestartete Partie durch die gesicherte. Eine laufende Abräum-Phase beginnt von vorn.
-function loadGame(g){for(const k of SAVED)G[k]=g[k];G.hintUsed=!!g.hintUsed;G.pilotUsed=!!g.pilotUsed;
+function loadGame(g){for(const k of SAVED)G[k]=g[k];if(!(Array.isArray(g.I)&&g.I.length===g.H&&g.I.every(r=>Array.isArray(r)&&r.length===g.W&&r.every(Number.isInteger))))G.I=label(G.B);G.hintUsed=!!g.hintUsed;G.pilotUsed=!!g.pilotUsed;
  if(g.clr){G.cur=null;G.plan=null;G.clr={rows:g.clr.rows,t:0,over:!!g.clr.over}}else{if(!Number.isInteger(G.low))G.low=bottom(G.cur);replan()}fit();ui()}
 const spawnAt=p=>EN.spawnAt(G,p),bottom=s=>Math.max(...cellsOf(s).map(c=>c[1]));
 const viable=p=>{const s=spawnAt(p);return fits(G,s)&&search(G,s).locks.some(l=>cellsOf(l).every(c=>c[1]>=0))};
@@ -110,7 +110,7 @@ const snd=(()=>{let ac=null,out=null,lastTink=0;const on=()=>opt.snd&&ac&&ac.sta
 function sndLabel(){const b=$('snd');b.textContent=opt.snd?'🔊':'🔇';b.setAttribute('aria-label',t(opt.snd?'sndOff':'sndOn'));b.setAttribute('aria-pressed',opt.snd?'true':'false')}
 // HOLD: Die vollen Reihen bleiben erst unverändert sichtbar, damit man sie voll sieht. Danach lösen sie sich auf.
 const calm=matchMedia('(prefers-reduced-motion: reduce)'),HOLD=()=>calm.matches?100:120,CLR=()=>HOLD()+(calm.matches?140:340);
-function lock(){const s=G.cur;let over=false;for(const[x,y]of cellsOf(s)){if(y<0)over=true;else G.B[y][x]=s.p+1}
+function lock(){const s=G.cur;let over=false;for(const[x,y]of cellsOf(s)){if(y<0)over=true;else{G.B[y][x]=s.p+1;G.I[y][x]=G.pieces+1}}
  const rows=[];G.B.forEach((r,y)=>{if(r.every(v=>v))rows.push(y)});const k=rows.length;
  G.pieces++;
  // Kombo nach Tetris-Richtlinie: Jeder weitere Stein in Folge, der Reihen löscht, bringt 50 × Kombo × Level.
@@ -119,21 +119,25 @@ function lock(){const s=G.cur;let over=false;for(const[x,y]of cellsOf(s)){if(y<0
   snd.clear(k,G.combo);if(G.level>lv)setTimeout(()=>snd.level(),HOLD()+260);
   navigator.vibrate?.(k>=4?[25,40,45]:k>1?[20,30,25]:20);progLock(k);saveGame();ui();return}
  G.combo=-1;if(!G.dropped)snd.land();G.dropped=false;progLock(0);if(over)return end();spawn();ui()}
-function clearDone(){const c=G.clr;G.clr=null;const rm=new Set(c.rows),keep=G.B.filter((r,y)=>!rm.has(y));
- while(keep.length<G.H)keep.unshift(Array(G.W).fill(0));G.B=keep;if(c.over)return end();spawn();ui()}
+function clearDone(){const c=G.clr;G.clr=null;const rm=new Set(c.rows),cut=A=>{const k=A.filter((r,y)=>!rm.has(y));while(k.length<G.H)k.unshift(Array(G.W).fill(0));return k};
+ G.B=cut(G.B);G.I=cut(G.I);if(c.over)return end();spawn();ui()}
 /* Effekte: Funken und Schriftzug in Feldzellen, über das Feld gezeichnet. */
 const fxc=$('fxc'),fg=fxc.getContext('2d');
 // Ziel des Staubs: die sichtbare Punktzahl (oben im Vollbild und auf dem Handy, sonst in der Seitenleiste).
 const scoreEl=()=>[$('msc'),$('sc')].find(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.bottom>0&&r.top<innerHeight})||$('sc');
-const fx={parts:[],pops:[],dust:[],pend:0,
- burst(rows,B){if(calm.matches)return;const W=B[0].length;for(const y of rows)for(let x=0;x<W;x++){const c=P[B[y][x]-1].c;
+const fx={parts:[],pops:[],dust:[],pend:0,trail:null,shake:0,
+ // Sofort-Fall: helle Spur über jeder Spalte des Steins, kurzer Stoß, kurze Vibration
+ fall(s,d){navigator.vibrate?.(10);if(calm.matches||!d)return;const m=new Map();for(const[x,y]of cellsOf(s))m.set(x,Math.min(y,m.get(x)??1e9));this.trail={m,d,t:0};this.shake=110},
+ trailDraw(g){const q=this.trail;if(!q)return;const a=1-q.t/200;for(const[x,y]of q.m){const y0=(y-q.d)*cs,y1=y*cs,l=g.createLinearGradient(0,y0,0,y1);l.addColorStop(0,'#fff0');l.addColorStop(1,'#ffffff');g.globalAlpha=.32*a;g.fillStyle=l;g.fillRect(x*cs+cs*.12,y0,cs*.76,y1-y0)}g.globalAlpha=1},
+ party(W,H){if(calm.matches)return;for(let i=0;i<70;i++){const c=STY.color(i,P[i%P.length]);this.parts.push({x:W/2,y:H*.4,vx:(Math.random()-.5)*W*1.4,vy:-Math.random()*13-2,l:-Math.random()*200,L:900+Math.random()*500,c:c.b})}},
+ burst(rows,B){if(calm.matches)return;const W=B[0].length;for(const y of rows)for(let x=0;x<W;x++){const p=B[y][x]-1,c=STY.color(p,P[p]);
   for(let i=0;i<3;i++)this.parts.push({x:x+.5,y:y+.5,vx:(Math.random()-.5)*7+(x-W/2)/W*4,vy:-Math.random()*6-1.5,l:-HOLD(),L:380+Math.random()*320,c:i?c.l:'#fff'})}},
  pop(k,pts,lvUp,rows,combo){const y=rows.reduce((a,b)=>a+b,0)/rows.length+.5;
   this.pops.push({t:-HOLD(),y:Math.min(y,G.H-3),big:t('clr'+Math.min(k,8)),small:'+'+fmt(pts),k,lv:[combo>0?t('combo',{n:combo}):'',lvUp?t('lvUp',{n:lvUp}):''].filter(Boolean).join(' · ')});
   this.collect(rows,pts)},
  // XP-Staub: Je gelöschter Zelle fliegt ein Staubkorn zur Punktzahl. Die Anzeige steigt, wenn es ankommt.
  collect(rows,pts){if(calm.matches)return;const r=cv.getBoundingClientRect(),W=G.W,cells=[];
-  for(const y of rows)for(let x=0;x<W;x++)cells.push([x,y,P[G.B[y][x]-1].c]);
+  for(const y of rows)for(let x=0;x<W;x++)cells.push([x,y,STY.color(G.B[y][x]-1,P[G.B[y][x]-1])]);
   const step=Math.max(1,Math.ceil(cells.length/70)),use=cells.filter((_,i)=>i%step===0);let left=pts;
   use.forEach(([x,y,c],i)=>{const v=i===use.length-1?left:Math.floor(pts/use.length);left-=v;
    const sx=r.left+(x+.5)*cs,sy=r.top+(y+.5)*cs,a=Math.random()*Math.PI*2,sp=30+Math.random()*50;
@@ -152,7 +156,8 @@ const fx={parts:[],pops:[],dust:[],pend:0,
    const r=Math.max(2.5,cs*.16)*s,gr=fg.createRadialGradient(x,y,0,x,y,r*3);gr.addColorStop(0,'#fff');gr.addColorStop(.3,d.c);gr.addColorStop(1,'#0000');
    fg.fillStyle=gr;fg.beginPath();fg.arc(x,y,r*3,0,7);fg.fill()}
   fg.globalCompositeOperation='source-over'},
- step(dt){this.parts=this.parts.filter(p=>(p.l+=dt)<p.L);for(const p of this.parts){if(p.l<0)continue;const s=dt/1000;p.vy+=14*s;p.x+=p.vx*s;p.y+=p.vy*s}
+ step(dt){if(this.trail&&(this.trail.t+=dt)>200)this.trail=null;if(this.shake>0){this.shake-=dt;cv.style.transform=this.shake>0?`translateY(${(this.shake/40).toFixed(1)}px)`:''}
+  this.parts=this.parts.filter(p=>(p.l+=dt)<p.L);for(const p of this.parts){if(p.l<0)continue;const s=dt/1000;p.vy+=14*s;p.x+=p.vx*s;p.y+=p.vy*s}
   this.pops=this.pops.filter(p=>(p.t+=dt)<900)},
  draw(g,W){for(const p of this.parts){if(p.l<0)continue;g.globalAlpha=Math.max(0,1-p.l/p.L);g.fillStyle=p.c;const r=Math.max(2,cs*.14)*(1-p.l/p.L*.6);g.fillRect(p.x*cs-r/2,p.y*cs-r/2,r,r)}g.globalAlpha=1;
   // Dezenter Schriftzug: klein, halb durchsichtig, eine Zeile. Größere Abräumer werden etwas kräftiger.
@@ -165,15 +170,16 @@ const fx={parts:[],pops:[],dust:[],pend:0,
    g.font=`600 ${f*.8}px "Chakra Petch",sans-serif`;g.strokeText(p.small,x+w1,Y);g.fillStyle='#ff8a5cd0';g.fillText(p.small,x+w1,Y);
    if(p.lv){g.textAlign='center';g.font=`600 ${f*.75}px "Chakra Petch",sans-serif`;g.strokeText(p.lv,X,Y+f*1.05);g.fillStyle='#7fe0ff';g.fillText(p.lv,X,Y+f*1.05)}
    g.restore()}}};
-const bestKey=()=>`${cfg.n}-${cfg.mode}-${cfg.W}x${cfg.H}`;
+const OVER=700,bestKey=()=>`${cfg.n}-${cfg.mode}-${cfg.W}x${cfg.H}`;
 function end(){G.over=true;releaseAll();store.del('game');G.plan=null;snd.over();
  if(G.thinkN){dmetric('ai.think',G.thinkSum/G.thinkN,'ms');dmetric('ai.think.max',G.thinkMax,'ms')}dlog('INFO','game.over',`n=${cfg.n} ${cfg.mode} pieces=${G.pieces}`);
  const best=store.get('best',{}),k=bestKey(),old=best[k]|0,nb=G.score>old&&!G.pilotUsed;if(nb){best[k]=G.score;store.set('best',best)}
  progEnd();G.endInfo={s:G.score,l:G.lines,p:G.pieces,sw:G.swaps,b:Math.max(old,nb?G.score:0),nb};
- showOv('over');ui()}
+ // Erst wird das Feld dunkel, dann erscheint das Ergebnis.
+ G.endT=0;if(nb){fx.party(G.W,G.H);snd.level()}const g=G,show=()=>{if(G===g&&ov!=='over')showOv('over')};calm.matches?show():setTimeout(show,OVER+100);ui()}
 function act(m){if(!G||G.over)return;if(m==='p'){G.paused?go():pause();return}if(G.paused||G.clr)return;
  const s=G.cur;let n=null;
- if(m==='drop'){let d=0;while(fits(G,{...G.cur,y:G.cur.y+1})){G.cur={...G.cur,y:G.cur.y+1};d++}G.score+=2*d;snd.drop(d);G.dropped=true;return lock()}
+ if(m==='drop'){let d=0;while(fits(G,{...G.cur,y:G.cur.y+1})){G.cur={...G.cur,y:G.cur.y+1};d++}G.score+=2*d;snd.drop(d);fx.fall(G.cur,d);G.dropped=true;return lock()}
  if(m==='hold'){if(!G.canHold)return;const h=G.hold;G.hold=s.p;spawn(h);G.canHold=false;saveGame();snd.hold();return ui()}
  if(m==='l')n={...s,x:s.x-1};else if(m==='r')n={...s,x:s.x+1};else if(m==='d')n={...s,y:s.y+1};else n=turn(G,s,m==='cw'?1:m==='ccw'?-1:0);
  if(!n||!fits(G,n))return;G.cur=n;if(m==='l'||m==='r')snd.move();else if(m!=='d')snd.rot();if(m==='d'){G.score++;G.acc=0;ui()}settle(s);replan()}
@@ -183,10 +189,33 @@ function settle(prev){const y=bottom(G.cur);if(y>G.low){G.low=y;G.lock=0;G.reset
 /* ---------- Zeichnen ---------- */
 const cv=$('cv'),cx=cv.getContext('2d');let cs=24;
 const coarse=matchMedia('(pointer:coarse)');
-function tile(g,x,y,s,c){const p=Math.max(1,s*.06);x+=p;y+=p;s-=2*p;const e=Math.max(2,s*.17);
- g.fillStyle=c.b;g.fillRect(x,y,s,s);
- g.fillStyle=c.l;g.beginPath();g.moveTo(x,y);g.lineTo(x+s,y);g.lineTo(x+s-e,y+e);g.lineTo(x+e,y+e);g.lineTo(x+e,y+s-e);g.lineTo(x,y+s);g.closePath();g.fill();
- g.fillStyle=c.d;g.beginPath();g.moveTo(x+s,y+s);g.lineTo(x,y+s);g.lineTo(x+e,y+s-e);g.lineTo(x+s-e,y+s-e);g.lineTo(x+s-e,y+e);g.lineTo(x+s,y);g.closePath();g.fill()}
+/* Design (styles.js): STY zeichnet Steine, Schacht und Hintergrund. Beides ändert sich mit dem Level (mood 0 bis 1). */
+const {STYLES,shape}=PolyStyles;let STY=STYLES.glas;
+const mood=()=>G?Math.min(1,(G.level-1)/9):0,mkc=(w,h,k)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));const g=c.getContext('2d');g.scale(k,k);return[c,g]};
+let worldK='';
+function world(){const w=innerWidth,h=innerHeight,k=[opt.style,w,h,STY.world?mood():0].join();if(k===worldK)return;worldK=k;
+ let u='none';if(STY.world){const[c,g]=mkc(w,h,1);STY.world(g,w,h,mood());u=`url(${c.toDataURL('image/jpeg',.85)})`}
+ document.documentElement.style.setProperty('--world',u)}
+function setStyle(id){opt.style=STYLES[id]?id:'glas';STY=STYLES[opt.style];document.body.dataset.style=opt.style;document.querySelector('meta[name=theme-color]').content=STY.theme;
+ for(const b of $('styles').children)b.setAttribute('aria-pressed',b.dataset.s===opt.style);world();if(G)ui();if(PR)renderPre();if(P.length)catalog()}
+// Vorschau in den Einstellungen: 2 Beispielsteine je Design
+$('styles').innerHTML=Object.keys(STYLES).map(k=>`<button data-s="${k}"><canvas width="192" height="112"></canvas><span data-i="style_${k}"></span></button>`).join('');
+for(const b of $('styles').children){const s=STYLES[b.dataset.s],g=b.firstChild.getContext('2d'),c=h=>({c:{b:`hsl(${h} 68% 56%)`,l:`hsl(${h} 85% 75%)`,d:`hsl(${h} 58% 34%)`}});g.scale(2,2);
+ s.well(g,8,5,12,0);g.translate(12,4);s.piece(g,[[0,0],[0,1],[0,2],[1,2],[1,3],[0,3]],1,12,c(210));s.piece(g,[[2,3],[3,3],[4,3],[3,2],[3,1]],2,12,c(20));s.piece(g,[[4,0],[5,0],[5,1],[5,2]],3,12,c(130))}
+$('styles').onclick=e=>{const b=e.target.closest('button');if(b){setStyle(b.dataset.s);save()}};
+// Steine im Feld: G.I trägt je Zelle die Nummer des abgelegten Steins. Zellen mit gleicher Nummer sind eine Form.
+// Ältere gesicherte Partien haben kein I. Dann bilden gleiche Nachbarzellen eine Form.
+function label(B){const I=B.map(r=>r.map(()=>0));let id=0;B.forEach((r,y)=>r.forEach((v,x)=>{if(!v||I[y][x])return;const st=[[x,y]];I[y][x]=--id;while(st.length){const[a,b]=st.pop();for(const[dx,dy]of D4){const X=a+dx,Y=b+dy;if(B[Y]?.[X]===v&&!I[Y][X]){I[Y][X]=id;st.push([X,Y])}}}}));return I}
+// Schacht und Stapel ändern sich selten. Darum liegen beide fertig gezeichnet bereit, ebenso jeder Stein je Lage.
+const LAY={k:'',B:null,n:-1},SPR=new Map();
+function layers(){const dpr=devicePixelRatio||1,k=[opt.style,cs,dpr,G.W,G.H,G.n,G.mode,STY===STYLES.glas?mood():0].join(),w=G.W*cs,h=G.H*cs;
+ if(k!==LAY.k){LAY.k=k;LAY.B=null;SPR.clear();const[c,g]=mkc(w,h,dpr);STY.well(g,G.W,G.H,cs,mood());LAY.back=c}
+ if(LAY.B!==G.B||LAY.n!==G.pieces){LAY.B=G.B;LAY.n=G.pieces;const[c,g]=mkc(w,h,dpr),M=new Map();
+  G.B.forEach((r,y)=>r.forEach((v,x)=>{if(!v)return;const q=G.I[y][x]+':'+v;(M.get(q)||M.set(q,{p:v-1,c:[]}).get(q)).c.push([x,y])}));
+  for(const{p,c}of M.values())STY.piece(g,c,p,cs,P[p]);LAY.pile=c}}
+function sprite(g,s){const dpr=devicePixelRatio||1,k=s.p+','+s.o,pad=Math.ceil(cs*.3),[w,h]=P[s.p].d[s.o];let c=SPR.get(k);
+ if(!c){if(SPR.size>99)SPR.clear();const[n,q]=mkc(w*cs+2*pad,h*cs+2*pad,dpr);q.translate(pad,pad);STY.piece(q,P[s.p].o[s.o],s.p,cs,P[s.p]);SPR.set(k,c=n)}
+ g.drawImage(c,s.x*cs-pad,s.y*cs-pad,c.width/dpr,c.height/dpr)}
 function fit(){if(!G)return;const wl=$('well'),aw=wl.clientWidth-16,ah=inPlay()?Math.max(120,wl.clientHeight-16):coarse.matches?Math.max(260,innerHeight-230):Math.max(300,innerHeight*.76);
  const cell=(w,h)=>Math.max(8,Math.min(34,Math.floor(Math.min(w/G.W,h/G.H)))),side=cell(aw-104,ah),top=cell(aw,ah-48),sides=side>=top;
  const c=inPlay()?Math.max(side,top):cell(aw,ah);
@@ -194,40 +223,40 @@ function fit(){if(!G)return;const wl=$('well'),aw=wl.clientWidth-16,ah=inPlay()?
  const dpr=devicePixelRatio||1;
  if(c===cs&&cv.width===Math.round(G.W*c*dpr)&&cv.height===Math.round(G.H*c*dpr))return;
  cs=c;cv.width=Math.round(G.W*cs*dpr);cv.height=Math.round(G.H*cs*dpr);cv.style.width=G.W*cs+'px';cv.style.height=G.H*cs+'px';cx.setTransform(dpr,0,0,dpr,0,0)}
-function draw(){if(!G||ov==='calc')return;const g=cx,W=G.W,H=G.H;
- g.fillStyle='#0e0b09';g.fillRect(0,0,W*cs,H*cs);
- g.fillStyle='#ffffff14';for(let y=0;y<H;y++)for(let x=0;x<W;x++)g.fillRect(x*cs+cs/2-1,y*cs+cs/2-1,2,2);
- if(G.clr){const c=G.clr,D=CLR()-HOLD(),u=Math.max(0,Math.min(1,(c.t-HOLD())/D)),hold=c.t<HOLD()?c.t/HOLD():0,rm=new Set(c.rows),
+function draw(){if(!G||ov==='calc')return;const g=cx,W=G.W,H=G.H,w=W*cs,h=H*cs,dpr=devicePixelRatio||1;layers();
+ g.drawImage(LAY.back,0,0,w,h);
+ if(G.clr){const c=G.clr,D=CLR()-HOLD(),u=Math.max(0,Math.min(1,(c.t-HOLD())/D)),hold=c.t<HOLD()?c.t/HOLD():0,rm=new Set(c.rows),px=cs*dpr,
    fall=Math.max(0,(u-.6)/.4),ease=1-(1-fall)**3,flash=u<.25?u/.25:Math.max(0,1-(u-.25)/.35),shrink=Math.max(0,(u-.18)/.45);
-  for(let y=0;y<H;y++){const cl=rm.has(y);let below=0;if(!cl)for(const r of c.rows)if(r>y)below++;
-   const oy=(y+below*ease)*cs;
-   for(let x=0;x<W;x++){const v=G.B[y][x];if(!v)continue;
-    if(!cl){tile(g,x*cs,oy,cs,P[v-1].c);continue}
-    if(shrink>=1)continue;const z=cs*(1-shrink),wave=Math.min(1,Math.max(0,shrink*1.6-Math.abs(x-(W-1)/2)/W));
-    const zz=z*(1-wave*.5);tile(g,x*cs+(cs-zz)/2,y*cs+(cs-zz)/2,zz,P[v-1].c)}
-   if(cl&&hold>0){g.globalAlpha=.28*hold;g.fillStyle='#fff';g.fillRect(0,y*cs,W*cs,cs);g.globalAlpha=1}
-   if(cl&&flash>0){g.globalAlpha=flash*.85;g.fillStyle='#fff';g.fillRect(0,y*cs+cs*(1-Math.max(.15,1-shrink))/2,W*cs,cs*Math.max(.15,1-shrink));g.globalAlpha=1}}
-  const gl=g.createLinearGradient(0,0,W*cs,0);gl.addColorStop(0,'#ffd23a00');gl.addColorStop(.5,'#ffd23a');gl.addColorStop(1,'#ffd23a00');
-  if(u<.6){g.globalAlpha=1-u/.6;g.fillStyle=gl;for(const y of c.rows)g.fillRect(0,y*cs+cs/2-1.5,W*cs,3);g.globalAlpha=1}}
- else for(let y=0;y<H;y++)for(let x=0;x<W;x++){const v=G.B[y][x];if(v)tile(g,x*cs,y*cs,cs,P[v-1].c)}
- if(G.over||!G.cur)return fx.draw(g,W);
+  for(let y=0;y<H;y++){const cl=rm.has(y);
+   if(!cl){let below=0;for(const r of c.rows)if(r>y)below++;g.drawImage(LAY.pile,0,y*px,W*px,px,0,(y+below*ease)*cs,w,cs);continue}
+   if(shrink<1)for(let x=0;x<W;x++){const z=cs*(1-shrink),wave=Math.min(1,Math.max(0,shrink*1.6-Math.abs(x-(W-1)/2)/W)),zz=z*(1-wave*.5);
+    g.drawImage(LAY.pile,x*px,y*px,px,px,x*cs+(cs-zz)/2,y*cs+(cs-zz)/2,zz,zz)}
+   if(hold>0){g.globalAlpha=.28*hold;g.fillStyle='#fff';g.fillRect(0,y*cs,w,cs);g.globalAlpha=1}
+   if(flash>0){g.globalAlpha=flash*.85;g.fillStyle='#fff';g.fillRect(0,y*cs+cs*(1-Math.max(.15,1-shrink))/2,w,cs*Math.max(.15,1-shrink));g.globalAlpha=1}}
+  const gl=g.createLinearGradient(0,0,w,0);gl.addColorStop(0,'#ffd23a00');gl.addColorStop(.5,'#ffd23a');gl.addColorStop(1,'#ffd23a00');
+  if(u<.6){g.globalAlpha=1-u/.6;g.fillStyle=gl;for(const y of c.rows)g.fillRect(0,y*cs+cs/2-1.5,w,3);g.globalAlpha=1}}
+ else g.drawImage(LAY.pile,0,0,w,h);
+ // Spielende: Dunkelheit steigt von unten auf
+ if(G.over){const u=calm.matches?1:Math.min(1,(G.endT||0)/OVER),y=h*(1-u);g.fillStyle='#05060cb0';g.fillRect(0,y,w,h-y);if(u<1){g.fillStyle=STY.ghost||'#ffd23a';g.fillRect(0,y-1,w,2)}return fx.draw(g,W)}
+ if(!G.cur)return fx.draw(g,W);
  const pc=P[G.cur.p];let gh=G.cur;while(fits(G,{...gh,y:gh.y+1}))gh={...gh,y:gh.y+1};
- g.globalAlpha=.5;g.strokeStyle=pc.c.b;g.lineWidth=2;for(const[x,y]of cellsOf(gh))if(y>=0)g.strokeRect(x*cs+3,y*cs+3,cs-6,cs-6);g.globalAlpha=1;
- if(G.plan&&opt.hint){const{t:tg,path}=G.plan;
-  g.setLineDash([5,4]);g.strokeStyle='#ff5d3a';g.lineWidth=2;for(const[x,y]of cellsOf(tg))if(y>=0)g.strokeRect(x*cs+5,y*cs+5,cs-10,cs-10);g.setLineDash([]);
-  const pts=path.map(s=>{const[w,h]=P[s.p].d[s.o];return[(s.x+w/2)*cs,(s.y+h/2)*cs]});
-  g.beginPath();pts.forEach(([X,Y],i)=>i?g.lineTo(X,Y):g.moveTo(X,Y));g.strokeStyle='#ff5d3ad0';g.lineWidth=3;g.lineJoin='round';g.lineCap='round';g.stroke();
-  g.fillStyle='#ff5d3a';path.forEach((s,i)=>{if(i&&s.o!==path[i-1].o){const[X,Y]=pts[i];g.beginPath();g.arc(X,Y,5,0,7);g.fill()}});
-  const[X,Y]=pts[pts.length-1];g.beginPath();g.arc(X,Y,7,0,7);g.fill()}
- for(const[x,y]of cellsOf(G.cur))if(y>=0)tile(g,x*cs,y*cs,cs,pc.c);
+ const at=(s,f)=>{g.save();g.translate(s.x*cs,s.y*cs);f(P[s.p].o[s.o]);g.restore()},gc=STY.ghost||pc.c.l,lw=Math.max(1,cs*.08);
+ at(gh,o=>{const q=shape(o,cs,cs*.1,cs*.12);g.fillStyle=gc;g.globalAlpha=.13;g.fill(q);g.globalAlpha=.75;g.strokeStyle=gc;g.lineWidth=lw;g.stroke(q)});g.globalAlpha=1;
+ if(G.plan&&opt.hint){const{t:tg,path}=G.plan;g.strokeStyle=g.fillStyle=STY.hint;
+  at(tg,o=>{g.setLineDash([cs*.3,cs*.2]);g.lineWidth=lw*1.2;g.stroke(shape(o,cs,cs*.24,cs*.08));g.setLineDash([])});
+  const pts=path.map(s=>{const[a,b]=P[s.p].d[s.o];return[(s.x+a/2)*cs,(s.y+b/2)*cs]}),R=Math.min(5,cs*.24);
+  g.globalAlpha=.8;g.beginPath();pts.forEach(([X,Y],i)=>i?g.lineTo(X,Y):g.moveTo(X,Y));g.lineWidth=Math.min(3,cs*.14);g.lineJoin=g.lineCap='round';g.stroke();g.globalAlpha=1;
+  path.forEach((s,i)=>{if(i&&s.o!==path[i-1].o){const[X,Y]=pts[i];g.beginPath();g.arc(X,Y,R,0,7);g.fill()}});
+  const[X,Y]=pts[pts.length-1];g.beginPath();g.arc(X,Y,R*1.4,0,7);g.fill()}
+ fx.trailDraw(g);sprite(g,G.cur);
  fx.draw(g,W)}
 // across: Steine nebeneinander statt untereinander
 function mini(c,ps,dim,across){const r=c.getBoundingClientRect(),dpr=devicePixelRatio||1,w=r.width||120,h=r.height||150;
  c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
  const N=ps.length,sw=across?w/N:w,slot=across?h:h/N;g.globalAlpha=dim?.35:1;
  ps.forEach((p,i)=>{if(p==null)return;const pc=P[p],[pw,ph]=pc.d[pc.sp],s=Math.min(16,(sw-8)/pw,(slot-8)/ph),ox=(across?i*sw:0)+(sw-pw*s)/2,oy=(across?0:i*slot)+(slot-ph*s)/2;
-  pc.o[pc.sp].forEach(([x,y])=>tile(g,ox+x*s,oy+y*s,s,pc.c))});g.globalAlpha=1}
-function ui(){if(!G)return;for(const[a,b,v]of[['sc','msc',G.score-fx.pend],['ln','mln',G.lines],['lv','mlv',G.level]]){$(a).textContent=fmt(v);$(b).textContent=fmt(v)}
+  g.save();g.translate(ox,oy);STY.piece(g,pc.o[pc.sp],p,s,pc);g.restore()});g.globalAlpha=1}
+function ui(){if(!G)return;for(const[a,b,v]of[['sc','msc',G.score-fx.pend],['ln','mln',G.lines],['lv','mlv',G.level]]){$(a).textContent=fmt(v);$(b).textContent=fmt(v)}world();
  mini($('hold'),[G.hold],!G.canHold);mini($('nx'),G.q.slice(0,3));mini($('nx1'),[G.q[0]]);
  if(inPlay()){mini($('hold1'),[G.hold],!G.canHold);mini($('nx3'),G.q.slice(0,3),false,$('well').classList.contains('rowtop'))}info()}
 function info(){const e=$('pinfo');if(!G||G.over){e.textContent='';return}
@@ -268,7 +297,7 @@ function enterPlay(){if(view==='game')return;setView('game');if(coarse.matches)d
  if(coarse.matches)try{const d=document.documentElement;if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(e){}
  try{history.pushState({polPlay:1},'')}catch(e){}
  requestAnimationFrame(()=>{fit();ui()})}
-function exitPlay(fromPop){if(view!=='game')return;document.body.classList.remove('play');setView('home');
+function exitPlay(fromPop){if(view!=='game')return;if(G&&G.over)ov='over';document.body.classList.remove('play');setView('home');
  try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}
  if(!fromPop)try{if(history.state&&history.state.polPlay)history.back()}catch(e){}
 }
@@ -280,7 +309,7 @@ let bad=0,badN=0;
 function loop(ts){try{frame(ts);bad=0}catch(e){if(badN++<5)dlog('ERROR','loop.error',String(e&&e.message).slice(0,200));if(++bad===30)try{pause()}catch(_){}}
  requestAnimationFrame(loop)}
 function frame(ts){const dt=last?Math.min(100,ts-last):0;last=ts;
- if(G&&!G.paused)fx.step(dt);
+ if(G&&!G.paused)fx.step(dt);if(G&&G.over)G.endT+=dt;
  fx.dustStep(dt);fx.dustDraw();
  if(G&&G.clr&&!G.paused){G.clr.t+=dt;if(G.clr.t>=CLR())clearDone()}
  else if(G&&!G.over&&!G.paused){
@@ -329,7 +358,7 @@ function renderProg(){const l=tier(),T=TIERS[l],N=TIERS[l+1];
 
 /* ---------- Vorberechnung ---------- */
 let PR=null;
-const svgShape=(p,s=7)=>{const pc=P[p],[w,h]=pc.d[0];return`<svg width="${w*s}" height="${h*s}" viewBox="0 0 ${w*s} ${h*s}" aria-hidden="true">${pc.o[0].map(([x,y])=>`<rect x="${x*s+.5}" y="${y*s+.5}" width="${s-1}" height="${s-1}" fill="${pc.c.b}"/>`).join('')}</svg>`};
+const svgShape=(p,s=7)=>{const pc=P[p],[w,h]=pc.d[0];return`<svg width="${w*s}" height="${h*s}" viewBox="0 0 ${w*s} ${h*s}" aria-hidden="true">${pc.o[0].map(([x,y])=>`<rect x="${x*s+.5}" y="${y*s+.5}" width="${s-1}" height="${s-1}" fill="${STY.color(p,pc).b}"/>`).join('')}</svg>`};
 // Standardfelder kommen aus data.js (tools/precompute.js). Andere Felder prüft worker.js, als Rückfall die Seite selbst.
 let wk=null,wkId=0;
 function precheck(done){const id=++wkId,n=cfg.n,mode=cfg.mode,W=cfg.W,H=cfg.H,fin=r=>{PR=r;ok=r.ok;renderPre();done&&done()};
@@ -355,7 +384,7 @@ function catalog(){if(view!=='lab')return;const n=cfg.n,c=$('catcv'),s=n<=3?20:n
  c.width=cw*dpr;c.height=ch*dpr;c.style.width=cw+'px';c.style.height=ch+'px';const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
  P.forEach((pc,i)=>{const bx=(i%catCols)*catBox,by=Math.floor(i/catCols)*catBox,[pw,ph]=pc.d[0];
   if(i===sel){g.fillStyle='#ffffff1a';g.fillRect(bx+2,by+2,catBox-4,catBox-4)}
-  pc.o[0].forEach(([x,y])=>tile(g,bx+(catBox-pw*s)/2+x*s,by+(catBox-ph*s)/2+y*s,s,pc.c))});
+  g.save();g.translate(bx+(catBox-pw*s)/2,by+(catBox-ph*s)/2);STY.piece(g,pc.o[0],i,s,pc);g.restore()});
  catText()}
 function catText(){if(!P.length)return;
  $('cath').textContent=t('cath',{n:P.length,name:nm(cfg.n,P.length!==1)});
@@ -395,7 +424,7 @@ $('aRnd').onclick=()=>{const L=gen(Math.min(6,Math.max(4,cfg.n))).filter(c=>Math
  let d=rots(c)[Math.random()*4|0];if(Math.random()<.4)d=refl(d);setGrid(B,d);paintEd();comp()};
 
 /* ---------- Einstellungen ---------- */
-const save=()=>store.set('settings',{cfg,opt:{hint:opt.hint,fair:opt.fair,snd:opt.snd}});
+const save=()=>store.set('settings',{cfg,opt:{hint:opt.hint,fair:opt.fair,snd:opt.snd,style:opt.style}});
 function syncIn(){for(const b of $('sizes').children)b.setAttribute('aria-pressed',+b.dataset.n===cfg.n);$('fw').setAttribute('aria-pressed',cfg.auto&&!cfg.narrow);$('fn').setAttribute('aria-pressed',cfg.auto&&cfg.narrow);
  $('nv').textContent=t('sizeVal',{n:cfg.n,name:nm(cfg.n,cfg.n>1)})+(cfg.n>5?' · '+t('expert'):'');$('mode').value=cfg.mode;$('pad').classList.toggle('free',cfg.mode==='frei');$('w').value=cfg.W;$('h').value=cfg.H;$('auto').checked=cfg.auto;$('hint').checked=opt.hint;$('pilot').checked=opt.pilot;$('fair').checked=opt.fair;$('sndc').checked=opt.snd;sndLabel()}
 let tm=0;
@@ -403,7 +432,7 @@ function setup(restore){clearTimeout(tm);if(G&&!G.over&&!G.paused){G.paused=true
  tm=setTimeout(()=>{const t0=performance.now();build(cfg.n,cfg.mode);sel=-1;catalog();precheck(()=>{newGame();
   dmetric('game.setup',performance.now()-t0,'ms');if(!PR.cached)dmetric('game.precheck',PR.ms,'ms');dlog('INFO','game.setup',`n=${cfg.n} ${cfg.mode} ${cfg.W}x${cfg.H} ok=${ok}`);
   const g=ok&&savedGame();if(g)loadGame(g);
-  else if(restore&&restore.W===G.W&&restore.H===G.H&&restore.B?.length===G.H&&restore.B.flat().every(v=>v>=0&&v<=P.length)){G.B=restore.B;G.score=restore.score|0;G.lines=restore.lines|0;G.level=restore.level|0||1;replan();ui()}
+  else if(restore&&restore.W===G.W&&restore.H===G.H&&restore.B?.length===G.H&&restore.B.flat().every(v=>v>=0&&v<=P.length)){G.B=restore.B;G.I=label(G.B);G.score=restore.score|0;G.lines=restore.lines|0;G.level=restore.level|0||1;replan();ui()}
   showOv(g?'saved':ok?'ready':'unplay')})},30)}
 function setLang(l){if(!I18N[l])return;lang=l;store.set('lang',l);applyStatic();syncIn();renderPre();catText();comp();renderOv();info();renderProg()}
 $('lang').onchange=()=>setLang($('lang').value);
@@ -439,6 +468,7 @@ addEventListener('keydown',e=>{const tg=e.target.tagName;if(/INPUT|SELECT|TEXTAR
  if(e.key==='h'||e.key==='H'){$('hint').click();return}
  if(e.key==='a'||e.key==='A'){$('pilot').click();return}
  const m=KEYS[e.key];if(!m||!G||view==='lab'||view==='ach')return;
+ if(G.over&&ov!=='over'){e.preventDefault();return}
  const live=!G.over&&!G.paused;
  if(m==='drop'&&!live){if(tg==='BUTTON')return;e.preventDefault();go();return}
  if(!live&&m!=='p')return;
@@ -463,7 +493,7 @@ wl.addEventListener('pointercancel',()=>{gs=null});
 
 const roBoard=new ResizeObserver(()=>{fit();G&&ui()});roBoard.observe($('boardcase'));
 let cw0=0;const roCat=new ResizeObserver(()=>{const w=$('catbox').clientWidth;if(w!==cw0&&P.length){cw0=w;catalog()}});roCat.observe($('catbox'));
-addEventListener('resize',fit);
+addEventListener('resize',()=>{fit();world()});
 
 /* ---------- Offline (PWA) ---------- */
 // Das Skript wartet auf die Sprachkataloge. Darum kann das Ereignis load schon vorbei sein.
@@ -485,7 +515,7 @@ function start(d){d=d||{};const saved=store.get('settings',null);
  if(d.cfg)Object.assign(cfg,d.cfg);if(d.opt)Object.assign(opt,d.opt);if(I18N[d.lang])lang=d.lang;opt.pilot=false;
  cfg.n=clampIn(+cfg.n,4,8,4);cfg.narrow=!!cfg.narrow;if(cfg.auto)autoField();if(cfg.mode!=='frei')cfg.mode='einseitig';cfg.W=clampIn(+cfg.W,1,30,10);cfg.H=clampIn(+cfg.H,2,60,20);
  if(Array.isArray(d.A)){d.A.forEach(i=>A.add(i));(d.B||[]).forEach(i=>B.add(i))}else{setGrid(A,[[0,0],[1,0],[2,0],[1,1]]);setGrid(B,[[0,0],[0,1],[0,2],[1,1]])}
- applyStatic();renderProg();paintEd();comp();setup(d.g);route();requestAnimationFrame(loop);
+ setStyle(opt.style);applyStatic();renderProg();paintEd();comp();setup(d.g);route();requestAnimationFrame(loop);
  diag?.on(diagUi);diagUi();
  // ?diag=1: einmal nachfragen, dann den Zusatz aus der Adresse entfernen.
  const q=new URLSearchParams(location.search);if(q.get('diag')==='1'){q.delete('diag');try{history.replaceState(history.state,'',location.pathname+(q.toString()?'?'+q:'')+location.hash)}catch(e){}

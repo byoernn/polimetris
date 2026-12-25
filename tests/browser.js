@@ -27,7 +27,7 @@ function serve() {
 }
 
 // Ohne Angabe laufen alle Teile. Mit Namen nur diese, zum Beispiel: node tests/browser.js basis handy
-const PARTS = ['basis', 'partie', 'handy', 'steuerung', 'start', 'betrieb'], want = process.argv.slice(2);
+const PARTS = ['basis', 'partie', 'handy', 'steuerung', 'start', 'betrieb', 'design'], want = process.argv.slice(2);
 if (want.some((x) => !PARTS.includes(x))) { console.error('Teile: ' + PARTS.join(', ')); process.exit(2); }
 const part = (x) => !want.length || want.includes(x);
 
@@ -76,7 +76,7 @@ const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hidden, i
     await p.keyboard.press('p'); await p.waitForTimeout(200);
     check('Taste P setzt fort', await hidden(p, 'ov'));
     for (let i = 0; i < 80 && (await hidden(p, 'ov')); i++) await p.keyboard.press('Space');
-    await p.waitForTimeout(300);
+    await p.waitForTimeout(1000);
     check('Spielende nach vielen harten Würfen', !(await hidden(p, 'ov')));
     check('Bestwert gespeichert', (await p.evaluate(() => localStorage.getItem('polimetris.best'))) !== null);
 
@@ -335,9 +335,9 @@ const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hidden, i
       await g.goto(URL0); await ready(g); await g.waitForFunction(() => !document.getElementById('hplay').disabled);
       await g.click('#hplay');
       const moves = await g.evaluate(async () => {
-        const P = CanvasRenderingContext2D.prototype, old = P.fillRect, wait = (ms) => new Promise((o) => setTimeout(o, ms)); let n = 0;
-        P.fillRect = () => { throw new Error('Test'); }; await wait(150);
-        P.fillRect = function (...a) { n++; return old.apply(this, a); }; await wait(200); P.fillRect = old; return n;
+        const P = CanvasRenderingContext2D.prototype, old = P.drawImage, wait = (ms) => new Promise((o) => setTimeout(o, ms)); let n = 0;
+        P.drawImage = () => { throw new Error('Test'); }; await wait(150);
+        P.drawImage = function (...a) { n++; return old.apply(this, a); }; await wait(200); P.drawImage = old; return n;
       });
       check('Schleife übersteht Fehler beim Zeichnen', moves > 0 && await hidden(g, 'ov'), moves);
       await g.keyboard.press('Space'); await g.keyboard.press('p'); await g.click('#ovb2');
@@ -352,6 +352,46 @@ const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hidden, i
       await g.waitForFunction(() => !document.getElementById('hplay').disabled);
       check('Partie übersteht die Aktualisierung', (await $t(g, 'hplay')) === 'Weiterspielen');
       srv.next = false;
+      await k.close();
+    }
+
+    if (part('design')) {
+      console.log('Design');
+      const k = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'de-DE' });
+      await k.addInitScript(() => { Element.prototype.requestFullscreen = undefined; });
+      const g = await k.newPage(); watch(g);
+      const shot = async (n) => { if (process.env.SHOTS) await g.screenshot({ path: `${process.env.SHOTS}/${n}.png` }); };
+      const free = () => g.waitForFunction(() => !document.getElementById('hplay').disabled);
+      const pic = () => g.evaluate(() => document.getElementById('cv').toDataURL());
+      const style = () => g.evaluate(() => document.body.dataset.style);
+      // Alter Stand ohne Design und ohne Steinnummern je Zelle (I)
+      await g.goto(URL0); await ready(g); await free();
+      await g.tap('#hplay'); for (let i = 0; i < 6; i++) { await g.tap('#pad [data-m=drop]'); await g.waitForTimeout(40); }
+      await g.tap('#pz'); await g.goto('about:blank'); await g.goto(URL0); await ready(g); await free();
+      await g.evaluate(() => { const s = JSON.parse(localStorage['polimetris.settings']), x = JSON.parse(localStorage['polimetris.game']); delete s.opt.style; delete x.I; x.level = 6; x.lines = 50; localStorage['polimetris.settings'] = JSON.stringify(s); localStorage['polimetris.game'] = JSON.stringify(x); });
+      await g.reload(); await ready(g); await free();
+      check('Standard ist Bleiglas, alte Partie lädt', (await style()) === 'glas' && (await $t(g, 'hplay')) === 'Weiterspielen');
+      await shot('home-glas'); await g.tap('#opts summary');
+      const seen = [];
+      for (const id of ['glas', 'holz', 'klassisch']) {
+        await g.tap(`#styles [data-s=${id}]`); await g.tap('#hplay'); await g.waitForTimeout(120);
+        await g.tap('#pz'); await g.waitForTimeout(60); seen.push(await pic());
+        await g.evaluate(() => { document.getElementById('ov').style.visibility = 'hidden'; }); await shot('spiel-' + id); await g.evaluate(() => { document.getElementById('ov').style.visibility = ''; });
+        await g.tap('#ovb2'); await g.waitForTimeout(80);
+        check(`${id}: gewählt und in der laufenden Partie sichtbar`, (await style()) === id && (await g.getAttribute(`#styles [data-s=${id}]`, 'aria-pressed')) === 'true');
+      }
+      check('Alle Designs sehen verschieden aus', new Set(seen).size === 3);
+      await shot('home-klassisch');
+      await g.reload(); await ready(g); await free();
+      check('Design bleibt nach Neuladen', (await style()) === 'klassisch');
+      // Zeichenzeit im schwersten Fall: Größe 8, volles Feld
+      await g.tap('#sizes [data-n="8"]'); await g.waitForTimeout(100); await free(); await g.tap('#opts summary');
+      for (const id of ['holz', 'glas']) {
+        await g.tap(`#styles [data-s=${id}]`); await g.tap('#hplay'); for (let i = 0; i < 5; i++) { await g.tap('#pad [data-m=drop]'); await g.waitForTimeout(30); }
+        const ms = await g.evaluate(() => new Promise((ok) => { let n = 0, t0; const f = (t) => { if (!n++) t0 = t; if (n > 40) ok((t - t0) / 40); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
+        check(`${id}, Größe 8: höchstens 25 ms je Bild`, ms <= 25, ms); await shot('gross-' + id);
+        await g.tap('#pz'); await g.tap('#ovb2'); await g.waitForTimeout(80);
+      }
       await k.close();
     }
 
