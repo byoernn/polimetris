@@ -342,6 +342,32 @@ const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hidden, i
       await k.close();
     }
 
+    if (part('start')) {
+      // Im Menü darf kein Eintrag im Verlauf übrig sein. Sonst führt „Zurück“ ins Labor oder bewirkt nichts,
+      // und die TrueGames-App zeigt ihre Frage „Weiterspielen oder beenden“ nicht.
+      const wrong = [], lab = '#nav a[href="#labor"]';
+      const flow = async (name, hash, steps) => {
+        const k = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'de-DE' });
+        await k.addInitScript(() => { Element.prototype.requestFullscreen = undefined; });
+        const g = await k.newPage(), cdp = await k.newCDPSession(g); watch(g);
+        const free = async () => { await ready(g); await g.waitForFunction(() => !document.getElementById('hplay').disabled); await g.waitForTimeout(100); };
+        const do1 = { labor: () => g.tap(lab), erfolge: () => g.tap('#nav a[href="#erfolge"]'), menü: () => g.tap('.back'), zurück: () => g.goBack(), spielen: () => g.tap('#hplay'), pause: () => g.tap('#pz'), ende: () => g.tap('#ovb2'), neu: async () => { await g.reload(); await free(); } };
+        await g.goto(URL0 + hash); await free();
+        for (const x of steps) { await do1[x](); await g.waitForTimeout(120); }
+        const h = await cdp.send('Page.getNavigationHistory'), home = await g.evaluate(() => document.body.dataset.view === 'home' && !location.hash);
+        // Eintrag 0 ist die leere Seite des Tests, Eintrag 1 die Startseite
+        if (h.currentIndex !== 1 || !home) wrong.push([name, h.currentIndex, home]);
+        await k.close();
+      };
+      await Promise.all([
+        flow('Labor und zurück', '', ['labor', 'menü']), flow('Labor, Menü, Partie, Menü', '', ['labor', 'menü', 'spielen', 'pause', 'ende']),
+        flow('Labor mit Zurück-Geste', '', ['labor', 'zurück']), flow('mehrmals', '', ['labor', 'menü', 'erfolge', 'menü', 'labor', 'menü']),
+        flow('Partie neu geladen', '', ['spielen', 'neu']), flow('Labor neu geladen', '', ['labor', 'neu', 'menü']),
+        flow('Kurzbefehl #labor', '#labor', ['menü']), flow('Kurzbefehl #labor, Zurück-Geste', '#labor', ['zurück']), flow('Kurzbefehl #labor neu geladen', '#labor', ['neu', 'menü']),
+      ]);
+      check('Im Menü bleibt kein Eintrag im Verlauf übrig', !wrong.length, wrong);
+    }
+
     if (part('betrieb')) {
       console.log('Betrieb');
       const k = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'de-DE' });

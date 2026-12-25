@@ -308,6 +308,7 @@ Eigene Partien nutzen `Math.random()`. Die Tagespartie nutzt mulberry32 mit eine
 | 25.12.2026 | Hinweis nur in den ersten 3 Partien an | er nimmt sonst die wichtigste Entscheidung ab | immer an, immer aus |
 | 25.12.2026 | Schriftzug beim Abräumen bleibt klein und durchsichtig | er soll das Spiel nicht überlagern (Inhaber) | volle Deckkraft |
 | 25.12.2026 | Fingerabdruck je Datei im Service Worker | alte und neue Dateien dürfen sich nie mischen; gemeinsame Vorlage aus `truegames-core` (E26) | `addAll` ohne Prüfung; Dateinamen mit Version |
+| 26.12.2026 | Verlauf des Browsers: höchstens Startseite plus eine Ansicht | „Zurück“ im Menü muss das Spiel verlassen, sonst fragt die TrueGames-App nicht nach; Muster aus Bildpuzzelei | Links mit `#`: jeder Klick legt einen Eintrag an |
 | 25.12.2026 | GitHub Pages abgeschaltet | eine Adresse, ein Speicher | Weiterleitung von der alten Adresse |
 
 ## 10. Qualitätsanforderungen
@@ -322,7 +323,7 @@ Eigene Partien nutzen `Math.random()`. Die Tagespartie nutzt mulberry32 mit eine
 | Alle Größen folgen einem Regelwerk. | keine Sonderwerte; Spiegelsymmetrie im Steinsatz „frei“ |
 | `data.js` stimmt. | Neuberechnung ohne `data.js`, Vergleich Form für Form und Zahl für Zahl |
 | Das Spiel bleibt spielbar. | Simulation mit Autopilot je Größe |
-| Oberfläche, Offline, Pause, gesicherte Partie, Steuerung mit Touch, Startseite, Vollbild, Diagnose, Tagespartie, Sterne, Hinweis | `tests/browser.js` mit Playwright, 132 Prüfungen |
+| Oberfläche, Offline, Pause, gesicherte Partie, Steuerung mit Touch, Startseite, Vollbild, Diagnose, Tagespartie, Sterne, Hinweis | `tests/browser.js` mit Playwright, 133 Prüfungen |
 | Versionen, Cache-Liste, Fingerabdrücke, Header, Worker-Route | `tests/betrieb.js`, 12 Prüfungen |
 
 Stand der Testsuite: 208 Prüfungen, alle bestanden ([tests/ERGEBNIS.md](../tests/ERGEBNIS.md)).

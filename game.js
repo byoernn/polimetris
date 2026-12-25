@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id);
 
 /* ---------- Sprachen ---------- */
 // Version nach Semantic Versioning. tests/betrieb.js prüft, dass version.txt, sw.js, index.html und CHANGELOG.md dieselbe nennen.
-const APP_VERSION='1.23.3';
+const APP_VERSION='1.23.4';
 // Der Zusatz ?v= umgeht alte Dateien im Cache, wenn sich nur ein Teil des Spiels schon aktualisiert hat.
 // Texte für Spielende stehen in den Sprachkatalogen i18n/de.json und i18n/en.json.
 const LANGS=['de','en'],I18N={};
@@ -343,6 +343,16 @@ const inPlay=()=>document.body.classList.contains('play');
 function setView(v){view=v;document.body.dataset.view=v;renderOv();if(v==='lab'&&P.length)catalog();if(v!=='game')scrollTo(0,0)}
 const route=()=>{const v={'#labor':'lab','#erfolge':'ach'}[location.hash]||'home';if(v!==view)setView(v)};
 addEventListener('hashchange',()=>{if(view!=='game')route()});
+/* Der Verlauf enthält höchstens die Startseite und eine Ansicht darüber (polSub: Labor oder Erfolge, polPlay: Partie).
+   Im Menü ist er leer. Nur dann beendet „Zurück“ das Spiel oder zeigt die Frage der TrueGames-App. */
+const homeUrl=()=>location.pathname+location.search,inSub=()=>!!history.state?.polSub;
+function openSub(h){try{history[inSub()?'replaceState':'pushState']({polSub:1},'',h);route()}catch(e){location.hash=h}}
+function toHome(){try{if(inSub())return history.back();history.replaceState(null,'',homeUrl());route()}catch(e){location.hash=''}}
+for(const a of document.querySelectorAll('#nav a'))a.addEventListener('click',e=>{e.preventDefault();openSub(a.getAttribute('href'))});
+for(const a of document.querySelectorAll('a.back'))a.addEventListener('click',e=>{e.preventDefault();toHome()});
+// Beim Start: Rest einer neu geladenen Partie entfernen. Unter eine direkt geöffnete Ansicht kommt die Startseite.
+function fixHistory(){try{if(history.state?.polPlay)history.back();
+ else if(view!=='home'&&!inSub()){const h=location.hash;history.replaceState(null,'',homeUrl());history.pushState({polSub:1},'',h)}}catch(e){}}
 function enterPlay(){if(view==='game')return;setView('game');if(coarse.matches)document.body.classList.add('play');
  if(coarse.matches)try{const d=document.documentElement;if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(e){}
  try{history.pushState({polPlay:1},'')}catch(e){}
@@ -621,6 +631,7 @@ function start(d){d=d||{};const saved=store.get('settings',null);
  diag?.on(diagUi);diagUi();
  // ?diag=1: einmal nachfragen, dann den Zusatz aus der Adresse entfernen.
  const q=new URLSearchParams(location.search);if(q.get('diag')==='1'){q.delete('diag');try{history.replaceState(history.state,'',location.pathname+(q.toString()?'?'+q:'')+location.hash)}catch(e){}
-  if(diag&&!diag.active&&confirm(t('diagAsk')))diagStart()}}
+  if(diag&&!diag.active&&confirm(t('diagAsk')))diagStart()}
+ fixHistory()}
 hot?.ready?hot.ready(start):start(hot?.data??{});
 })();

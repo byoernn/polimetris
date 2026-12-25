@@ -1,6 +1,10 @@
 # Changelog
 
-Stand: 25.12.2026. Die Versionen folgen Semantic Versioning. Ältere Versionen stehen in der Git-Historie.
+Stand: 26.12.2026. Die Versionen folgen Semantic Versioning. Ältere Versionen stehen in der Git-Historie.
+
+## 1.23.4 (26.12.2026)
+
+- Die Zurück-Taste führt im Menü nicht mehr ins Labor oder zu den Erfolgen. Sie verlässt das Spiel, in der TrueGames-App nach einer Frage.
 
 ## 1.23.3 (25.12.2026)
 
