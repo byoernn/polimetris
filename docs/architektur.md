@@ -308,7 +308,7 @@ Das Spiel nutzt `Math.random()`. Die Tests nutzen den Generator mulberry32 mit f
 | Alle Größen folgen einem Regelwerk. | keine Sonderwerte; Spiegelsymmetrie im Steinsatz „frei“ |
 | `data.js` stimmt. | Neuberechnung ohne `data.js`, Vergleich Form für Form und Zahl für Zahl |
 | Das Spiel bleibt spielbar. | Simulation mit Autopilot je Größe |
-| Oberfläche, Offline, Pause, gesicherte Partie, Steuerung mit Touch, Startseite, Vollbild, Diagnose | `tests/browser.js` mit Playwright, 102 Prüfungen |
+| Oberfläche, Offline, Pause, gesicherte Partie, Steuerung mit Touch, Startseite, Vollbild, Diagnose | `tests/browser.js` mit Playwright, 103 Prüfungen |
 | Versionen, Cache-Liste, Header, Worker-Route | `tests/betrieb.js`, 11 Prüfungen |
 
 Stand der Testsuite: 208 Prüfungen, alle bestanden ([tests/ERGEBNIS.md](../tests/ERGEBNIS.md)).

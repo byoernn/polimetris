@@ -276,6 +276,16 @@ const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hidden, i
         check(`${w}×${h}: Halten und Vorschau sichtbar, verdecken das Feld nicht`, (await painted('hold1')) && (await painted('nx3')) && !lap);
         if (process.env.SHOTS) await g.screenshot({ path: `${process.env.SHOTS}/${w}.png` });
       }
+      // Direkt nach einem schnellen Wisch: Chromium darf den Tipp auf Pause nicht als Stopp des Schwungs verschlucken
+      await g.setViewportSize({ width: 390, height: 844 }); await start('einseitig'); let lost = 0;
+      for (let i = 0; i < 3; i++) {
+        const c = await at('#cv', 0), z = await at('#pz', 0);
+        await touch('touchStart', [c]); for (let q = 1; q <= 4; q++) await touch('touchMove', [{ ...c, x: c.x + 25 * q }]); await touch('touchEnd', []);
+        await touch('touchStart', [z]); await touch('touchEnd', []); await g.waitForTimeout(300);
+        if (await hidden(g, 'ov')) lost++; else await g.evaluate(() => document.getElementById('ovb').click());
+        await g.waitForTimeout(100);
+      }
+      check('Pause reagiert direkt nach schnellem Wischen', lost === 0, lost);
       await k.close();
     }
 

@@ -494,6 +494,9 @@ for(const b of document.querySelectorAll('#pad button')){const m=b.dataset.m;
 // Gesten auf dem ganzen Feldbereich. Eine Spalte pro `step` Pixel: Die ganze Breite braucht etwa 150 px Daumenweg,
 // egal wie breit das Feld ist, aber nie weniger als 9 px pro Spalte. So bleiben langsame Bewegungen genau.
 let gs=null;const wl=$('well');
+// Der Browser soll Wischen auf dem Feld nicht als Scrollen mit Schwung werten. Sonst hält Chromium den nächsten Tipp,
+// zum Beispiel auf Pause, für das Anhalten des Schwungs und löst kein click aus.
+wl.addEventListener('touchstart',e=>{if(inPlay()&&e.cancelable&&!e.target.closest('button'))e.preventDefault()},{passive:false});
 const stepPx=()=>Math.max(9,Math.min(cs*.6,150/Math.max(1,G.W-1)));
 wl.addEventListener('pointerdown',e=>{if(!G||G.paused||G.over||e.target.closest('button'))return;e.preventDefault();gs={x:e.clientX,y:e.clientY,t:performance.now(),mx:0,my:0,moved:false,id:e.pointerId,st:stepPx()};try{wl.setPointerCapture(e.pointerId)}catch(_){}});
 wl.addEventListener('pointermove',e=>{if(!gs||e.pointerId!==gs.id||!G||G.paused||G.over)return;const dx=e.clientX-gs.x,dy=e.clientY-gs.y,st=gs.st;
