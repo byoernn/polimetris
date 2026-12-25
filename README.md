@@ -29,6 +29,8 @@ Achtung: Wenn du `index.html` direkt als Datei öffnest, startet das Spiel nicht
 | [docs/schreibregeln.md](docs/schreibregeln.md) | Verweis auf die Schreibregeln aller TrueGames-Repos |
 | [vendor/truegames-core/README.md](vendor/truegames-core/README.md) | Kopie des Diagnose-Moduls aus `truegames-core` |
 
-## Lizenz der Schriften
+## Lizenzen
+
+© 2026 byoernn. Der Code und die eigenen Inhalte stehen unter der [GNU General Public License 3.0](LICENSE). Ausgenommen sind die Schriften:
 
 Die Schriften Inter und Chakra Petch stehen unter der SIL Open Font License. Die Lizenztexte liegen in `fonts/OFL-*.txt`.
