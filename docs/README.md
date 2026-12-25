@@ -6,6 +6,7 @@ Stand: 25.12.2026
 | --- | --- |
 | [spiel.md](spiel.md) | Regeln, Punkte, Bildschirme, Bedienung, Autopilot, Ton, Diagnose, Erfolge |
 | [architektur.md](architektur.md) | Architektur nach arc42, 12 Kapitel |
+| [qualitaetsreview.md](qualitaetsreview.md) | Noten und Befunde zu Version 1.22.1, mit Stand der Umsetzung |
 | [../BEWEIS.md](../BEWEIS.md) | Mathematische Beweise (Sätze 1 bis 10) und ihre Grenzen |
 | [../tests/ERGEBNIS.md](../tests/ERGEBNIS.md) | Letztes Testergebnis, von `tests/run.js` erzeugt |
 | [schreibregeln.md](schreibregeln.md) | Verweis auf die Schreibregeln aller TrueGames-Repos |

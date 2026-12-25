@@ -80,7 +80,7 @@ Ein Stein bringt selbst keine Punkte. Punkte gibt es für das Fallenlassen und f
 
 Das Spiel hat 4 Ansichten:
 
-1. **Startseite:** Titel, Größe 4 bis 8 oder Mischung 4+5, normales oder schmales Feld, Bestwert, „Spielen“ oder „Weiterspielen“. Darunter liegen Einstellungen (Design, Hinweis, Autopilot, Fairer Beutel, Ton, Diagnose, Steinsatz, eigene Feldgröße, Sprache) und die Links zu Erfolgen und Labor.
+1. **Startseite:** Titel, Größe 4 bis 8 oder Mischung 4+5 mit Sternen, normales oder schmales Feld, Bestwert, nächster Stern, „Spielen“ oder „Weiterspielen“. Im Kopf fallen Steine der gewählten Größe und räumen Reihen ab. Das ist nur Schmuck. Darunter liegen die Tagespartie, Einstellungen (Design, Hinweis, Autopilot, Fairer Beutel, Ton, Diagnose, Steinsatz, eigene Feldgröße, Sprache) und die Links zu Erfolgen und Labor.
 2. **Partie:** Leiste (Pause, Ton, Punkte, Reihen, Level), Feld, gehaltener Stein und Vorschau.
 3. **Erfolge** (`#erfolge`): Stufe, Statistiken, Erfolge.
 4. **Labor** (`#labor`): die Mathematik der gewählten Größe.
@@ -88,6 +88,8 @@ Das Spiel hat 4 Ansichten:
    - Katalog: alle Steine des Steinsatzes. Ein Klick zeigt Drehlagen und Matrix-Hash.
    - Vergleich: 2 Raster. Das Spiel zeigt, ob die Formen gleich, orientierungsgleich, kongruent oder verschieden sind.
    - „So rechnet Polimetris“: 5 Karten, mit Verweis auf [BEWEIS.md](../BEWEIS.md).
+
+5. **Ergebnis:** Punkte aus Steinen im gewählten Design, Reihen, Steine, Bestwert und nächster Stern. Nach einer Partie mit Größe 6 bis 8 im normalen Feld und weniger als 4 Reihen schlägt das Spiel das schmale Feld vor. Es erscheint in der Ansicht „Partie“.
 
 Die Zurück-Geste führt aus jeder Ansicht zur Startseite. Ganz unten steht der Datenschutztext zur Diagnose zum Aufklappen.
 
@@ -117,6 +119,20 @@ Bei Größe 6 bis 8 fallen im schmalen Feld öfter volle Reihen, die Partien sin
 | 7 | 14 von 21 | 4 von 21 | 43 / 20 |
 | 8 | 15 von 21 | 7 von 21 | 44 / 22 |
 
+### Tagespartie
+
+Jeden Tag gibt es eine Partie mit fester Steinfolge. Sie ist für alle gleich und braucht kein Netz. Es gelten dieselben Regeln wie sonst, mit 3 Festlegungen:
+
+- Die Partie endet nach 50 Steinen oder wie jede andere Partie. Die Leiste zeigt statt des Levels die übrigen Steine.
+- Der Steinsatz ist „einseitig“, der Faire Beutel ist an. Ein fairer Tausch kann die Folge ändern.
+- Der Wochentag legt Größe und Feld fest.
+
+| Mo | Di | Mi | Do | Fr | Sa | So |
+| --- | --- | --- | --- | --- | --- | --- |
+| 4 | 5 | 6 schmal | 4+5 | 7 schmal | 4 schmal | 8 schmal |
+
+Du kannst sie beliebig oft spielen. Das beste Ergebnis des Tages zählt, der Bestwert des Felds ändert sich nicht. Jede beendete Tagespartie zählt für die Serie, auch wenn das Feld vor dem 50. Stein voll ist. Die Serie zählt Tage in Folge und endet, wenn du einen Tag auslässt. Mit Autopilot zählt die Tagespartie nicht. Eine offene Tagespartie lässt sich nur am selben Tag nach dem Schließen fortsetzen.
+
 ### Partie fortsetzen
 
 Das Spiel sichert die laufende Partie nach jedem Stein, bei Pause und beim Verlassen der Seite. Wenn du das Spiel wieder öffnest, zeigt es „Partie gesichert“ mit Punkten, Reihen und Level.
@@ -124,7 +140,7 @@ Das Spiel sichert die laufende Partie nach jedem Stein, bei Pause und beim Verla
 - „Weiterspielen“ setzt die Partie an derselben Stelle fort.
 - „Neues Spiel“ verwirft die gesicherte Partie.
 
-Es gibt genau eine gesicherte Partie. Sie gehört zu ihrer Größe, ihrem Steinsatz und ihrem Feld. Wenn du eine andere Größe wählst, bleibt sie erhalten, bis du dort eine neue Partie startest. Nach „Spiel vorbei“ löscht das Spiel sie.
+Es gibt genau eine gesicherte eigene Partie. Die Tagespartie hat einen zweiten Platz. Die eigene Partie gehört zu ihrer Größe, ihrem Steinsatz und ihrem Feld. Wenn du eine andere Größe wählst, bleibt sie erhalten, bis du dort eine neue Partie startest. Nach „Spiel vorbei“ löscht das Spiel sie.
 
 ### Vollbild auf dem Handy
 
@@ -138,7 +154,7 @@ Wenn Reihen voll sind, läuft eine Animation von 460 ms. Während der Animation 
 2. Die Reihen blitzen auf und brechen je nach Design: Glas bekommt Risse und zerspringt in Scherben, Holz zersplittert, klassische Blöcke schrumpfen und zerfallen in Funken.
 3. Die Reihen darüber rutschen nach unten.
 
-Gleichzeitig erscheint klein der Schriftzug, zum Beispiel „Doppel! +400“, bei Kombo oder Levelaufstieg mit Zusatz. Aus jeder gelöschten Zelle fliegt ein Staubkorn („XP-Staub“) zur Punkteanzeige. Die Anzeige zählt hoch, wenn der Staub ankommt. Das Handy vibriert kurz. Erfolgsmeldungen erscheinen erst nach der Animation.
+Gleichzeitig erscheint klein der Schriftzug, zum Beispiel „Doppel! +400“, bei Kombo oder Levelaufstieg mit Zusatz. Aus jeder gelöschten Zelle fliegt ein Staubkorn („XP-Staub“) zur Punkteanzeige. Die Anzeige zählt hoch, wenn der Staub ankommt. Das Handy vibriert kurz. Der Schriftzug ist absichtlich klein und halb durchsichtig, damit er das Spiel nicht überlagert. Erfolgsmeldungen erscheinen erst nach der Animation.
 
 Wenn das System „Bewegung reduzieren“ meldet, dauert die Animation 240 ms und zeigt keine Bruchstücke, keine Funken und keinen Staub.
 
@@ -179,7 +195,7 @@ Unter dem Feld liegen Knöpfe für beide Daumen: links Verschieben und schneller
 
 ## 5. Hinweis und Autopilot
 
-- **Hinweis** (Option, Standard an): Das Spiel zeigt den besten Ablageort gestrichelt und den Weg dorthin als Linie. Punkte auf der Linie markieren Drehungen.
+- **Hinweis** (Option): Ohne eigene Wahl ist er in den ersten 3 beendeten Partien an und danach aus. Das Spiel meldet das einmal. Du schaltest ihn in der Pause oder in den Einstellungen um, dann gilt deine Wahl. Er zeigt den besten Ablageort gestrichelt und den Weg dorthin als Linie. Punkte auf der Linie markieren Drehungen.
 - **Autopilot** (Option): Das Spiel steuert jeden Stein selbst auf den besten Ablageort.
 - Beide nutzen die Pfadsuche. Sie findet alle erreichbaren Ablageorte. Eine Bewertung wählt den besten: −0,51 · Gesamthöhe + 0,76 · gelöschte Reihen − 0,36 · Löcher − 0,18 · Unebenheit.
 - Wenn der Hinweis an ist, zählt der Erfolg „Level 5 ohne Hinweis“ nicht. Wenn der Autopilot lief, zählen Bestwert, Statistiken und Erfolge der Partie nicht.
@@ -233,6 +249,13 @@ Nach 24 Stunden schaltet sich die Diagnose selbst aus. Den Datenschutztext zeigt
 | `octo_line` | Reihe mit Größe 8 gelöscht |
 | `all_sizes` | alle Größen von 4 bis 8 gespielt |
 | `mirror_pair` | Spiegelpaar im Vergleich gefunden |
+| `daily` | eine Tagespartie beendet |
+| `streak_7` | Tagespartie an 7 Tagen in Folge beendet |
+| `stars_18` | alle 18 Sterne |
+
+### Sterne
+
+Jeder Steinsatz (4, 5, 6, 7, 8 und 4+5) hat 3 Sterne: 1, 4 und 10 Reihen in einer Partie. Die Ziele sind für alle Größen gleich. Normales Feld, schmales Feld und Tagespartie zählen. Reihen aus Partien vor Version 1.23.0 zählen nicht.
 
 ### Stufen
 
@@ -248,7 +271,7 @@ Die Stufe hängt von den gelöschten Reihen insgesamt ab.
 
 ### Statistiken
 
-Partien, Reihen gesamt, Steine gesetzt, Bestwert, meiste Reihen auf einmal, Größen gespielt.
+Partien, Reihen gesamt, Steine gesetzt, Bestwert, meiste Reihen auf einmal, Größen gespielt, längste Serie.
 
 ## 9. Sprachen
 

@@ -178,11 +178,19 @@ body[data-view=home] header .wrap{max-width:520px}
 #sizes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,1.3fr);gap:6px}
 #sizes button{font:700 30px/1 "Chakra Petch",sans-serif;min-height:64px;padding:0}
 #sizes button:last-child{font-size:21px}
+#sizes i{display:block;font:400 11px/1 Inter,sans-serif;letter-spacing:1px;margin-top:6px;white-space:nowrap}
 #sizes button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--sand);color:#1d0c06;border-color:transparent}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
-#start p{margin:8px 0}#hbest{font:600 20px "Chakra Petch",sans-serif;color:var(--sand)}#hs{color:var(--mute);font-size:14px;min-height:1.5em}
+#start p{margin:8px 0}#hbest{font:600 20px "Chakra Petch",sans-serif;color:var(--sand)}#goal{font-size:14px;color:var(--ink)}#hs{color:var(--mute);font-size:14px;min-height:1.5em}
 .big{display:grid;gap:8px;margin-top:12px}.big .pri{font:700 24px "Chakra Petch",sans-serif;min-height:64px}.big [hidden],#gest[hidden]{display:none}
 #start #gest{font-size:14px;margin-top:12px}
+#daily{padding:18px}#daily h2{font-size:22px;margin:0}#daily p{margin:4px 0;font-size:15px}#dayB{color:var(--mute)}#daily button{width:100%;margin-top:8px;min-height:52px}
+/* Lebende Startseite: Steine fallen im Kopf hinter dem Titel */
+header.band{position:relative}header .wrap{position:relative}body[data-view=home] header.band{padding-bottom:62px;overflow:hidden}body[data-view=home] header .lede{color:var(--ink);text-shadow:0 1px 4px #000c,0 0 10px #0009}body[data-view=home] h1{text-shadow:0 2px 8px #000b}
+#demo{position:absolute;inset:0;width:100%;height:100%}
+#ov.end{background:#0e0b0980}#ov.end>div{background:var(--case);border:2px solid var(--ring);border-radius:18px;padding:18px 16px;width:min(100%,330px);box-shadow:0 18px 40px #000a}
+#ovn{display:block;margin:10px auto 12px}#ovn[hidden],#ovg[hidden],.ovr [hidden]{display:none}#ovg{color:var(--sand);margin:0 0 14px;font-size:15px}#ov.end #ovs{margin-bottom:8px;color:var(--ink)}
+.sr{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
 #nav{display:grid;grid-template-columns:1fr 1fr;gap:8px}#nav a{display:flex;align-items:center;justify-content:center;text-align:center;min-height:56px;padding:8px 12px;border-radius:14px;background:var(--case);color:var(--ink);text-decoration:none}
 #toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--sand);color:#1d0c06;font-weight:600;padding:12px 18px;border-radius:14px;box-shadow:0 10px 30px #000a;opacity:0;pointer-events:none;transition:opacity .25s;max-width:calc(100vw - 32px);z-index:9}
@@ -191,7 +199,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 </style>
 </head>
 <body data-view="home" data-style="glas">
-<header class="band" data-v="home lab ach"><div class="wrap">
+<header class="band" data-v="home lab ach"><canvas id="demo" data-v="home" aria-hidden="true"></canvas><div class="wrap">
 <a class="back" href="#" data-v="lab ach">← <span data-i="menu">Zum Menü</span></a>
 <h1>Polimetris</h1>
 <p class="lede" data-v="home" data-i="lede">Fallende Steine aus 4 bis 8 Zellen. Fülle ganze Reihen.</p>
@@ -205,10 +213,12 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 <p id="nv"></p>
 <div class="seg" role="group" data-ia="fieldL" aria-label="Feld"><button id="fw" data-i="fieldW">Normales Feld</button><button id="fn" data-i="fieldN">Schmales Feld</button></div>
 <p id="hbest"></p>
+<p id="goal"></p>
 <p id="hs" role="status"></p>
 <div class="big"><button class="pri" id="hplay"></button><button id="hnew" data-i="newGame">Neues Spiel</button></div>
 <p id="gest" class="lede" data-i="gest"></p>
 </div>
+<div class="case" id="daily"><h2 data-i="day">Tagespartie</h2><p id="dayS"></p><p id="dayB"></p><button class="pri" id="dayP"></button></div>
 <details class="case" id="opts"><summary data-i="settings">Einstellungen</summary>
 <p class="lab" id="styleL" data-i="styleL">Design</p><div id="styles" role="group" aria-labelledby="styleL"></div>
 <div class="tg">
@@ -232,10 +242,10 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 
 <section class="band" data-v="game" style="padding-top:12px"><div class="wrap" id="game">
 <div class="case" id="boardcase">
-<div id="mstat"><button id="pz" data-ia="aPause" aria-label="Pause">❚❚</button><button id="snd" aria-label="Ton aus" aria-pressed="true">🔊</button><span><span data-i="score">Punkte</span> <b id="msc">0</b></span><span><span data-i="lines">Reihen</span> <b id="mln">0</b></span><span><span data-i="level">Level</span> <b id="mlv">1</b></span><canvas id="nx1" aria-hidden="true"></canvas></div>
+<div id="mstat"><button id="pz" data-ia="aPause" aria-label="Pause">❚❚</button><button id="snd" aria-label="Ton aus" aria-pressed="true">🔊</button><span><span data-i="score">Punkte</span> <b id="msc">0</b></span><span><span data-i="lines">Reihen</span> <b id="mln">0</b></span><span><span id="mlvL" data-i="level">Level</span> <b id="mlv">1</b></span><canvas id="nx1" aria-hidden="true"></canvas></div>
 <div id="well"><canvas id="cv" data-ia="board" aria-label="Spielfeld"></canvas>
 <div class="tray" id="trH"><span data-i="hold">Halten</span><canvas id="hold1"></canvas></div><div class="tray" id="trN"><span data-i="next">Nächste</span><canvas id="nx3"></canvas></div>
-<canvas id="fxc" aria-hidden="true"></canvas><div id="ov"><div><p id="ovt">…</p><p id="ovs"></p><div class="ovr"><button class="pri" id="ovb"></button><button id="ovb2"></button></div></div></div></div>
+<canvas id="fxc" aria-hidden="true"></canvas><div id="ov"><div><p id="ovt">…</p><canvas id="ovn" aria-hidden="true" hidden></canvas><p id="ovs"></p><p id="ovg" hidden></p><div class="ovr"><button class="pri" id="ovb"></button><button id="ovb3" hidden></button><button id="ovb2"></button></div></div></div></div>
 <div id="pad">
 <button data-m="ccw" data-ia="aRotL" aria-label="Links drehen">⟲</button>
 <button data-m="l" data-ia="aLeft" aria-label="Links">◀</button>
@@ -253,7 +263,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 <div class="stats">
 <div><span data-i="score">Punkte</span><b class="num" id="sc">0</b></div>
 <div><span data-i="lines">Reihen</span><b class="num" id="ln">0</b></div>
-<div><span data-i="level">Level</span><b class="num" id="lv">1</b></div>
+<div><span id="lvL" data-i="level">Level</span><b class="num" id="lv">1</b></div>
 </div>
 <div class="minis">
 <div><span class="lab" data-i="hold">Halten</span><canvas id="hold"></canvas></div>
@@ -305,17 +315,19 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 <div><h3 data-i="h2">Matrix-Hash</h3><p data-ih="p2"></p></div>
 <div><h3 data-i="h3">Pfadsuche</h3><p data-i="p3"></p></div>
 <div><h3 data-i="h4">Spielbarkeit</h3><p data-i="p4"></p></div>
+<div><h3 data-i="pilot">Autopilot</h3><p data-i="pilotD"></p></div>
 <div><h3 data-i="h5">Beweis und Tests</h3><p data-ih="p5"></p></div>
 </div>
 </div></section>
 
-<footer class="band" data-v="home lab ach"><div class="wrap"><p data-i="foot">Bewertung des Autopiloten: Gesamthöhe, gelöschte Reihen, Löcher und Unebenheit der Oberfläche. Keine Werbung, keine Käufe, kein Tracking.</p><details class="privacy"><summary data-i="privH">Datenschutz</summary><p data-i="privacy"></p></details></div></footer>
+<footer class="band" data-v="home lab ach"><div class="wrap"><p data-i="foot">Keine Werbung, keine Käufe, kein Tracking.</p><details class="privacy"><summary data-i="privH">Datenschutz</summary><p data-i="privacy"></p></details></div></footer>
 
+<p id="say" class="sr" role="status"></p>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="diagbar" role="status" hidden><span id="diagt"></span><button id="diagsave" data-i="diagSave">Datei speichern</button><button id="diagstop" data-i="diagStop">Beenden</button></div>
 <script src="data.js"></script>
 <script src="engine.js"></script>
-<script src="styles.js?v=1.22.1"></script>
-<script src="game.js?v=1.22.1"></script>
+<script src="styles.js?v=1.23.0"></script>
+<script src="game.js?v=1.23.0"></script>
 </body>
 </html>

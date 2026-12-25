@@ -2,6 +2,19 @@
 
 Stand: 25.12.2026. Die Versionen folgen Semantic Versioning. Ältere Versionen stehen in der Git-Historie.
 
+## 1.23.0 (25.12.2026)
+
+- Tagespartie: jeden Tag 50 Steine in fester Folge, für alle gleich, mit bestem Ergebnis des Tages und Serie.
+- 3 Sterne je Größe für 1, 4 und 10 Reihen in einer Partie, 3 neue Erfolge.
+- Startseite mit fallenden Steinen, Ergebnis mit Punkten aus Steinen im gewählten Design.
+- Der Hinweis ist ohne eigene Wahl nur in den ersten 3 Partien an. Neuer Schalter in der Pause.
+- Nach einer schwachen Partie mit Größe 6 bis 8 schlägt das Spiel das schmale Feld vor.
+- Ein unspielbares eigenes Feld löscht die gesicherte Partie nicht mehr.
+- Ein Wisch trifft nicht mehr den nächsten Stein. Spielknöpfe reagieren auf Enter und Hilfstechnik.
+- Weitere Fehler behoben: „Level 5 ohne Hinweis“ in der ersten Partie, Fortschritt bei 2 Tabs, Start mit beschädigten Daten, Taste H beim Abräumen, Esc auf der Startseite.
+- Abräumen und Landen zeichnen schneller. Eigene Felder rechnen nach dem Neuladen nicht neu.
+- Die Diagnose sendet die Zahl der Steine nicht mehr.
+
 ## 1.22.1 (25.12.2026)
 
 - Neues App-Icon, Cover und 5 neue Katalogbilder mit den Designs Glas, Holz und Klassisch.

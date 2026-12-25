@@ -1,5 +1,5 @@
 /* Designs von Polimetris: Glas, Holz, Klassisch. Jedes Design zeichnet Steine, Schacht und Hintergrund.
-   shards(R) zerlegt eine Zelle beim Abräumen in Bruchstücke (Punkte von 0 bis 1). Ohne shards schrumpfen die Zellen.
+   shards(R, few) zerlegt eine Zelle beim Abräumen in Bruchstücke (Punkte von 0 bis 1), mit few in weniger. Ohne shards schrumpfen die Zellen.
    Regeln und Formen kommen aus engine.js, Farben der Bedienelemente aus index.html (body[data-style]). */
 (function (root) {
   'use strict';
@@ -81,8 +81,8 @@
         g.strokeStyle = '#eaf4ffb0'; g.lineWidth = Math.max(.7, s * .045); g.stroke(p);
       },
       // Scherben: Dreiecke um einen Bruchpunkt, die zusammen genau die Zelle ergeben
-      shards(R) {
-        const c = [.3 + R() * .4, .3 + R() * .4], e = [[0, 0], [.3 + R() * .4, 0], [1, 0], [1, .3 + R() * .4], [1, 1], [.3 + R() * .4, 1], [0, 1], [0, .3 + R() * .4]].filter((q, i) => !(i % 2) || R() < .6);
+      shards(R, few) {
+        const c = [.3 + R() * .4, .3 + R() * .4], e = [[0, 0], [.3 + R() * .4, 0], [1, 0], [1, .3 + R() * .4], [1, 1], [.3 + R() * .4, 1], [0, 1], [0, .3 + R() * .4]].filter((q, i) => !(i % 2) || (!few && R() < .6));
         return e.map((a, i) => [c, a, e[(i + 1) % e.length]]);
       },
       edge: '#ffffffd0'
@@ -104,9 +104,9 @@
         g.lineJoin = 'round'; g.strokeStyle = '#e9c06a'; g.lineWidth = Math.max(1, s * .07); g.stroke(p);
       },
       // Splitter: Streifen entlang der Maserung mit schrägen Enden
-      shards(R) {
-        const y = [0, .2 + R() * .1, .45 + R() * .1, .72 + R() * .1, 1], out = [];
-        for (let i = 0; i < 4; i++) { const m = .3 + R() * .4, d = (R() - .5) * .3; out.push([[0, y[i]], [m + d, y[i]], [m - d, y[i + 1]], [0, y[i + 1]]], [[m + d, y[i]], [1, y[i]], [1, y[i + 1]], [m - d, y[i + 1]]]); }
+      shards(R, few) {
+        const y = few ? [0, .4 + R() * .2, 1] : [0, .2 + R() * .1, .45 + R() * .1, .72 + R() * .1, 1], out = [];
+        for (let i = 0; i < y.length - 1; i++) { const m = .3 + R() * .4, d = (R() - .5) * .3; out.push([[0, y[i]], [m + d, y[i]], [m - d, y[i + 1]], [0, y[i + 1]]], [[m + d, y[i]], [1, y[i]], [1, y[i + 1]], [m - d, y[i + 1]]]); }
         return out;
       },
       edge: '#3a1f0ec0'

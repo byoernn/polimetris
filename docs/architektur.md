@@ -96,7 +96,11 @@ Nicht Teil des Systems: Anmeldung, Online-Partien, Bestenlisten über Geräte hi
 | `fit` | Zellgröße; Platz für gehaltenen Stein und Vorschau im Vollbild |
 | `saveGame`, `savedGame`, `loadGame` | Partie sichern, prüfen und fortsetzen |
 | `setView`, `route` | Ansichten Startseite, Partie, Erfolge, Labor; `body[data-view]` blendet Teile mit `data-v` ein |
-| Fortschritt | Erfolge, Stufen, Statistiken, `truegames.progress` |
+| `enterDay`, `leaveDay`, `dayEnd` | Tagespartie öffnen, verlassen, werten; `base` merkt sich so lange die eigene Auswahl |
+| `sprAt`, `pileDraw`, `layers` | Vorrat gezeichneter Formen; der Stapel zeichnet nur den neuen Stein nach |
+| `drawShards` | Bruchstücke, nach Farbe und Deckkraft gebündelt |
+| `demo` | fallende Steine im Kopf der Startseite |
+| Fortschritt | Erfolge, Stufen, Sterne, Statistiken, `truegames.progress` |
 | Diagnose | `diag`, `diagStart`, `diagStop`, `diagUi`, `dlog`, `dmetric`: Schalter, Band, Messwerte |
 | Katalog, Vergleich, Vorberechnungs-Anzeige | weitere Bereiche der Seite |
 
@@ -123,9 +127,9 @@ Nicht Teil des Systems: Anmeldung, Online-Partien, Bestenlisten über Geräte hi
 3. `setup()` zeigt „Rechne …“ und baut mit `build(n, mode)` den Steinsatz aus den Hashes in `data.js`.
 4. `precheck()` sucht das Prüfergebnis in `data.js`.
 5. Wenn das Feld ein Standardfeld ist, liegt das Ergebnis sofort vor.
-6. Wenn das Feld kein Standardfeld ist, rechnet `worker.js`. Die Überlagerung zeigt den Fortschritt in Prozent.
+6. Wenn das Feld kein Standardfeld ist, rechnet `worker.js`. Das Ergebnis des letzten eigenen Felds bleibt gespeichert. Die Überlagerung zeigt den Fortschritt in Prozent.
 7. Wenn der Worker nicht startet, rechnet die Seite selbst.
-8. Das Spiel erstellt eine neue Partie. Wenn eine gesicherte Partie passt, lädt es diese.
+8. Wenn das Feld spielbar ist, erstellt das Spiel eine neue Partie. Sonst bleibt die gesicherte Partie unberührt. Wenn eine gesicherte Partie passt, lädt es diese.
 9. Die Startseite zeigt „Bereit“, „Partie gesichert“ oder „Nicht spielbar“.
 
 Ein neuer Aufruf von `setup()` verwirft das Ergebnis eines älteren Aufrufs über eine laufende Nummer.
@@ -184,10 +188,12 @@ Der Worker nutzt `html_handling = "none"`. So liefert er `index.html` ohne Weite
 | Schlüssel | Inhalt |
 | --- | --- |
 | `polimetris.lang` | gewählte Sprache |
-| `polimetris.settings` | Größe, Steinsatz, Feld (auch schmal), Optionen Hinweis, fairer Beutel, Ton, Design |
+| `polimetris.settings` | Größe, Steinsatz, Feld (auch schmal), Optionen Hinweis (`hintBy`: selbst gewählt), fairer Beutel, Ton, Design |
 | `polimetris.best` | Bestwert je Schlüssel `n-steinsatz-BxH`, zum Beispiel `5-einseitig-12x24`, bei der Mischung `4+5-einseitig-12x24` |
-| `polimetris.game` | gesicherte Partie, Format v1, höchstens eine |
-| `polimetris.progress` | Statistiken, Erfolge, gespielte Größen |
+| `polimetris.game` | gesicherte eigene Partie, Format v1, höchstens eine |
+| `polimetris.daily` | offene Tagespartie, gleiches Format mit Datum `day` und Stand des Zufalls `rs` |
+| `polimetris.check` | Ergebnis der Vorberechnung für das letzte eigene Feld |
+| `polimetris.progress` | Statistiken, Erfolge, gespielte Größen, meiste Reihen je Größenmenge (`goal`), Tagespartie (`day`: letzter Tag, Serie, längste Serie, bestes Ergebnis) |
 | `truegames.diag.v1` | Puffer der laufenden Diagnose, höchstens 400 KB, vom Diagnose-Modul verwaltet |
 | `truegames.progress` | Fortschrittsdatei v1 für TrueGames: `v`, `updatedAt`, `xp`, `level`, `levelTitle`, `achievements`, `stats`; alle Titel als `{de, en}` |
 
@@ -230,9 +236,9 @@ Resource: `service.name` = `polimetris`, `service.version` = `APP_VERSION` aus `
 | Messwert `game.setup` | Zeit für Steinsatz und Vorberechnung in ms |
 | Messwert `game.precheck` | Rechenzeit der Vorberechnung in ms, nur bei eigenen Feldern |
 | Messwert `ai.think`, `ai.think.max` | mittlere und längste Zeit der Pfadsuche pro Stein in ms, am Ende einer Partie |
-| `game.over` | Größe, Steinsatz, Anzahl Steine |
+| `game.over` | Größe, Steinsatz |
 
-Punkte, Bestwerte und Erfolge kommen nicht in die Diagnose. Den Eintrag `loop.error` schreibt das Spiel höchstens 5 Mal, wenn ein Bild einen Fehler auslöst.
+Punkte, Anzahl der Steine, Bestwerte und Erfolge kommen nicht in die Diagnose. Den Eintrag `loop.error` schreibt das Spiel höchstens 5 Mal, wenn ein Bild einen Fehler auslöst.
 
 ### Sicherheit
 
@@ -256,7 +262,8 @@ So fügst du eine Sprache hinzu:
 
 ### Barrierefreiheit und Bewegung
 
-- Wenn das System „Bewegung reduzieren“ meldet, ist die Abräum-Animation kurz und ohne Partikel.
+- Wenn das System „Bewegung reduzieren“ meldet, ist die Abräum-Animation kurz und ohne Partikel. Die Startseite steht dann still.
+- Pause und Ergebnis meldet das Element `#say` an Vorleseprogramme. Die Spielknöpfe reagieren auch auf Enter.
 - Knöpfe ohne Text haben `aria-label`. Die Effekt-Ebene `#fxc` hat `aria-hidden`.
 
 ### Fehlerbehandlung
@@ -268,7 +275,7 @@ So fügst du eine Sprache hinzu:
 
 ### Zufall
 
-Das Spiel nutzt `Math.random()`. Die Tests nutzen den Generator mulberry32 mit festen Startwerten. So ist jeder Testlauf gleich.
+Eigene Partien nutzen `Math.random()`. Die Tagespartie nutzt mulberry32 mit einem Startwert aus dem Datum (`daySeed`). So entsteht dieselbe Folge auf jedem Gerät ohne Server. Die Tests nutzen den Generator mulberry32 mit festen Startwerten. So ist jeder Testlauf gleich.
 
 ## 9. Architekturentscheidungen
 
@@ -294,6 +301,10 @@ Das Spiel nutzt `Math.random()`. Die Tests nutzen den Generator mulberry32 mit f
 | 25.12.2026 | 3 wählbare Designs, Standard Glas | eigenes Aussehen; der bisherige Look bleibt als „Klassisch“ | nur ein neues Design; Keramik; Glas mit Bleiruten |
 | 25.12.2026 | Rätsel mit Polyominos als eigenes Spiel „Polimetris Puzzles“ | andere Spielidee, eigene mathematische Grundlage | Tagesaufgabe in Polimetris |
 | 25.12.2026 | Mischung 4+5 als Bereich `lo` bis `n` in der Engine, Feld nach der größten Größe | Beweise gelten für jede Größenmenge, keine Sonderregel | eigenes Feld oder eigener Beutel für die Mischung |
+| 25.12.2026 | Tagespartie mit 50 Steinen, Startwert aus dem Datum, Größe je Wochentag | Ziel für jeden Tag ohne Server und ohne neue Regeln | Bestenliste mit Server; Rätsel (siehe Polimetris Puzzles) |
+| 25.12.2026 | Sterne mit gleichen Zielen für alle Größen | Ziele über Wochen ohne Sonderregel | eigene Ziele je Größe |
+| 25.12.2026 | Hinweis nur in den ersten 3 Partien an | er nimmt sonst die wichtigste Entscheidung ab | immer an, immer aus |
+| 25.12.2026 | Schriftzug beim Abräumen bleibt klein und durchsichtig | er soll das Spiel nicht überlagern (Inhaber) | volle Deckkraft |
 | 25.12.2026 | GitHub Pages abgeschaltet | eine Adresse, ein Speicher | Weiterleitung von der alten Adresse |
 
 ## 10. Qualitätsanforderungen
@@ -308,7 +319,7 @@ Das Spiel nutzt `Math.random()`. Die Tests nutzen den Generator mulberry32 mit f
 | Alle Größen folgen einem Regelwerk. | keine Sonderwerte; Spiegelsymmetrie im Steinsatz „frei“ |
 | `data.js` stimmt. | Neuberechnung ohne `data.js`, Vergleich Form für Form und Zahl für Zahl |
 | Das Spiel bleibt spielbar. | Simulation mit Autopilot je Größe |
-| Oberfläche, Offline, Pause, gesicherte Partie, Steuerung mit Touch, Startseite, Vollbild, Diagnose | `tests/browser.js` mit Playwright, 103 Prüfungen |
+| Oberfläche, Offline, Pause, gesicherte Partie, Steuerung mit Touch, Startseite, Vollbild, Diagnose, Tagespartie, Sterne, Hinweis | `tests/browser.js` mit Playwright, 129 Prüfungen |
 | Versionen, Cache-Liste, Header, Worker-Route | `tests/betrieb.js`, 11 Prüfungen |
 
 Stand der Testsuite: 208 Prüfungen, alle bestanden ([tests/ERGEBNIS.md](../tests/ERGEBNIS.md)).
@@ -318,7 +329,7 @@ So führst du die Tests aus:
 1. Führe `node tests/run.js --quick` aus (etwa 20 s).
 2. Führe vor einer Veröffentlichung `node tests/run.js` aus (einige Minuten). Der Lauf schreibt `tests/ERGEBNIS.md`.
 3. Führe nach jeder Änderung an ausgelieferten Dateien `node tests/betrieb.js` aus.
-4. Wenn du `index.html`, `game.js`, `sw.js`, `i18n/` oder `vendor/` änderst, führe `node tests/browser.js` aus (etwa 1 min). Einzelne Teile startest du mit `basis`, `partie`, `handy`, `steuerung`, `start`, `betrieb` oder `design`. Der Test startet einen eigenen Webserver und braucht das Paket `playwright` mit Chromium.
+4. Wenn du `index.html`, `game.js`, `sw.js`, `i18n/` oder `vendor/` änderst, führe `node tests/browser.js` aus (etwa 1 min). Einzelne Teile startest du mit `basis`, `partie`, `handy`, `steuerung`, `start`, `betrieb`, `design` oder `ziele`. Der Test startet einen eigenen Webserver und braucht das Paket `playwright` mit Chromium.
 
 ## 11. Risiken und technische Schulden
 
@@ -348,7 +359,7 @@ So führst du die Tests aus:
 | Drehbox | k × k-Quadrat, in dem ein Stein dreht; k = Ausdehnung |
 | Fairer Beutel | Option: Ein Stein ohne Ablageort wird gegen einen spielbaren getauscht |
 | Fülleffizienz | gelöschte Reihen · Breite ÷ gesetzte Zellen, in der Simulation |
-| Gesicherte Partie | die eine laufende Partie, die das Spiel im Browser speichert und nach dem Öffnen fortsetzen kann |
+| Gesicherte Partie | laufende Partie, die das Spiel im Browser speichert und nach dem Öffnen fortsetzen kann |
 | Kanonischer Schlüssel | kleinster Matrix-Hash aller erlaubten Lagen einer Form |
 | Kombo | Zähler für Steine in Folge, die Reihen löschen; startet bei 0 |
 | Kongruent | gleich bis auf Verschiebung, Drehung und Spiegelung |
@@ -365,8 +376,11 @@ So führst du die Tests aus:
 | Sofort-Fall | Stein fällt in einem Schritt ganz nach unten (engl. hard drop) |
 | Schmales Feld | Feld mit Breite n + 1 und der Höhe des Standardfelds |
 | Standardfeld | Feld mit Breite max(10, 2n + 2) und Höhe 2 · Breite |
+| Serie | Tage in Folge mit einer beendeten Tagespartie |
+| Stern | Ziel je Größenmenge: 1, 4 oder 10 Reihen in einer Partie |
 | Steinsatz | alle Steine einer Größe: „einseitig“ (C₄) oder „frei“ (D₄) |
 | Super Rotation System (SRS) | Drehsystem der Tetris-Richtlinie mit fester Drehbox |
+| Tagespartie | Partie mit höchstens 50 Steinen und fester Steinfolge je Datum, für alle gleich |
 | Vorberechnung | Prüfung, ob ein Feld spielbar ist (c1 bis c6) |
 | Web Worker | Skript, das neben der Seite rechnet, ohne sie zu blockieren |
 | XP-Staub | Lichtpunkte, die beim Abräumen zur Punkteanzeige fliegen |

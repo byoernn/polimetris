@@ -27,7 +27,7 @@ function serve() {
 }
 
 // Ohne Angabe laufen alle Teile. Mit Namen nur diese, zum Beispiel: node tests/browser.js basis handy
-const PARTS = ['basis', 'partie', 'handy', 'steuerung', 'start', 'betrieb', 'design'], want = process.argv.slice(2);
+const PARTS = ['basis', 'partie', 'handy', 'steuerung', 'start', 'betrieb', 'design', 'ziele'], want = process.argv.slice(2);
 if (want.some((x) => !PARTS.includes(x))) { console.error('Teile: ' + PARTS.join(', ')); process.exit(2); }
 const part = (x) => !want.length || want.includes(x);
 
@@ -46,7 +46,8 @@ const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hidden, i
   const b = await chromium.launch();
   const errs = [], ext = [];
   const watch = (p) => {
-    p.on('pageerror', (e) => errs.push(e.message));
+    // „Testfehler“ löst der Diagnose-Test absichtlich aus
+    p.on('pageerror', (e) => { if (!e.message.startsWith('Testfehler')) errs.push(e.message); });
     p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
     p.on('request', (r) => { if (!r.url().startsWith(URL0) && !r.url().startsWith('data:') && !r.url().startsWith('blob:')) ext.push(r.url()); });
   };
@@ -91,7 +92,7 @@ const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hidden, i
     await p.reload(); await p.waitForFunction(() => !document.getElementById('diagbar').hidden);
     check('Lauf-ID bleibt nach Neuladen', (await $t(p, 'diagt')).endsWith(run));
     await p.evaluate(() => { setTimeout(() => { throw new Error('Testfehler https://x.de/a?token=geheim'); }, 0); });
-    await p.waitForTimeout(100); errs.pop();
+    await p.waitForTimeout(100);
     const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#diagsave')]);
     check('Dateiname mit Lauf-ID', dl.suggestedFilename() === `truegames-diag-polimetris-${run}.json`, dl.suggestedFilename());
     const j = JSON.parse(fs.readFileSync(await dl.path(), 'utf8'));
@@ -443,6 +444,106 @@ const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hidden, i
         await g.tap('#pz'); await g.tap('#ovb2'); await g.waitForTimeout(80);
       }
       await k.close();
+    }
+
+    if (part('ziele')) {
+      console.log('Ziele, Tagespartie, Hinweis');
+      const k = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'de-DE' });
+      await k.addInitScript(() => { Element.prototype.requestFullscreen = undefined; });
+      const g = await k.newPage(); watch(g);
+      const shot = async (n) => { if (process.env.SHOTS) await g.screenshot({ path: `${process.env.SHOTS}/${n}.png` }); };
+      const free = () => g.waitForFunction(() => !document.getElementById('hplay').disabled);
+      const get = (x) => g.evaluate((i) => JSON.parse(localStorage.getItem('polimetris.' + i)), x);
+      // Stand setzen, ohne dass die offene Seite ihn beim Verlassen überschreibt
+      const open = async (o = {}) => { await g.goto(URL0 + 'manifest.json'); await g.evaluate((v) => { for (const [i, x] of Object.entries(v)) x === null ? localStorage.removeItem('polimetris.' + i) : localStorage.setItem('polimetris.' + i, typeof x === 'string' ? x : JSON.stringify(x)); }, o); await g.goto(URL0); await ready(g); await g.waitForTimeout(150); };
+      const cfg = (c, o = {}) => ({ cfg: { n: 4, lo: 4, mode: 'einseitig', W: 10, H: 20, auto: true, ...c }, opt: { fair: true, snd: false, ...o } });
+      const drop = async (n, end) => { for (let i = 0; i < n; i++) { if (end && !(await hidden(g, 'ov'))) break; await g.evaluate(() => { const e = document.querySelector('#pad [data-m=drop]'); e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 7 })); e.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 7 })); }); await g.waitForTimeout(12); } };
+      const over = () => g.waitForFunction(() => document.getElementById('ov').classList.contains('end') && !document.getElementById('ov').hidden);
+
+      await open(); await shot('neu-home');
+      check('Neue Person: Hinweis an, 0 Sterne, nächster Stern genannt', (await g.isChecked('#hint')) && /★/.test(await $t(g, 'sizes')) === false && /1 Reihe/.test(await $t(g, 'goal')), await $t(g, 'goal'));
+      const pic = () => g.evaluate(() => document.getElementById('demo').toDataURL()); const d1 = await pic(); await g.waitForTimeout(400);
+      check('Startseite lebt: Steine fallen im Kopf', d1 !== await pic());
+      check('Keine waagrechte Scrollleiste auf der Startseite', await g.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await g.tap('#hplay'); await g.waitForTimeout(80); await drop(4);
+      await g.tap('#pz'); await g.waitForTimeout(80); const own = await get('game');
+      await g.tap('#ovb3'); await g.waitForTimeout(60);
+      check('Hinweis lässt sich in der Pause ausschalten und bleibt so', !(await g.isChecked('#hint')) && (await get('settings')).opt.hintBy === true && (await $t(g, 'ovb3')) === 'Hinweis an');
+      await g.tap('#ovb2'); await g.waitForTimeout(100);
+
+      // Unspielbares Feld: gesicherte Partie und Zähler bleiben
+      const spiele = (await get('progress')).st.games;
+      await g.evaluate(() => { const w = document.getElementById('w'); w.value = 1; w.dispatchEvent(new Event('change')); });
+      await g.waitForFunction(() => document.getElementById('ovt').textContent === 'Nicht spielbar'); await g.waitForTimeout(1000);
+      check('Unspielbares Feld löscht die Partie nicht', JSON.stringify(await get('game')) === JSON.stringify(own) && (await get('progress')).st.games === spiele && await g.isDisabled('#hplay'), (await get('progress')).st);
+      await g.evaluate(() => document.getElementById('auto').click()); await free();
+      check('Danach ist die Partie wieder da', (await $t(g, 'hplay')) === 'Weiterspielen');
+
+      // Tagespartie
+      await g.tap('#dayP'); await g.waitForFunction(() => document.body.dataset.view === 'game'); await g.waitForTimeout(120); await shot('tag');
+      await drop(2); await g.tap('#pz'); await g.waitForTimeout(60); const t1 = await get('daily');
+      check('Tagespartie hat einen eigenen Platz, die eigene Partie bleibt', t1.day && t1.pieces === 2 && JSON.stringify(await get('game')) === JSON.stringify(own));
+      check('Anzeige zählt die übrigen Steine', (await $t(g, 'mlv')) === '48' && (await $t(g, 'mlvL')) === 'Übrig');
+      await g.tap('#ovb2'); await g.waitForTimeout(150); await free();
+      check('Zurück auf der Startseite: eigene Größe, beide Partien offen', (await $t(g, 'hplay')) === 'Weiterspielen' && (await $t(g, 'dayP')) === 'Weiterspielen' && (await get('settings')).cfg.n === 4 && (await g.getAttribute('#sizes [data-n="4"]', 'aria-pressed')) === 'true');
+      await g.goto('about:blank'); await g.goto(URL0); await ready(g); await free(); await g.tap('#dayP'); await g.waitForFunction(() => document.body.dataset.view === 'game'); await g.waitForTimeout(80); await g.tap('#pz'); await g.waitForTimeout(60);
+      const t2 = await get('daily'); check('Tagespartie übersteht das Neuladen', JSON.stringify([t1.bag, t1.q, t1.cur, t1.rs, t1.B]) === JSON.stringify([t2.bag, t2.q, t2.cur, t2.rs, t2.B]));
+      const seq = async () => { await open({ daily: null }); await g.tap('#dayP'); await g.waitForFunction(() => document.body.dataset.view === 'game'); await g.waitForTimeout(80); await g.tap('#pz'); await g.waitForTimeout(60); const x = await get('daily'); return JSON.stringify([x.cur.p, x.q, x.bag]); };
+      check('Gleiche Steinfolge bei jedem Versuch', (await seq()) === (await seq()));
+      // Kurz vor dem letzten Stein, gestern schon gespielt
+      const iso = (d) => g.evaluate((n) => { const x = new Date(); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; }, d);
+      const near = { ...(await get('daily')), pieces: 48 }, p6 = { ...(await get('progress')), day: { last: await iso(-1), streak: 6, max: 6, best: 9 } };
+      await open({ daily: near, progress: p6 }); await g.tap('#dayP'); await g.waitForFunction(() => document.body.dataset.view === 'game'); await g.waitForTimeout(80);
+      await drop(4); await over(); await g.waitForTimeout(100); await shot('tag-ende');
+      const pg = await get('progress');
+      check('Nach 50 Steinen: „Tagespartie geschafft“, Serie 7, Erfolge', (await $t(g, 'ovt')) === 'Tagespartie geschafft' && pg.day.streak === 7 && pg.day.last === await iso(0) && !!pg.ach.daily && !!pg.ach.streak_7 && (await get('daily')) === null, [await $t(g, 'ovt'), pg.day]);
+      check('Tagespartie ändert den Bestwert des Felds nicht', !(await get('best')) && pg.day.best > 0, await get('best'));
+      await g.tap('#ovb2'); await free(); await g.waitForTimeout(100);
+      check('Startseite zeigt Ergebnis und Serie', /Heute: .*7/.test(await $t(g, 'dayB')) && (await $t(g, 'dayP')) === 'Noch einmal', await $t(g, 'dayB'));
+      await open({ progress: { ...pg, day: { ...pg.day, last: await iso(-3) } } });
+      check('Nach einem Tag Lücke gilt die Serie nicht mehr', !/Serie/.test(await $t(g, 'dayB')), await $t(g, 'dayB'));
+
+      // Hinweis ohne eigene Wahl: an in den ersten 3 Partien, danach aus
+      await open({ game: null, settings: cfg({}, { hint: true }), progress: { st: { games: 2 } } });
+      const h2 = await g.isChecked('#hint'); await open({ progress: { st: { games: 3 } } }); const h3 = await g.isChecked('#hint');
+      await g.tap('#hplay'); await g.waitForTimeout(100);
+      check('Hinweis: an bis zur 3. Partie, dann aus mit Meldung', h2 && !h3 && /Hinweis/.test(await $t(g, 'toast')), [h2, h3, await $t(g, 'toast')]);
+      await g.tap('#pz'); await g.waitForTimeout(60); check('Ohne Hinweis gestartet: zählt als ohne Hinweis', (await get('game')).hintUsed === false);
+      await open({ game: null, settings: cfg({}, { hint: false }), progress: { st: { games: 0 } } });
+      check('Früher ausgeschalteter Hinweis bleibt aus', !(await g.isChecked('#hint')));
+
+      // Sterne: 3 Reihen gespielt, die nächste gibt den 2. Stern
+      await g.tap('#hplay'); await g.waitForTimeout(60); await g.tap('#pz'); await g.waitForTimeout(60); const x0 = await get('game');
+      const x1 = await g.evaluate((x) => { const E = window.PolyEngine, F = { W: 10, H: 20, top: -6, B: E.blank(10, 20) }; let c = x.cur; while (E.fits(F, { ...c, y: c.y + 1 })) c = { ...c, y: c.y + 1 }; const o = new Set(E.cellsOf(c).map(String)); for (let i = 0; i < 10; i++) if (!o.has(i + ',19')) { x.B[19][i] = 1; x.I[19][i] = 900 + i; } x.lines = 3; return x; }, x0);
+      await open({ game: x1, progress: { st: {}, goal: { 4: 3 } } }); await g.tap('#hplay'); await g.waitForTimeout(80); await drop(1); await g.waitForTimeout(1500);
+      check('4 Reihen in einer Partie geben den 2. Stern', (await get('progress')).goal['4'] === 4 && await g.evaluate(() => document.querySelector('#sizes [data-n="4"] i').textContent) === '★★☆', await $t(g, 'toast'));
+      // Alle Reihen aus derselben Geste: Der Wisch gilt nur für den Stein, bei dem er begann
+      const cdp = await k.newCDPSession(g), touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: y ? [{ x: 195, y, id: 1 }] : [] });
+      const n0 = (await get('game')).pieces; await touch('touchStart', 300); await drop(1); await touch('touchMove', 380); await touch('touchMove', 460); await touch('touchEnd'); await g.waitForTimeout(80);
+      check('Wisch trifft nicht den nächsten Stein', (await get('game')).pieces === n0 + 1, [(await get('game')).pieces, n0]);
+      await g.focus('#pad [data-m=drop]'); await g.keyboard.press('Enter'); await g.waitForTimeout(80);
+      check('Spielknopf reagiert auf Enter', (await get('game')).pieces === n0 + 2);
+
+      // Ergebnis und Vorschlag für das schmale Feld
+      await open({ game: null, settings: cfg({ n: 8, lo: 8, W: 18, H: 36 }, { hint: false }) }); await free(); await g.tap('#hplay'); await g.waitForTimeout(80); await drop(60, true); await over(); await g.waitForTimeout(80); await shot('ende8');
+      check('Ergebnis: Punkte aus Steinen, Ansage, Vorschlag schmales Feld', (await g.evaluate(() => { const c = document.getElementById('ovn'); return !c.hidden && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(Boolean); })) && /Spiel vorbei.*Punkte/.test(await $t(g, 'say')) && !(await hidden(g, 'ovb3')));
+      await g.tap('#ovb3'); await g.waitForFunction(() => document.getElementById('ov').hidden); await g.tap('#pz'); await g.waitForTimeout(60);
+      check('Vorschlag startet die Partie im schmalen Feld', (await get('game')).W === 9 && (await get('settings')).cfg.narrow === true);
+
+      // Beschädigte Daten und eigenes Feld
+      await open({ game: null, best: 'null', progress: '"kaputt"', settings: cfg({ W: 11, H: 21, auto: false }) }); await free();
+      const t0 = await get('check'); await open(); await free();
+      check('Beschädigter Fortschritt: Spiel startet, eigenes Feld ist gemerkt', !!t0 && t0.k.includes('11,21') && (await $t(g, 'hplay')) === 'Spielen');
+      // Zweiter Tab
+      const g2 = await k.newPage(); watch(g2); await g2.goto(URL0); await ready(g2);
+      await g2.evaluate(() => localStorage.setItem('polimetris.progress', JSON.stringify({ st: { lines: 77 } }))); await g.waitForTimeout(100);
+      await g.tap('#hplay'); await g.waitForTimeout(60); await drop(1); await g.waitForTimeout(60);
+      check('Fortschritt aus einem zweiten Tab bleibt erhalten', (await get('progress')).st.lines === 77, (await get('progress')).st);
+      await k.close();
+      const c2 = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'de-DE', reducedMotion: 'reduce' }), r = await c2.newPage(); watch(r); await r.goto(URL0); await ready(r); await r.waitForTimeout(300);
+      const s1 = await r.evaluate(() => document.getElementById('demo').toDataURL()); await r.waitForTimeout(400);
+      check('„Bewegung reduzieren“: Startseite steht still', s1 === await r.evaluate(() => document.getElementById('demo').toDataURL()) && s1.length > 2000);
+      await c2.close();
     }
 
     console.log('Gesamt');
