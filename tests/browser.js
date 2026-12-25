@@ -533,8 +533,26 @@ const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hidden, i
       const cdp = await k.newCDPSession(g), touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: y ? [{ x: 195, y, id: 1 }] : [] });
       const n0 = (await get('game')).pieces; await touch('touchStart', 300); await drop(1); await touch('touchMove', 380); await touch('touchMove', 460); await touch('touchEnd'); await g.waitForTimeout(80);
       check('Wisch trifft nicht den nächsten Stein', (await get('game')).pieces === n0 + 1, [(await get('game')).pieces, n0]);
+      // Wischen oder ziehen: Weg als [ms, px]. Die Zeitstempel sind fest, damit die Last des Rechners nicht zählt.
+      const swipe = async (way) => {
+        const n = (await get('game')).pieces, T = Date.now() / 1000;
+        const at = (type, ms, y) => cdp.send('Input.dispatchTouchEvent', { type, timestamp: T + ms / 1000, touchPoints: type === 'touchEnd' ? [] : [{ x: 195, y: 250 + y, id: 1 }] });
+        await at('touchStart', 0, 0); let [t0, y0] = [0, 0];
+        for (const [t1, y1] of way) { for (let t = t0 + 16; t <= t1; t += 16) await at('touchMove', t, y0 + (y1 - y0) * (t - t0) / (t1 - t0)); await at('touchMove', t1, y1); [t0, y0] = [t1, y1]; }
+        await at('touchEnd', t0 + 4); await g.waitForTimeout(60); const drop = (await get('game')).pieces > n;
+        // Der nächste Versuch beginnt mit einem frischen Stein oben
+        if (!drop) await dropOne(); return drop;
+      };
+      const dropOne = () => drop(1);
+      const fresh = async () => { await open({ game: null, settings: cfg({}, { hint: false }) }); await free(); await g.tap('#hplay'); await g.waitForTimeout(80); await drop(1); };
+      const ways = { 'zügig, 130 px in 200 ms': [[[200, 130]], true], 'kurz und schnell, 52 px in 60 ms': [[[60, 52]], true], 'Finger ruht 400 ms, dann Wisch': [[[400, 0], [490, 100]], true], 'erst ziehen, dann Wisch': [[[400, 80], [490, 180]], true],
+        'langsam ziehen, 150 px in 500 ms': [[[500, 150]], false], 'schnell ziehen, dann halten': [[[200, 100], [600, 104]], false], 'kurz ziehen, 40 px in 150 ms': [[[150, 40]], false] };
+      await fresh();
+      const wrong = []; for (const [name, [way, want]] of Object.entries(ways)) if ((await swipe(way)) !== want) wrong.push(name);
+      check('Wisch nach unten lässt fallen, Ziehen nicht', !wrong.length, wrong);
+      const n1 = (await get('game')).pieces;
       await g.focus('#pad [data-m=drop]'); await g.keyboard.press('Enter'); await g.waitForTimeout(80);
-      check('Spielknopf reagiert auf Enter', (await get('game')).pieces === n0 + 2);
+      check('Spielknopf reagiert auf Enter', (await get('game')).pieces === n1 + 1);
 
       // Ergebnis und Vorschlag für das schmale Feld
       await open({ game: null, settings: cfg({ n: 8, lo: 8, W: 18, H: 36 }, { hint: false }) }); await free(); await g.tap('#hplay'); await g.waitForTimeout(80); await drop(60, true); await over(); await g.waitForTimeout(80); await shot('ende8');

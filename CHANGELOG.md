@@ -2,6 +2,10 @@
 
 Stand: 25.12.2026. Die Versionen folgen Semantic Versioning. Ältere Versionen stehen in der Git-Historie.
 
+## 1.23.3 (25.12.2026)
+
+- Ein Wisch nach unten lässt den Stein zuverlässiger fallen: Die Schwelle ist etwas niedriger, und das Tempo am Ende der Bewegung zählt mit.
+
 ## 1.23.2 (25.12.2026)
 
 - Der Schutz beim Update nutzt jetzt die gemeinsame Vorlage aus `truegames-core` 0.11.0. Am Spiel ändert sich nichts.

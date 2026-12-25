@@ -1,7 +1,7 @@
 // Service Worker von Polimetris: hält alle Dateien im Cache, damit das Spiel offline läuft.
 // Wenn sich eine ausgelieferte Datei ändert, VERSION hochzählen und danach `node tools/sw-hashes.mjs` ausführen.
 // Sonst behalten Geräte die alten Dateien.
-const VERSION = 'polimetris-1.23.2';
+const VERSION = 'polimetris-1.23.3';
 const FILES = [
   './',
   'index.html',
@@ -32,11 +32,11 @@ const FILES = [
 ];
 // Fingerabdrücke (SHA-256, gekürzt), erzeugt mit tools/sw-hashes.mjs
 const HASHES = {
-  "./": 'd90bf2f58bb2d032',
-  "index.html": 'd90bf2f58bb2d032',
+  "./": 'c385b1cd06483cff',
+  "index.html": 'c385b1cd06483cff',
   "data.js": 'f27a77081550f331',
   "engine.js": '10b758bc80540160',
-  "game.js": 'cedf5c1f04e7ff3b',
+  "game.js": '4fe528ab1c514f6d',
   "styles.js": '80435f82c415ced4',
   "worker.js": '626282a23c40bc67',
   "i18n/de.json": '2305d8a214ba5a29',

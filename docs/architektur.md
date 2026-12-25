@@ -322,7 +322,7 @@ Eigene Partien nutzen `Math.random()`. Die Tagespartie nutzt mulberry32 mit eine
 | Alle Größen folgen einem Regelwerk. | keine Sonderwerte; Spiegelsymmetrie im Steinsatz „frei“ |
 | `data.js` stimmt. | Neuberechnung ohne `data.js`, Vergleich Form für Form und Zahl für Zahl |
 | Das Spiel bleibt spielbar. | Simulation mit Autopilot je Größe |
-| Oberfläche, Offline, Pause, gesicherte Partie, Steuerung mit Touch, Startseite, Vollbild, Diagnose, Tagespartie, Sterne, Hinweis | `tests/browser.js` mit Playwright, 131 Prüfungen |
+| Oberfläche, Offline, Pause, gesicherte Partie, Steuerung mit Touch, Startseite, Vollbild, Diagnose, Tagespartie, Sterne, Hinweis | `tests/browser.js` mit Playwright, 132 Prüfungen |
 | Versionen, Cache-Liste, Fingerabdrücke, Header, Worker-Route | `tests/betrieb.js`, 12 Prüfungen |
 
 Stand der Testsuite: 208 Prüfungen, alle bestanden ([tests/ERGEBNIS.md](../tests/ERGEBNIS.md)).

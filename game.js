@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id);
 
 /* ---------- Sprachen ---------- */
 // Version nach Semantic Versioning. tests/betrieb.js prüft, dass version.txt, sw.js, index.html und CHANGELOG.md dieselbe nennen.
-const APP_VERSION='1.23.2';
+const APP_VERSION='1.23.3';
 // Der Zusatz ?v= umgeht alte Dateien im Cache, wenn sich nur ein Teil des Spiels schon aktualisiert hat.
 // Texte für Spielende stehen in den Sprachkatalogen i18n/de.json und i18n/en.json.
 const LANGS=['de','en'],I18N={};
@@ -575,15 +575,20 @@ let gs=null;const wl=$('well');
 // Der Browser soll Wischen auf dem Feld nicht als Scrollen mit Schwung werten. Sonst hält Chromium den nächsten Tipp,
 // zum Beispiel auf Pause, für das Anhalten des Schwungs und löst kein click aus.
 wl.addEventListener('touchstart',e=>{if(inPlay()&&e.cancelable&&!e.target.closest('button'))e.preventDefault()},{passive:false});
+// Wischen oder ziehen? Ein Wisch nach unten ist mindestens FALL.dist px lang und schnell (px pro ms): entweder im Mittel (avg)
+// oder in den letzten FALL.win ms (end). So zählt er auch, wenn der Finger vorher ruht oder langsam zieht.
+const FALL={dist:45,avg:.6,end:.8,win:100};
+function isDrop(g,x,y,t){const dy=y-g.y;if(dy<=FALL.dist||dy<=Math.abs(x-g.x)*1.5)return false;if(dy/Math.max(1,t-g.t)>FALL.avg)return true;
+ const p=g.way.find(q=>t-q[0]<=FALL.win);return !!p&&y-p[1]>=FALL.dist*.8&&(y-p[1])/Math.max(16,t-p[0])>FALL.end}
 const stepPx=()=>Math.max(9,Math.min(cs*.6,150/Math.max(1,G.W-1)));
-wl.addEventListener('pointerdown',e=>{if(!G||G.paused||G.over||e.target.closest('button'))return;e.preventDefault();gs={x:e.clientX,y:e.clientY,t:performance.now(),mx:0,my:0,moved:false,id:e.pointerId,st:stepPx(),n:G.pieces};try{wl.setPointerCapture(e.pointerId)}catch(_){}});
-wl.addEventListener('pointermove',e=>{if(!gs||e.pointerId!==gs.id||!G||G.paused||G.over)return;const dx=e.clientX-gs.x,dy=e.clientY-gs.y,st=gs.st;
+wl.addEventListener('pointerdown',e=>{if(!G||G.paused||G.over||e.target.closest('button'))return;e.preventDefault();gs={x:e.clientX,y:e.clientY,t:e.timeStamp,way:[[e.timeStamp,e.clientY]],mx:0,my:0,moved:false,id:e.pointerId,st:stepPx(),n:G.pieces};try{wl.setPointerCapture(e.pointerId)}catch(_){}});
+wl.addEventListener('pointermove',e=>{if(!gs||e.pointerId!==gs.id||!G||G.paused||G.over)return;const dx=e.clientX-gs.x,dy=e.clientY-gs.y,st=gs.st;gs.way.push([e.timeStamp,e.clientY]);if(gs.way.length>40)gs.way.shift();
  if(Math.abs(dx)>Math.abs(dy)*.6||gs.mx){while(dx-gs.mx>=st){act('r');gs.mx+=st;gs.moved=true}while(dx-gs.mx<=-st){act('l');gs.mx-=st;gs.moved=true}}
  if(dy>0&&Math.abs(dy)>Math.abs(dx)&&gs.n===G.pieces){const sv=Math.max(st*1.6,cs*.8);while(dy-gs.my>=sv){act('d');gs.my+=sv;gs.moved=true}}});
-wl.addEventListener('pointerup',e=>{if(!gs||e.pointerId!==gs.id)return;const dt=performance.now()-gs.t,dx=e.clientX-gs.x,dy=e.clientY-gs.y,g0=gs;gs=null;
+wl.addEventListener('pointerup',e=>{if(!gs||e.pointerId!==gs.id)return;const dt=e.timeStamp-gs.t,dx=e.clientX-gs.x,dy=e.clientY-gs.y,g0=gs;gs=null;
  // Landet der Stein während der Geste, gilt sie nicht für den nächsten.
  if(G&&g0.n!==G.pieces)return;
- if(dy>60&&dy/dt>.8&&dy>Math.abs(dx)*1.5)act('drop');
+ if(isDrop(g0,e.clientX,e.clientY,e.timeStamp))act('drop');
  else if(dy<-50&&-dy>Math.abs(dx)*1.5)act('hold');
  else if(!g0.moved&&Math.hypot(dx,dy)<14&&dt<400)act('cw')});
 wl.addEventListener('pointercancel',()=>{gs=null});

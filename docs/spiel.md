@@ -188,7 +188,7 @@ Wenn du ← oder → hältst, folgt nach 170 ms alle 40 ms ein weiterer Schritt.
 | waagrecht wischen | verschieben, etwa 150 px Daumenweg für die ganze Feldbreite |
 | tippen | im Uhrzeigersinn drehen |
 | langsam nach unten wischen | schneller Fall |
-| schnell nach unten wischen | Sofort-Fall |
+| schnell nach unten wischen | Sofort-Fall, auch wenn der Finger vorher ruht oder langsam zieht |
 | nach oben wischen | halten |
 
 Unter dem Feld liegen Knöpfe für beide Daumen: links Verschieben und schneller Fall, rechts Drehen, Sofort-Fall und Halten. Im Steinsatz „frei“ kommt der Knopf „Spiegeln“ dazu. Jeder Finger hat seinen eigenen Timer: Du kannst ▼ halten und gleichzeitig drehen.
