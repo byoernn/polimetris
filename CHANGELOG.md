@@ -2,6 +2,10 @@
 
 Stand: 25.12.2026. Die Versionen folgen Semantic Versioning. Ältere Versionen stehen in der Git-Historie.
 
+## 1.23.2 (25.12.2026)
+
+- Der Schutz beim Update nutzt jetzt die gemeinsame Vorlage aus `truegames-core` 0.11.0. Am Spiel ändert sich nichts.
+
 ## 1.23.1 (25.12.2026)
 
 - Updates kommen immer vollständig an. Vorher konnte ein Gerät kurz nach einer Veröffentlichung alte und neue Dateien gemischt speichern.

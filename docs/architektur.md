@@ -75,7 +75,7 @@ Nicht Teil des Systems: Anmeldung, Online-Partien, Bestenlisten über Geräte hi
 | Service Worker | `sw.js` | Prüft alle Dateien einer Version mit ihrem Fingerabdruck, hält sie im Cache und liefert immer zuerst aus dem Cache, auch die Seite selbst. |
 | Manifest | `manifest.json` | Name, Icons, Vollbild, Hochformat, Store-Screenshots. |
 | Vorberechner | `tools/precompute.js` | Schreibt `data.js` neu. |
-| Fingerabdrücke | `tools/hashes.js` | Schreibt die Fingerabdrücke aller Dateien im Cache nach `sw.js`. |
+| Fingerabdrücke | `tools/sw-hashes.mjs` | Schreibt und prüft die Fingerabdrücke in `sw.js` und vergleicht sie mit der Live-Adresse. Unveränderte Kopie aus `truegames-core` 0.11.0. |
 | Testsuite | `tests/run.js` | Prüft Engine und `data.js`, schreibt `tests/ERGEBNIS.md`. |
 | Browsertests | `tests/browser.js` | Prüft Oberfläche, Sprachen, Pause, Spielende, gesicherte Partie, Handy, Offline-Start und Diagnose mit Playwright. |
 | Diagnose-Modul | `vendor/truegames-core/` | Unveränderte Kopie von `createDiag()`, `saveFile()` und `redact()` aus `truegames-core` 0.8.0. Siehe `vendor/truegames-core/README.md`. |
@@ -163,7 +163,7 @@ Die angezeigte Punktzahl ist `G.score` minus die Punkte des Staubs, der noch fli
 
 1. Der Inhaber pusht nach `main`. Workers Builds liefert die neuen Dateien aus.
 2. Der Browser lädt `sw.js` neu, beim Öffnen und höchstens einmal pro Stunde bei der Rückkehr zum Spiel.
-3. Weil `VERSION` neu ist, lädt der neue Service Worker alle Dateien am HTTP-Cache vorbei. Er vergleicht jede Datei mit ihrem Fingerabdruck in `HASH` und versucht es bis zu dreimal. Wenn alle passen, legt er sie in einen neuen Cache und wartet. Wenn eine nicht passt, bleibt die alte Version aktiv. Der Browser versucht es bei der nächsten Suche erneut.
+3. Weil `VERSION` neu ist, lädt der neue Service Worker alle Dateien am HTTP-Cache vorbei. Er vergleicht jede Datei mit ihrem Fingerabdruck in `HASHES` und versucht es bis zu dreimal. Wenn alle passen, legt er sie in einen neuen Cache und wartet. Wenn eine nicht passt, bleibt die alte Version aktiv. Der Browser versucht es bei der nächsten Suche erneut.
 4. Die Startseite zeigt „Neue Version verfügbar“.
 5. Wenn die Person „Aktualisieren“ tippt oder alle Fenster des Spiels schließt, übernimmt der neue Service Worker. Er löscht alte `polimetris-`-Caches.
 
@@ -259,8 +259,8 @@ So fügst du eine Sprache hinzu:
 2. Übersetze alle Werte. Ändere die Schlüssel nicht.
 3. Ergänze den Code in `LANGS` in `game.js`.
 4. Ergänze im Auswahlfeld `#lang` eine Option.
-5. Ergänze die Datei in `HASH` in `sw.js` mit leerem Wert und zähle die Version hoch.
-6. Führe `node tools/hashes.js` aus.
+5. Ergänze die Datei in `FILES` in `sw.js` und zähle die Version hoch.
+6. Führe `node tools/sw-hashes.mjs` aus.
 
 ### Barrierefreiheit und Bewegung
 
@@ -307,7 +307,7 @@ Eigene Partien nutzen `Math.random()`. Die Tagespartie nutzt mulberry32 mit eine
 | 25.12.2026 | Sterne mit gleichen Zielen für alle Größen | Ziele über Wochen ohne Sonderregel | eigene Ziele je Größe |
 | 25.12.2026 | Hinweis nur in den ersten 3 Partien an | er nimmt sonst die wichtigste Entscheidung ab | immer an, immer aus |
 | 25.12.2026 | Schriftzug beim Abräumen bleibt klein und durchsichtig | er soll das Spiel nicht überlagern (Inhaber) | volle Deckkraft |
-| 25.12.2026 | Fingerabdruck je Datei im Service Worker | alte und neue Dateien dürfen sich nie mischen; gleiche Lösung wie in Polimetris Puzzles | `addAll` ohne Prüfung; Dateinamen mit Version |
+| 25.12.2026 | Fingerabdruck je Datei im Service Worker | alte und neue Dateien dürfen sich nie mischen; gemeinsame Vorlage aus `truegames-core` (E26) | `addAll` ohne Prüfung; Dateinamen mit Version |
 | 25.12.2026 | GitHub Pages abgeschaltet | eine Adresse, ein Speicher | Weiterleitung von der alten Adresse |
 
 ## 10. Qualitätsanforderungen
@@ -331,7 +331,7 @@ So führst du die Tests aus:
 
 1. Führe `node tests/run.js --quick` aus (etwa 20 s).
 2. Führe vor einer Veröffentlichung `node tests/run.js` aus (einige Minuten). Der Lauf schreibt `tests/ERGEBNIS.md`.
-3. Führe nach jeder Änderung an ausgelieferten Dateien `node tools/hashes.js` und danach `node tests/betrieb.js` aus.
+3. Führe nach jeder Änderung an ausgelieferten Dateien `node tools/sw-hashes.mjs` und danach `node tests/betrieb.js` aus.
 4. Wenn du `index.html`, `game.js`, `sw.js`, `i18n/` oder `vendor/` änderst, führe `node tests/browser.js` aus (etwa 1 min). Einzelne Teile startest du mit `basis`, `partie`, `handy`, `steuerung`, `start`, `betrieb`, `design` oder `ziele`. Der Test startet einen eigenen Webserver und braucht das Paket `playwright` mit Chromium.
 
 ## 11. Risiken und technische Schulden
@@ -341,7 +341,7 @@ So führst du die Tests aus:
 | Eine Änderung an `engine.js` macht `data.js` ungültig. | Tests vergleichen `data.js` mit einer Neuberechnung. Führe nach jeder Änderung `node tools/precompute.js` aus. |
 | Eine Versionsnummer bleibt alt, Geräte behalten alte Dateien. | `tests/betrieb.js` vergleicht `version.txt`, `game.js`, `sw.js`, `index.html` und `CHANGELOG.md`. Den Vergleich mit der ausgelieferten Version machst du selbst. |
 | Cloudflare verteilt neue Dateien nicht überall gleichzeitig. | `sw.js` prüft jede Datei mit ihrem Fingerabdruck. |
-| Liefert der Server eine Datei nicht bytegleich aus, installiert sich keine neue Version mehr. | `tests/betrieb.js` prüft die Werte im Repo. Vergleiche vor und nach einer Veröffentlichung die ausgelieferten Dateien, auch `/`. |
+| Liefert der Server eine Datei nicht bytegleich aus, installiert sich keine neue Version mehr. | `tests/betrieb.js` prüft die Werte im Repo. Nach einer Veröffentlichung vergleicht `node tools/sw-hashes.mjs --live <Adresse>` die ausgelieferten Dateien. |
 | Größen 6 bis 8 sind sehr schwer. | Beobachten. Eine Sonderregel darf es nicht geben. Siehe offene Punkte in [README.md](README.md). |
 | Eigene große Felder bei n = 8 brauchen einige Sekunden. | Die Prüfung läuft im Worker. Die Seite bleibt bedienbar. |
 | `game.js` ist groß (etwa 48 KB in einer Datei). | Vorschlag: Oberfläche bei Bedarf in Module teilen. |
