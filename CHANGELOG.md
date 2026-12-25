@@ -2,6 +2,11 @@
 
 Stand: 24.12.2026. Die Versionen folgen Semantic Versioning. Ältere Versionen stehen in der Git-Historie.
 
+## 1.21.0 (25.12.2026)
+
+- Das Design „Bleiglas“ heißt jetzt „Glas“ und zeigt massive Glasblöcke ohne Bleiruten.
+- Beim Abräumen bekommt Glas Risse und zerspringt in Scherben. Holz zersplittert. Beide haben einen eigenen Bruchklang.
+
 ## 1.20.0 (25.12.2026)
 
 - 3 Designs in den Einstellungen: Bleiglas, Holz und Klassisch. Bleiglas ist der Standard.

@@ -85,11 +85,11 @@ In den Einstellungen wählst du das Design. Es ändert nur das Aussehen, nie die
 
 | Design | Steine | Hintergrund |
 | --- | --- | --- |
-| Bleiglas (Standard) | farbiges Glas mit Bleiruten | Fenster in einer Steinwand, hinter dem es bis Level 10 heller wird |
+| Glas (Standard) | massive, farbige Glasblöcke | Fenster in einer Steinwand, hinter dem es bis Level 10 heller wird |
 | Holz | Furnier mit Maserung und Messingfuge | Werkstatt, Morgenlicht wird zu Lampenlicht |
 | Klassisch | einzelne Blöcke mit Fase | schwarzes Feld |
 
-In Bleiglas und Holz ist jeder Stein eine durchgehende Form. Wenn eine Reihe einen Stein zerteilt, schließen sich die Reste neu.
+In Glas und Holz ist jeder Stein eine durchgehende Form. Wenn eine Reihe einen Stein zerteilt, schließen sich die Reste neu.
 
 ### Schmales Feld
 
@@ -121,12 +121,12 @@ Auf Geräten mit Touch-Bedienung öffnet „Spielen“ einen Vollbildmodus. Nur 
 Wenn Reihen voll sind, läuft eine Animation von 460 ms. Während der Animation erscheint kein neuer Stein.
 
 1. Die vollen Reihen bleiben 120 ms sichtbar, leicht aufgehellt, mit goldener Linie.
-2. Die Reihen blitzen auf, die Zellen schrumpfen und zerfallen in Funken.
+2. Die Reihen blitzen auf und brechen je nach Design: Glas bekommt Risse und zerspringt in Scherben, Holz zersplittert, klassische Blöcke schrumpfen und zerfallen in Funken.
 3. Die Reihen darüber rutschen nach unten.
 
 Gleichzeitig erscheint klein der Schriftzug, zum Beispiel „Doppel! +400“, bei Kombo oder Levelaufstieg mit Zusatz. Aus jeder gelöschten Zelle fliegt ein Staubkorn („XP-Staub“) zur Punkteanzeige. Die Anzeige zählt hoch, wenn der Staub ankommt. Das Handy vibriert kurz. Erfolgsmeldungen erscheinen erst nach der Animation.
 
-Wenn das System „Bewegung reduzieren“ meldet, dauert die Animation 240 ms und zeigt keine Funken und keinen Staub.
+Wenn das System „Bewegung reduzieren“ meldet, dauert die Animation 240 ms und zeigt keine Bruchstücke, keine Funken und keinen Staub.
 
 ### Sofort-Fall und Spielende
 
@@ -181,7 +181,7 @@ Das Spiel erzeugt alle Klänge selbst (Web Audio API). Es gibt keine Audiodateie
 | Halten | kurzer Ton abwärts |
 | Landen | dumpfer Aufprall |
 | Sofort-Fall | Zischen und kräftiger Aufprall |
-| Reihen gelöscht | aufsteigende Tonfolge, eine Note pro Reihe; bei Kombo jeweils einen Ton höher; ab 4 Reihen ein Akkord |
+| Reihen gelöscht | aufsteigende Tonfolge, eine Note pro Reihe; bei Kombo jeweils einen Ton höher; ab 4 Reihen ein Akkord; dazu ein Bruchklang: Glas klirrt, Holz knackt, Klassisch rauscht leise |
 | Staub kommt an | leises Funkeln |
 | Levelaufstieg | kurze Fanfare |
 | Spielende | absteigende Tonfolge |

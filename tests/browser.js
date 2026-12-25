@@ -370,7 +370,7 @@ const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hidden, i
       await g.tap('#pz'); await g.goto('about:blank'); await g.goto(URL0); await ready(g); await free();
       await g.evaluate(() => { const s = JSON.parse(localStorage['polimetris.settings']), x = JSON.parse(localStorage['polimetris.game']); delete s.opt.style; delete x.I; x.level = 6; x.lines = 50; localStorage['polimetris.settings'] = JSON.stringify(s); localStorage['polimetris.game'] = JSON.stringify(x); });
       await g.reload(); await ready(g); await free();
-      check('Standard ist Bleiglas, alte Partie lädt', (await style()) === 'glas' && (await $t(g, 'hplay')) === 'Weiterspielen');
+      check('Standard ist Glas, alte Partie lädt', (await style()) === 'glas' && (await $t(g, 'hplay')) === 'Weiterspielen');
       await shot('home-glas'); await g.tap('#opts summary');
       const seen = [];
       for (const id of ['glas', 'holz', 'klassisch']) {
@@ -384,6 +384,33 @@ const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hidden, i
       await shot('home-klassisch');
       await g.reload(); await ready(g); await free();
       check('Design bleibt nach Neuladen', (await style()) === 'klassisch');
+      // Abräumen je Material: Bilder in der Riss- und in der Bruchphase vergleichen
+      for (const id of ['glas', 'holz']) {
+        await g.evaluate((s) => {
+          const c = JSON.parse(localStorage['polimetris.settings']); c.opt.style = s; c.opt.hint = false;
+          localStorage['polimetris.settings'] = JSON.stringify(c);
+        }, id);
+        // Unterste Reihe bis auf die Zellen des fallenden Steins füllen, dann den Stein fallen lassen
+        await g.evaluate(() => {
+          const x = JSON.parse(localStorage['polimetris.game']), E = window.PolyEngine, F = { W: 10, H: 20, top: -6, B: E.blank(10, 20) };
+          x.B = E.blank(10, 20); x.I = E.blank(10, 20); x.clr = null; let c = E.spawnAt(F, x.q[0]); x.cur = { ...c };
+          while (E.fits(F, { ...c, y: c.y + 1 })) c = { ...c, y: c.y + 1 };
+          const own = new Set(E.cellsOf(c).map(String));
+          for (let i = 0; i < 10; i++) if (!own.has(i + ',19')) { x.B[19][i] = 1 + (i >> 1); x.I[19][i] = 900 + (i >> 1); }
+          localStorage['polimetris.game'] = JSON.stringify(x);
+        });
+        await g.reload(); await ready(g); await free(); await g.tap('#hplay'); await g.waitForTimeout(80);
+        const imgs = await g.evaluate(async () => {
+          const cv = document.getElementById('cv'), out = [], wait = (ms) => new Promise((o) => setTimeout(o, ms));
+          document.querySelector('#pad [data-m=drop]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 7 })); dispatchEvent(new Event('blur'));
+          for (const ms of [90, 120, 130]) { await wait(ms); out.push(cv.toDataURL()); } return out;
+        });
+        if (process.env.SHOTS) imgs.forEach((d, i) => fs.writeFileSync(`${process.env.SHOTS}/bruch-${id}-${i}.png`, Buffer.from(d.split(',')[1], 'base64')));
+        await g.waitForTimeout(500); await g.tap('#pz'); await g.waitForTimeout(60);
+        const x = await g.evaluate(() => JSON.parse(localStorage['polimetris.game']));
+        check(`${id}: Reihen zerbrechen und verschwinden`, new Set(imgs).size === 3 && !x.clr && x.cur && !x.B.some((r) => r.every(Boolean)) && x.lines > 0, [x.lines, x.clr]);
+        await g.tap('#ovb2'); await g.waitForTimeout(80);
+      }
       // Zeichenzeit im schwersten Fall: Größe 8, volles Feld
       await g.tap('#sizes [data-n="8"]'); await g.waitForTimeout(100); await free(); await g.tap('#opts summary');
       for (const id of ['holz', 'glas']) {

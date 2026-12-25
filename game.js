@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id);
 
 /* ---------- Sprachen ---------- */
 // Version nach Semantic Versioning. tests/betrieb.js prüft, dass version.txt, sw.js, index.html und CHANGELOG.md dieselbe nennen.
-const APP_VERSION='1.20.0';
+const APP_VERSION='1.21.0';
 // Der Zusatz ?v= umgeht alte Dateien im Cache, wenn sich nur ein Teil des Spiels schon aktualisiert hat.
 // Texte für Spielende stehen in den Sprachkatalogen i18n/de.json und i18n/en.json.
 const LANGS=['de','en'],I18N={};
@@ -103,7 +103,10 @@ const snd=(()=>{let ac=null,out=null,lastTink=0;const on=()=>opt.snd&&ac&&ac.sta
   clear(k,combo){if(!on())return;const base=5+Math.max(0,combo);for(let i=0;i<=k;i++){const f=note(base+i*1);
     tone(f,.22,{type:'triangle',v:.13,at:i*.045});tone(f*2,.16,{v:.05,at:i*.045+.01})}
    if(k>=4){const f=note(base+k+1);[1,1.25,1.5].forEach((m,j)=>tone(f*m,.5,{type:'sine',v:.07,at:(k+1)*.045+j*.01}))}
-   noise(.25,{v:.04,f:6000,q:.5,at:.12})},
+   // Bruchklang je Material, gleichzeitig mit dem Zerspringen
+   if(opt.style==='glas'){noise(.18,{v:.11,f:5200,q:.7,at:.12});for(let i=0;i<5+3*k;i++)tone(2400+Math.random()*4200,.06+Math.random()*.14,{v:.03,at:.12+Math.random()*.32})}
+   else if(opt.style==='holz'){noise(.09,{v:.2,f:1100,q:1.4,at:.12});for(let i=0;i<3+2*k;i++){const at=.12+Math.random()*.2;tone(260+Math.random()*260,.05,{type:'triangle',v:.09,to:120,at});noise(.03,{v:.07,f:1800,at})}}
+   else noise(.25,{v:.04,f:6000,q:.5,at:.12})},
   tink(){if(!on())return;const n=performance.now();if(n-lastTink<45)return;lastTink=n;tone(note(15+Math.floor(Math.random()*5)),.09,{v:.035})},
   level(){if(!on())return;[0,2,4,5].forEach((s,i)=>tone(note(10+s),.18,{type:'square',v:.035,at:i*.08}));tone(note(15),.4,{type:'triangle',v:.1,at:.32})},
   over(){if(!on())return;[4,3,2,0].forEach((s,i)=>tone(note(5+s),.3,{type:'triangle',v:.1,at:i*.16}));tone(note(0)/2,.8,{v:.12,at:.64})}}})();
@@ -131,6 +134,9 @@ const fx={parts:[],pops:[],dust:[],pend:0,trail:null,shake:0,
  trailDraw(g){const q=this.trail;if(!q)return;const a=1-q.t/200;for(const[x,y]of q.m){const y0=(y-q.d)*cs,y1=y*cs,l=g.createLinearGradient(0,y0,0,y1);l.addColorStop(0,'#fff0');l.addColorStop(1,'#ffffff');g.globalAlpha=.32*a;g.fillStyle=l;g.fillRect(x*cs+cs*.12,y0,cs*.76,y1-y0)}g.globalAlpha=1},
  party(W,H){if(calm.matches)return;for(let i=0;i<70;i++){const c=STY.color(i,P[i%P.length]);this.parts.push({x:W/2,y:H*.4,vx:(Math.random()-.5)*W*1.4,vy:-Math.random()*13-2,l:-Math.random()*200,L:900+Math.random()*500,c:c.b})}},
  burst(rows,B){if(calm.matches)return;const W=B[0].length;for(const y of rows)for(let x=0;x<W;x++){const p=B[y][x]-1,c=STY.color(p,P[p]);
+  // Bruchstücke liegen zuerst genau auf der Zelle und zeigen die Risse. Danach fliegen sie vom Bruchpunkt weg.
+  if(STY.shards){for(const q of STY.shards(Math.random)){const mx=q.reduce((a,v)=>a+v[0],0)/q.length,my=q.reduce((a,v)=>a+v[1],0)/q.length;
+    this.parts.push({x:x+mx,y:y+my,pts:q.map(v=>[v[0]-mx,v[1]-my]),a:0,va:(Math.random()-.5)*14,vx:(mx-.5)*9+(Math.random()-.5)*3+(x-W/2)/W*4,vy:(my-.5)*7-Math.random()*4-1,l:-HOLD(),L:480+Math.random()*320,c:c.b})}continue}
   for(let i=0;i<3;i++)this.parts.push({x:x+.5,y:y+.5,vx:(Math.random()-.5)*7+(x-W/2)/W*4,vy:-Math.random()*6-1.5,l:-HOLD(),L:380+Math.random()*320,c:i?c.l:'#fff'})}},
  pop(k,pts,lvUp,rows,combo){const y=rows.reduce((a,b)=>a+b,0)/rows.length+.5;
   this.pops.push({t:-HOLD(),y:Math.min(y,G.H-3),big:t('clr'+Math.min(k,8)),small:'+'+fmt(pts),k,lv:[combo>0?t('combo',{n:combo}):'',lvUp?t('lvUp',{n:lvUp}):''].filter(Boolean).join(' · ')});
@@ -157,9 +163,12 @@ const fx={parts:[],pops:[],dust:[],pend:0,trail:null,shake:0,
    fg.fillStyle=gr;fg.beginPath();fg.arc(x,y,r*3,0,7);fg.fill()}
   fg.globalCompositeOperation='source-over'},
  step(dt){if(this.trail&&(this.trail.t+=dt)>200)this.trail=null;if(this.shake>0){this.shake-=dt;cv.style.transform=this.shake>0?`translateY(${(this.shake/40).toFixed(1)}px)`:''}
-  this.parts=this.parts.filter(p=>(p.l+=dt)<p.L);for(const p of this.parts){if(p.l<0)continue;const s=dt/1000;p.vy+=14*s;p.x+=p.vx*s;p.y+=p.vy*s}
+  this.parts=this.parts.filter(p=>(p.l+=dt)<p.L);for(const p of this.parts){if(p.l<0)continue;const s=dt/1000;p.vy+=14*s;p.x+=p.vx*s;p.y+=p.vy*s;if(p.pts)p.a+=p.va*s}
   this.pops=this.pops.filter(p=>(p.t+=dt)<900)},
- draw(g,W){for(const p of this.parts){if(p.l<0)continue;g.globalAlpha=Math.max(0,1-p.l/p.L);g.fillStyle=p.c;const r=Math.max(2,cs*.14)*(1-p.l/p.L*.6);g.fillRect(p.x*cs-r/2,p.y*cs-r/2,r,r)}g.globalAlpha=1;
+ draw(g,W){for(const p of this.parts){
+   if(p.pts){const crack=p.l<0;g.globalAlpha=crack?Math.min(1,1+p.l/HOLD())*.9:Math.max(0,1-(p.l/p.L)**2);g.save();g.translate(p.x*cs,p.y*cs);g.rotate(p.a);g.beginPath();p.pts.forEach(([a,b],i)=>i?g.lineTo(a*cs,b*cs):g.moveTo(a*cs,b*cs));g.closePath();
+    if(!crack){g.fillStyle=p.c;g.fill()}g.strokeStyle=STY.edge;g.lineWidth=Math.max(.6,cs*.045);g.stroke();g.restore();continue}
+   if(p.l<0)continue;g.globalAlpha=Math.max(0,1-p.l/p.L);g.fillStyle=p.c;const r=Math.max(2,cs*.14)*(1-p.l/p.L*.6);g.fillRect(p.x*cs-r/2,p.y*cs-r/2,r,r)}g.globalAlpha=1;
   // Dezenter Schriftzug: klein, halb durchsichtig, eine Zeile. Größere Abräumer werden etwas kräftiger.
   for(const p of this.pops){if(p.t<0)continue;const D=900,peak=Math.min(.85,.5+.09*(p.k-1)),a=peak*(p.t<100?p.t/100:p.t>600?Math.max(0,(D-p.t)/300):1),
    Y=(p.y-.3-p.t/D*.9)*cs,X=W*cs/2,f=Math.max(11,Math.min(W*cs/10,cs*(.5+.07*p.k)))*(.92+.08*Math.min(1,p.t/200));
@@ -229,7 +238,8 @@ function draw(){if(!G||ov==='calc')return;const g=cx,W=G.W,H=G.H,w=W*cs,h=H*cs,d
    fall=Math.max(0,(u-.6)/.4),ease=1-(1-fall)**3,flash=u<.25?u/.25:Math.max(0,1-(u-.25)/.35),shrink=Math.max(0,(u-.18)/.45);
   for(let y=0;y<H;y++){const cl=rm.has(y);
    if(!cl){let below=0;for(const r of c.rows)if(r>y)below++;g.drawImage(LAY.pile,0,y*px,W*px,px,0,(y+below*ease)*cs,w,cs);continue}
-   if(shrink<1)for(let x=0;x<W;x++){const z=cs*(1-shrink),wave=Math.min(1,Math.max(0,shrink*1.6-Math.abs(x-(W-1)/2)/W)),zz=z*(1-wave*.5);
+   if(STY.shards&&!calm.matches){if(u<=0)g.drawImage(LAY.pile,0,y*px,W*px,px,0,y*cs,w,cs)}
+   else if(shrink<1)for(let x=0;x<W;x++){const z=cs*(1-shrink),wave=Math.min(1,Math.max(0,shrink*1.6-Math.abs(x-(W-1)/2)/W)),zz=z*(1-wave*.5);
     g.drawImage(LAY.pile,x*px,y*px,px,px,x*cs+(cs-zz)/2,y*cs+(cs-zz)/2,zz,zz)}
    if(hold>0){g.globalAlpha=.28*hold;g.fillStyle='#fff';g.fillRect(0,y*cs,w,cs);g.globalAlpha=1}
    if(flash>0){g.globalAlpha=flash*.85;g.fillStyle='#fff';g.fillRect(0,y*cs+cs*(1-Math.max(.15,1-shrink))/2,w,cs*Math.max(.15,1-shrink));g.globalAlpha=1}}

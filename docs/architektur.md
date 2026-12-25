@@ -68,7 +68,7 @@ Nicht Teil des Systems: Anmeldung, Online-Partien, Bestenlisten über Geräte hi
 | --- | --- | --- |
 | Engine | `engine.js` | Spiellogik ohne DOM: Geometrie, Matrix-Hash, Erzeugung, Steinsatz, Züge, Drehbox, Pfadsuche, Bewertung, Vorberechnung. Läuft im Browser, im Worker und in Node. |
 | Vorberechnete Daten | `data.js` | Freie Formen n = 4 bis 8 als Matrix-Hashes und Prüfergebnisse der Standardfelder, 21 KB. Erzeugt von `tools/precompute.js`. |
-| Designs | `styles.js` | Zeichnet Steine, Schacht und Hintergrund je Design; `shape()` bildet den Umriss einer Form. Exportiert `PolyStyles`. |
+| Designs | `styles.js` | Zeichnet Steine, Schacht und Hintergrund je Design; `shape()` bildet den Umriss einer Form, `shards()` die Bruchstücke beim Abräumen. Exportiert `PolyStyles`. |
 | Prüf-Worker | `worker.js` | Führt die Vorberechnung für eigene Feldgrößen aus und meldet den Fortschritt. |
 | Seite | `index.html` | HTML und CSS, ohne Skript im HTML. |
 | Oberfläche | `game.js` | Partie, Zeichnen, Ton, Eingabe, Ansichten, siehe Tabelle unten. |
@@ -295,7 +295,7 @@ Das Spiel nutzt `Math.random()`. Die Tests nutzen den Generator mulberry32 mit f
 | 24.12.2026 | Startseite, Erfolge und Labor als Ansichten in `index.html` | Einstieg ohne Lehrtext, gemeinsamer Code ohne Build-Schritt | eigene HTML-Datei für das Labor |
 | 24.12.2026 | Schmales Feld n + 1 als Wahl für alle Größen | mehr volle Reihen bei Größe 6 bis 8 ohne Sonderregel | Eingriff in den Beutel, eigene Regeln für große Steine |
 | 24.12.2026 | Seite zuerst aus dem Cache, Wechsel auf Wunsch der Person | Start bei hängendem Netz; Seite und Skripte passen immer zusammen | Seite zuerst aus dem Netz |
-| 25.12.2026 | 3 wählbare Designs, Standard Bleiglas | eigenes Aussehen; der bisherige Look bleibt als „Klassisch“ | nur ein neues Design; Keramik |
+| 25.12.2026 | 3 wählbare Designs, Standard Glas | eigenes Aussehen; der bisherige Look bleibt als „Klassisch“ | nur ein neues Design; Keramik; Glas mit Bleiruten |
 | 25.12.2026 | Rätsel mit Polyominos als eigenes Spiel „Polimetris Puzzles“ | andere Spielidee, eigene mathematische Grundlage | Tagesaufgabe in Polimetris |
 
 ## 10. Qualitätsanforderungen
@@ -310,7 +310,7 @@ Das Spiel nutzt `Math.random()`. Die Tests nutzen den Generator mulberry32 mit f
 | Alle Größen folgen einem Regelwerk. | keine Sonderwerte; Spiegelsymmetrie im Steinsatz „frei“ |
 | `data.js` stimmt. | Neuberechnung ohne `data.js`, Vergleich Form für Form und Zahl für Zahl |
 | Das Spiel bleibt spielbar. | Simulation mit Autopilot je Größe |
-| Oberfläche, Offline, Pause, gesicherte Partie, Steuerung mit Touch, Startseite, Vollbild, Diagnose | `tests/browser.js` mit Playwright, 96 Prüfungen |
+| Oberfläche, Offline, Pause, gesicherte Partie, Steuerung mit Touch, Startseite, Vollbild, Diagnose | `tests/browser.js` mit Playwright, 98 Prüfungen |
 | Versionen, Cache-Liste, Header, Worker-Route | `tests/betrieb.js`, 11 Prüfungen |
 
 Stand der Testsuite: 167 Prüfungen, alle bestanden ([tests/ERGEBNIS.md](../tests/ERGEBNIS.md)).
@@ -344,7 +344,7 @@ So führst du die Tests aus:
 | Ausweichschritt | Verschiebung, die das Spiel probiert, wenn eine Drehung scheitert (engl. wall kick) |
 | Beutel | Folge, die jeden Stein des Steinsatzes einmal enthält |
 | Diagnose | Freiwilliges Erfassen technischer Einträge zur Fehlersuche, standardmäßig aus |
-| Design | Aussehen von Steinen, Schacht und Hintergrund: Bleiglas, Holz oder Klassisch |
+| Design | Aussehen von Steinen, Schacht und Hintergrund: Glas, Holz oder Klassisch |
 | Drehbox | k × k-Quadrat, in dem ein Stein dreht; k = Ausdehnung |
 | Fairer Beutel | Option: Ein Stein ohne Ablageort wird gegen einen spielbaren getauscht |
 | Fülleffizienz | gelöschte Reihen · Breite ÷ gesetzte Zellen, in der Simulation |
