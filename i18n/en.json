@@ -53,6 +53,7 @@
   "Octomino"
  ],
  "pl": "es",
+ "and": "and",
  "sizeVal": "{n} · {name}",
  "pinfoSearch": "Path search: {s} states explored, {n} reachable landing spots. Best route: {m} moves.",
  "pinfoBag": "{n} pieces in the bag.",
@@ -108,6 +109,7 @@
  "c5d": "Each distinct orientation of each piece has at least one reachable landing spot.",
  "c6": "Lines can always be cleared",
  "c6d": "The straight {name} drops vertically into {c} of {w} columns. {w} vertical bars fill {n} {rows} completely.",
+ "c6m": "Every straight piece of the set drops vertically into {c} of {w} columns. {w} equal vertical bars fill their rows completely.",
  "row1": "row",
  "rowN": "rows",
  "barsAll": "Landing spots per piece",
@@ -159,7 +161,7 @@
   "mirrored + 270°"
  ],
  "h5": "Proof and tests",
- "p5": "Theorem: on every field that passes the pre-check, the straight piece alone clears any profile of solid columns whose heights agree mod n. No strategy survives every piece sequence (Burgiel 1997). All theorems and 162 automated checks against the game code (in German): <a href=\"https://github.com/byoernn/polimetris/blob/main/BEWEIS.md\">BEWEIS.md</a>.",
+ "p5": "Theorem: on every field that passes the pre-check, the straight piece alone clears any profile of solid columns up to height H − 2n − 2 whose heights agree mod n. In the 4+5 mix the condition on the heights mod n is not needed. No strategy survives every piece sequence (Burgiel 1997). All theorems and 208 automated checks against the game code (in German): <a href=\"https://github.com/byoernn/polimetris/blob/main/BEWEIS.md\">BEWEIS.md</a>.",
  "howH": "How Polimetris computes",
  "h1": "Generation",
  "h2": "Matrix hash",

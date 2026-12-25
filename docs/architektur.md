@@ -142,7 +142,7 @@ Für jeden Stein startet eine Breitensuche im leeren Feld. Das Feld ist spielbar
 | c3 | Höhe ≥ 2 · größte Ausdehnung + 2. |
 | c4 | Jeder Stein erreicht jede Spalte. |
 | c5 | Jeder Stein kann in jeder seiner Drehlagen landen. |
-| c6 | Der gerade Stein erreicht senkrecht jede Spalte (Reihen-Garantie, Satz 4). |
+| c6 | Jeder gerade Stein des Steinsatzes erreicht senkrecht jede Spalte (Reihen-Garantie, Satz 4). |
 
 ### Stein ablegen
 
@@ -189,7 +189,7 @@ Der Worker nutzt `html_handling = "none"`. So liefert er `index.html` ohne Weite
 | --- | --- |
 | `polimetris.lang` | gewählte Sprache |
 | `polimetris.settings` | Größe, Steinsatz, Feld (auch schmal), Optionen Hinweis, fairer Beutel, Ton, Design |
-| `polimetris.best` | Bestwert je Schlüssel `n-steinsatz-BxH`, zum Beispiel `5-einseitig-12x24` |
+| `polimetris.best` | Bestwert je Schlüssel `n-steinsatz-BxH`, zum Beispiel `5-einseitig-12x24`, bei der Mischung `4+5-einseitig-12x24` |
 | `polimetris.game` | gesicherte Partie, Format v1, höchstens eine |
 | `polimetris.progress` | Statistiken, Erfolge, gespielte Größen |
 | `truegames.diag.v1` | Puffer der laufenden Diagnose, höchstens 400 KB, vom Diagnose-Modul verwaltet |
@@ -297,6 +297,7 @@ Das Spiel nutzt `Math.random()`. Die Tests nutzen den Generator mulberry32 mit f
 | 24.12.2026 | Seite zuerst aus dem Cache, Wechsel auf Wunsch der Person | Start bei hängendem Netz; Seite und Skripte passen immer zusammen | Seite zuerst aus dem Netz |
 | 25.12.2026 | 3 wählbare Designs, Standard Glas | eigenes Aussehen; der bisherige Look bleibt als „Klassisch“ | nur ein neues Design; Keramik; Glas mit Bleiruten |
 | 25.12.2026 | Rätsel mit Polyominos als eigenes Spiel „Polimetris Puzzles“ | andere Spielidee, eigene mathematische Grundlage | Tagesaufgabe in Polimetris |
+| 25.12.2026 | Mischung 4+5 als Bereich `lo` bis `n` in der Engine, Feld nach der größten Größe | Beweise gelten für jede Größenmenge, keine Sonderregel | eigenes Feld oder eigener Beutel für die Mischung |
 
 ## 10. Qualitätsanforderungen
 
@@ -310,10 +311,10 @@ Das Spiel nutzt `Math.random()`. Die Tests nutzen den Generator mulberry32 mit f
 | Alle Größen folgen einem Regelwerk. | keine Sonderwerte; Spiegelsymmetrie im Steinsatz „frei“ |
 | `data.js` stimmt. | Neuberechnung ohne `data.js`, Vergleich Form für Form und Zahl für Zahl |
 | Das Spiel bleibt spielbar. | Simulation mit Autopilot je Größe |
-| Oberfläche, Offline, Pause, gesicherte Partie, Steuerung mit Touch, Startseite, Vollbild, Diagnose | `tests/browser.js` mit Playwright, 98 Prüfungen |
+| Oberfläche, Offline, Pause, gesicherte Partie, Steuerung mit Touch, Startseite, Vollbild, Diagnose | `tests/browser.js` mit Playwright, 102 Prüfungen |
 | Versionen, Cache-Liste, Header, Worker-Route | `tests/betrieb.js`, 11 Prüfungen |
 
-Stand der Testsuite: 167 Prüfungen, alle bestanden ([tests/ERGEBNIS.md](../tests/ERGEBNIS.md)).
+Stand der Testsuite: 208 Prüfungen, alle bestanden ([tests/ERGEBNIS.md](../tests/ERGEBNIS.md)).
 
 So führst du die Tests aus:
 
@@ -345,6 +346,8 @@ So führst du die Tests aus:
 | Beutel | Folge, die jeden Stein des Steinsatzes einmal enthält |
 | Diagnose | Freiwilliges Erfassen technischer Einträge zur Fehlersuche, standardmäßig aus |
 | Design | Aussehen von Steinen, Schacht und Hintergrund: Glas, Holz oder Klassisch |
+| Größenmenge | Die Größen, aus denen der Steinsatz einer Partie besteht, zum Beispiel {4} oder {4, 5} |
+| Mischung | Größenmenge mit mehr als einer Größe |
 | Drehbox | k × k-Quadrat, in dem ein Stein dreht; k = Ausdehnung |
 | Fairer Beutel | Option: Ein Stein ohne Ablageort wird gegen einen spielbaren getauscht |
 | Fülleffizienz | gelöschte Reihen · Breite ÷ gesetzte Zellen, in der Simulation |

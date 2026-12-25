@@ -175,8 +175,9 @@ body[data-view=game] [data-v]:not([data-v=game]),body[data-view=home] [data-v]:n
 body[data-view=home] header .wrap{max-width:520px}
 #upd{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--sand)}#upd[hidden]{display:none}
 #start{padding:18px}#start h2{font-size:18px;color:var(--mute);margin:0 0 8px}
-#sizes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#sizes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,1.3fr);gap:6px}
 #sizes button{font:700 30px/1 "Chakra Petch",sans-serif;min-height:64px;padding:0}
+#sizes button:last-child{font-size:21px}
 #sizes button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--sand);color:#1d0c06;border-color:transparent}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 #start p{margin:8px 0}#hbest{font:600 20px "Chakra Petch",sans-serif;color:var(--sand)}#hs{color:var(--mute);font-size:14px;min-height:1.5em}
@@ -314,7 +315,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 <div id="diagbar" role="status" hidden><span id="diagt"></span><button id="diagsave" data-i="diagSave">Datei speichern</button><button id="diagstop" data-i="diagStop">Beenden</button></div>
 <script src="data.js"></script>
 <script src="engine.js"></script>
-<script src="styles.js?v=1.21.0"></script>
-<script src="game.js?v=1.21.0"></script>
+<script src="styles.js?v=1.22.0"></script>
+<script src="game.js?v=1.22.0"></script>
 </body>
 </html>

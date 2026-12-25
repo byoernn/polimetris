@@ -1,6 +1,12 @@
 # Changelog
 
-Stand: 24.12.2026. Die Versionen folgen Semantic Versioning. Ältere Versionen stehen in der Git-Historie.
+Stand: 25.12.2026. Die Versionen folgen Semantic Versioning. Ältere Versionen stehen in der Git-Historie.
+
+## 1.22.0 (25.12.2026)
+
+- Neue Auswahl „4+5“: Tetrominos und Pentominos gemischt, 25 Steine im Feld 12 × 24, mit eigenem Bestwert.
+- `BEWEIS.md`: Satz 4 bis 6 gelten jetzt für jede Größenmenge. Satz 5 nennt die Bedingung an die freie Höhe genau und beweist die Erreichbarkeit.
+- 41 neue Prüfungen, auch für die Mischung 5+6, die nicht im Spiel ist.
 
 ## 1.21.0 (25.12.2026)
 

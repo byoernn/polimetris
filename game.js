@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id);
 
 /* ---------- Sprachen ---------- */
 // Version nach Semantic Versioning. tests/betrieb.js prüft, dass version.txt, sw.js, index.html und CHANGELOG.md dieselbe nennen.
-const APP_VERSION='1.21.0';
+const APP_VERSION='1.22.0';
 // Der Zusatz ?v= umgeht alte Dateien im Cache, wenn sich nur ein Teil des Spiels schon aktualisiert hat.
 // Texte für Spielende stehen in den Sprachkatalogen i18n/de.json und i18n/en.json.
 const LANGS=['de','en'],I18N={};
@@ -16,6 +16,8 @@ let lang=store.get('lang',null);if(!I18N[lang])lang=I18N[nav]?nav:'de';
 const t=(k,p={})=>String(I18N[lang][k]??I18N.de[k]??k).replace(/\{(\w+)\}/g,(_,x)=>p[x]??'');
 const fmt=v=>Number(v).toLocaleString(t('locale'));
 const nm=(n,plural)=>{const s=I18N[lang].names[n]||n+'-omino';return plural?s+I18N[lang].pl:s};
+// Name des gewählten Steinsatzes. Eine Mischung nennt alle Größen.
+const setNm=pl=>cfg.lo<cfg.n?Array.from({length:cfg.n-cfg.lo+1},(_,i)=>nm(cfg.lo+i,true)).join(' '+t('and')+' '):nm(cfg.n,pl);
 function applyStatic(){document.documentElement.lang=lang;$('lang').value=lang;
  for(const e of document.querySelectorAll('[data-i]'))e.textContent=t(e.dataset.i);
  for(const e of document.querySelectorAll('[data-ih]'))e.innerHTML=t(e.dataset.ih);
@@ -33,33 +35,35 @@ const dmetric=(name,v,unit)=>{diag&&diag.active&&diag.metric(name,Math.round(v*1
 function diagUi(){const on=!!(diag&&diag.active);$('diagbar').hidden=!on;document.body.classList.toggle('diag',on);
  // Die Lauf-ID wird nie abgeschnitten, nur der Text davor.
  if(on){const[a,b]=t('diagOn',{run:'\u0000'}).split('\u0000'),e=$('diagt');e.textContent='';const l=document.createElement('span'),r=document.createElement('b');l.textContent=a;r.textContent=diag.run+(b||'');e.append(l,r)}const c=$('diagc');if(c){c.checked=on;c.disabled=!diag}}
-function diagStart(){if(!diag)return;diag.start();dlog('INFO','game.config',`n=${cfg.n} ${cfg.mode} ${cfg.W}x${cfg.H}`);diagUi()}
+function diagStart(){if(!diag)return;diag.start();dlog('INFO','game.config',`n=${sid()} ${cfg.mode} ${cfg.W}x${cfg.H}`);diagUi()}
 function diagStop(){if(!diag)return;diag.stop();diagUi()}
 
 /* ---------- Engine (engine.js) ---------- */
 const EN=window.PolyEngine;
 const{D4,norm,dims,rot,refl,rots,all8,hash,canon,mtx,gen,blank,fits,turn,grounded,cellsOf,search,plan,analyze,defW,defH}=EN;
 let P=[],stat={};
-function build(n,mode){const r=EN.build(n,mode);P=r.P;stat=r.stat}
+function build(n,mode,lo){const r=EN.build(n,mode,lo);P=r.P;stat=r.stat}
 
 /* ---------- Spiel ---------- */
-const cfg={n:4,mode:'einseitig',W:10,H:20,auto:true,narrow:false},opt={hint:true,pilot:false,fair:true,snd:true,style:'glas'};
+// Der Steinsatz enthält alle Größen von lo bis n. lo < n ist eine Mischung. MIX nennt die Mischungen der Startseite.
+const MIX=[[4,5]],cfg={n:4,lo:4,mode:'einseitig',W:10,H:20,auto:true,narrow:false},opt={hint:true,pilot:false,fair:true,snd:true,style:'glas'};
+const sid=()=>EN.setId(cfg.n,cfg.lo);
 let G=null,ok=false;
 // Automatische Feldgröße, für jede Größe n nach derselben Formel. Schmal heißt Breite n + 1.
 const autoField=()=>{cfg.W=cfg.narrow?cfg.n+1:defW(cfg.n);cfg.H=defH(cfg.n)};
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function pull(){if(!G.bag.length)G.bag=shuffle([...P.keys()]);return G.bag.shift()}
-function newGame(){fx.parts=[];fx.pops=[];fx.dust=[];fx.pend=0;fx.trail=null;G={n:cfg.n,mode:cfg.mode,combo:-1,W:cfg.W,H:cfg.H,top:-(cfg.n+2),B:blank(cfg.W,cfg.H),I:blank(cfg.W,cfg.H),bag:[],q:[],hold:null,canHold:true,score:0,lines:0,level:1,pieces:0,swaps:0,acc:0,lock:0,resets:0,over:false,paused:true,plan:null,pi:1,pacc:0};
+function newGame(){fx.parts=[];fx.pops=[];fx.dust=[];fx.pend=0;fx.trail=null;G={n:cfg.n,lo:cfg.lo,mode:cfg.mode,combo:-1,W:cfg.W,H:cfg.H,top:-(cfg.n+2),B:blank(cfg.W,cfg.H),I:blank(cfg.W,cfg.H),bag:[],q:[],hold:null,canHold:true,score:0,lines:0,level:1,pieces:0,swaps:0,acc:0,lock:0,resets:0,over:false,paused:true,plan:null,pi:1,pacc:0};
  for(let i=0;i<3;i++)G.q.push(pull());spawn();ui();fit()}
 /* Partie sichern (docs/architektur.md Kapitel 8, „Partie sichern“). Es gibt genau einen Platz: polimetris.game.
    Nur eine gestartete Partie überschreibt ihn. sig erkennt, ob die Steinnummern noch zum Steinsatz passen. */
 const SAVED=['combo','W','H','B','I','bag','q','hold','canHold','score','lines','level','pieces','swaps','lock','resets','low','cur'];
 const setSig=()=>{let h=0;for(const c of P.map(p=>p.key).join())h=(h*31+c.charCodeAt(0))|0;return P.length+':'+h};
-function saveGame(){if(!G||G.over)return;const g={v:1,n:G.n,mode:G.mode,sig:setSig(),hintUsed:!!G.hintUsed,pilotUsed:!!G.pilotUsed,clr:G.clr?{rows:G.clr.rows,over:G.clr.over}:null};
+function saveGame(){if(!G||G.over)return;const g={v:1,n:G.n,lo:G.lo,mode:G.mode,sig:setSig(),hintUsed:!!G.hintUsed,pilotUsed:!!G.pilotUsed,clr:G.clr?{rows:G.clr.rows,over:G.clr.over}:null};
  for(const k of SAVED)g[k]=G[k];store.set('game',g)}
 // Liefert die gesicherte Partie, wenn sie zu Größe, Steinsatz und Feld passt und in sich stimmt. Sonst null.
 function savedGame(){const g=store.get('game',null),int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b,N=P.length,pc=v=>int(v,0,N-1),big=1e12;
- try{if(!g||g.v!==1||g.n!==cfg.n||g.mode!==cfg.mode||g.W!==cfg.W||g.H!==cfg.H||g.sig!==setSig())return null;
+ try{if(!g||g.v!==1||g.n!==cfg.n||(g.lo??g.n)!==cfg.lo||g.mode!==cfg.mode||g.W!==cfg.W||g.H!==cfg.H||g.sig!==setSig())return null;
   if(g.B.length!==g.H||!g.B.every(r=>r.length===g.W&&r.every(v=>int(v,0,N))))return null;
   if(g.q.length!==3||!g.q.every(pc)||!g.bag.every(pc)||!(g.hold===null||pc(g.hold)))return null;
   if(!['score','lines','pieces','swaps','lock','resets'].every(k=>Number.isFinite(g[k])&&g[k]>=0&&g[k]<big)||!int(g.level,1,big)||!int(g.combo,-1,big))return null;
@@ -179,9 +183,9 @@ const fx={parts:[],pops:[],dust:[],pend:0,trail:null,shake:0,
    g.font=`600 ${f*.8}px "Chakra Petch",sans-serif`;g.strokeText(p.small,x+w1,Y);g.fillStyle='#ff8a5cd0';g.fillText(p.small,x+w1,Y);
    if(p.lv){g.textAlign='center';g.font=`600 ${f*.75}px "Chakra Petch",sans-serif`;g.strokeText(p.lv,X,Y+f*1.05);g.fillStyle='#7fe0ff';g.fillText(p.lv,X,Y+f*1.05)}
    g.restore()}}};
-const OVER=700,bestKey=()=>`${cfg.n}-${cfg.mode}-${cfg.W}x${cfg.H}`;
+const OVER=700,bestKey=()=>`${sid()}-${cfg.mode}-${cfg.W}x${cfg.H}`;
 function end(){G.over=true;releaseAll();store.del('game');G.plan=null;snd.over();
- if(G.thinkN){dmetric('ai.think',G.thinkSum/G.thinkN,'ms');dmetric('ai.think.max',G.thinkMax,'ms')}dlog('INFO','game.over',`n=${cfg.n} ${cfg.mode} pieces=${G.pieces}`);
+ if(G.thinkN){dmetric('ai.think',G.thinkSum/G.thinkN,'ms');dmetric('ai.think.max',G.thinkMax,'ms')}dlog('INFO','game.over',`n=${sid()} ${cfg.mode} pieces=${G.pieces}`);
  const best=store.get('best',{}),k=bestKey(),old=best[k]|0,nb=G.score>old&&!G.pilotUsed;if(nb){best[k]=G.score;store.set('best',best)}
  progEnd();G.endInfo={s:G.score,l:G.lines,p:G.pieces,sw:G.swaps,b:Math.max(old,nb?G.score:0),nb};
  // Erst wird das Feld dunkel, dann erscheint das Ergebnis.
@@ -217,7 +221,7 @@ $('styles').onclick=e=>{const b=e.target.closest('button');if(b){setStyle(b.data
 function label(B){const I=B.map(r=>r.map(()=>0));let id=0;B.forEach((r,y)=>r.forEach((v,x)=>{if(!v||I[y][x])return;const st=[[x,y]];I[y][x]=--id;while(st.length){const[a,b]=st.pop();for(const[dx,dy]of D4){const X=a+dx,Y=b+dy;if(B[Y]?.[X]===v&&!I[Y][X]){I[Y][X]=id;st.push([X,Y])}}}}));return I}
 // Schacht und Stapel ändern sich selten. Darum liegen beide fertig gezeichnet bereit, ebenso jeder Stein je Lage.
 const LAY={k:'',B:null,n:-1},SPR=new Map();
-function layers(){const dpr=devicePixelRatio||1,k=[opt.style,cs,dpr,G.W,G.H,G.n,G.mode,STY===STYLES.glas?mood():0].join(),w=G.W*cs,h=G.H*cs;
+function layers(){const dpr=devicePixelRatio||1,k=[opt.style,cs,dpr,G.W,G.H,G.n,G.lo,G.mode,STY===STYLES.glas?mood():0].join(),w=G.W*cs,h=G.H*cs;
  if(k!==LAY.k){LAY.k=k;LAY.B=null;SPR.clear();const[c,g]=mkc(w,h,dpr);STY.well(g,G.W,G.H,cs,mood());LAY.back=c}
  if(LAY.B!==G.B||LAY.n!==G.pieces){LAY.B=G.B;LAY.n=G.pieces;const[c,g]=mkc(w,h,dpr),M=new Map();
   G.B.forEach((r,y)=>r.forEach((v,x)=>{if(!v)return;const q=G.I[y][x]+':'+v;(M.get(q)||M.set(q,{p:v-1,c:[]}).get(q)).c.push([x,y])}));
@@ -282,7 +286,7 @@ const bestNow=()=>store.get('best',{})[bestKey()]|0;
 function pzLabel(){$('pz2').textContent=G&&!G.paused&&!G.over?t('pauseBtn'):ov==='ready'?t('play'):t('resume');$('pz2').disabled=!ok||!!(G&&G.over);$('pz').textContent=G&&G.paused?'▶':'❚❚'}
 function renderOv(){const e=$('ov');if(!ov){e.hidden=true;pzLabel();return}e.hidden=false;let s='',b='';
  if(k('calc')){s=t('calcS')}
- else if(k('ready')){s=t('readyS',{n:P.length,name:nm(cfg.n,P.length!==1),w:cfg.W,h:cfg.H});b=t('play')}
+ else if(k('ready')){s=t('readyS',{n:P.length,name:setNm(P.length!==1),w:cfg.W,h:cfg.H});b=t('play')}
  else if(k('saved')){s=t('savedS',{s:fmt(G.score),l:fmt(G.lines),v:G.level});b=t('goOn')}
  else if(k('pause')){s=view==='game'?coarse.matches?'':t('pauseS'):t('savedS',{s:fmt(G.score),l:fmt(G.lines),v:G.level});b=t(view==='game'?'resume':'goOn')}
  else if(k('unplay')){s=t('unplayS')}
@@ -355,7 +359,7 @@ function progLock(k){if(G.pilotUsed)return;const st=PG.st;st.pieces++;
  if(st.lines>=100)unlock('lines_100');if(st.lines>=1000)unlock('lines_1000');
  if(G.score>=10000)unlock('score_10k');if(G.level>=5&&!G.hintUsed)unlock('level_5_solo');
  st.best=Math.max(st.best,G.score);
- if(G.pieces>=10&&!PG.sizes.includes(cfg.n)){PG.sizes.push(cfg.n);PG.sizes.sort();if([4,5,6,7,8].every(x=>PG.sizes.includes(x)))unlock('all_sizes')}
+ if(G.pieces>=10&&cfg.lo===cfg.n&&!PG.sizes.includes(cfg.n)){PG.sizes.push(cfg.n);PG.sizes.sort();if([4,5,6,7,8].every(x=>PG.sizes.includes(x)))unlock('all_sizes')}
  saveProg()}
 function progEnd(){if(G.pilotUsed)return;PG.st.games++;PG.st.best=Math.max(PG.st.best,G.score);saveProg()}
 function renderProg(){const l=tier(),T=TIERS[l],N=TIERS[l+1];
@@ -371,18 +375,18 @@ let PR=null;
 const svgShape=(p,s=7)=>{const pc=P[p],[w,h]=pc.d[0];return`<svg width="${w*s}" height="${h*s}" viewBox="0 0 ${w*s} ${h*s}" aria-hidden="true">${pc.o[0].map(([x,y])=>`<rect x="${x*s+.5}" y="${y*s+.5}" width="${s-1}" height="${s-1}" fill="${STY.color(p,pc).b}"/>`).join('')}</svg>`};
 // Standardfelder kommen aus data.js (tools/precompute.js). Andere Felder prüft worker.js, als Rückfall die Seite selbst.
 let wk=null,wkId=0;
-function precheck(done){const id=++wkId,n=cfg.n,mode=cfg.mode,W=cfg.W,H=cfg.H,fin=r=>{PR=r;ok=r.ok;renderPre();done&&done()};
- const c=EN.cachedAnalysis(n,mode,W,H);if(c)return fin(c);
+function precheck(done){const id=++wkId,n=cfg.n,lo=cfg.lo,mode=cfg.mode,W=cfg.W,H=cfg.H,fin=r=>{PR=r;ok=r.ok;renderPre();done&&done()};
+ const c=EN.cachedAnalysis(n,mode,W,H,lo);if(c)return fin(c);
  if(!wk&&window.Worker&&location.protocol!=='file:')try{wk=new Worker('worker.js')}catch(e){wk=null}
  if(!wk)return fin(analyze(n,W,H));
  wk.onmessage=({data:d})=>{if(d.id!==wkId)return;if(d.progress!=null){$('ovs').textContent=$('hs').textContent=t('calcP',{p:Math.round(d.progress*100)});return}fin(d.result)};
  wk.onerror=()=>{wk=null;if(id===wkId)fin(analyze(n,W,H))};
- wk.postMessage({id,n,mode,W,H})}
+ wk.postMessage({id,n,lo,mode,W,H})}
 function renderPre(){if(!PR){$('verdict').textContent=t('running');$('presum').textContent='';return}
  const{W,H,n,C,states,ms,per}=PR;
  $('verdict').textContent=ok?t(P.length>1?'vOk':'vOk1',{w:W,h:H,n:P.length}):t('vBad',{w:W,h:H});
  $('presum').textContent=t(PR.cached?'presumC':'presum',{s:fmt(states),ms})+(ok?'':t('fix'));
- $('checks').innerHTML=C.map(([y,k,p])=>{const q={...p,name:nm(n),rows:t(n>1?'rowN':'row1')};return`<li><span class="mk ${y?'y':'n'}">${y?'✓':'✗'}</span><div><strong>${t(k,q)}</strong><small>${t(k+'d',q)}</small></div></li>`}).join('');
+ $('checks').innerHTML=C.map(([y,k,p])=>{const q={...p,name:nm(n),rows:t(n>1?'rowN':'row1')};return`<li><span class="mk ${y?'y':'n'}">${y?'✓':'✗'}</span><div><strong>${t(k,q)}</strong><small>${t(k==='c6'&&cfg.lo<cfg.n?'c6m':k+'d',q)}</small></div></li>`}).join('');
  const top=per.slice(0,18),mx=Math.max(1,...per.map(p=>p.pl));
  $('barsh').textContent=per.length>18?t('barsTop',{n:per.length}):t('barsAll');
  $('bars').innerHTML=top.map((p,k)=>`<div class="bar${k<Math.min(3,per.length-1)&&per.length>3?' low':''}">${svgShape(p.i)}<i style="width:${Math.max(2,p.pl/mx*100)}%"></i><span>${p.pl}</span></div>`).join('')}
@@ -397,7 +401,7 @@ function catalog(){if(view!=='lab')return;const n=cfg.n,c=$('catcv'),s=n<=3?20:n
   g.save();g.translate(bx+(catBox-pw*s)/2,by+(catBox-ph*s)/2);STY.piece(g,pc.o[0],i,s,pc);g.restore()});
  catText()}
 function catText(){if(!P.length)return;
- $('cath').textContent=t('cath',{n:P.length,name:nm(cfg.n,P.length!==1)});
+ $('cath').textContent=t('cath',{n:P.length,name:setNm(P.length!==1)});
  const f=[[stat.free,'fFree',cfg.mode==='frei'],[stat.one,'fOne',cfg.mode==='einseitig'],[stat.fixed,'fFixed']];
  $('figs').innerHTML=f.map(([v,k,on])=>`<div class="${on?'on':''}"><b class="num">${fmt(v)}</b><span>${t(k)}</span></div>`).join('');
  const e=$('catinfo');if(sel<0||!P[sel]){e.innerHTML=`<p class="lede" style="grid-column:1/-1;margin:0">${t('tap')}</p>`;return}
@@ -435,19 +439,19 @@ $('aRnd').onclick=()=>{const L=gen(Math.min(6,Math.max(4,cfg.n))).filter(c=>Math
 
 /* ---------- Einstellungen ---------- */
 const save=()=>store.set('settings',{cfg,opt:{hint:opt.hint,fair:opt.fair,snd:opt.snd,style:opt.style}});
-function syncIn(){for(const b of $('sizes').children)b.setAttribute('aria-pressed',+b.dataset.n===cfg.n);$('fw').setAttribute('aria-pressed',cfg.auto&&!cfg.narrow);$('fn').setAttribute('aria-pressed',cfg.auto&&cfg.narrow);
- $('nv').textContent=t('sizeVal',{n:cfg.n,name:nm(cfg.n,cfg.n>1)})+(cfg.n>5?' · '+t('expert'):'');$('mode').value=cfg.mode;$('pad').classList.toggle('free',cfg.mode==='frei');$('w').value=cfg.W;$('h').value=cfg.H;$('auto').checked=cfg.auto;$('hint').checked=opt.hint;$('pilot').checked=opt.pilot;$('fair').checked=opt.fair;$('sndc').checked=opt.snd;sndLabel()}
+function syncIn(){for(const b of $('sizes').children)b.setAttribute('aria-pressed',b.dataset.n===sid());$('fw').setAttribute('aria-pressed',cfg.auto&&!cfg.narrow);$('fn').setAttribute('aria-pressed',cfg.auto&&cfg.narrow);
+ $('nv').textContent=t('sizeVal',{n:sid(),name:setNm(cfg.n>1)})+(cfg.n>5?' · '+t('expert'):'');$('mode').value=cfg.mode;$('pad').classList.toggle('free',cfg.mode==='frei');$('w').value=cfg.W;$('h').value=cfg.H;$('auto').checked=cfg.auto;$('hint').checked=opt.hint;$('pilot').checked=opt.pilot;$('fair').checked=opt.fair;$('sndc').checked=opt.snd;sndLabel()}
 let tm=0;
 function setup(restore){clearTimeout(tm);if(G&&!G.over&&!G.paused){G.paused=true;saveGame()}ok=false;save();syncIn();PR=null;renderPre();showOv('calc');
- tm=setTimeout(()=>{const t0=performance.now();build(cfg.n,cfg.mode);sel=-1;catalog();precheck(()=>{newGame();
-  dmetric('game.setup',performance.now()-t0,'ms');if(!PR.cached)dmetric('game.precheck',PR.ms,'ms');dlog('INFO','game.setup',`n=${cfg.n} ${cfg.mode} ${cfg.W}x${cfg.H} ok=${ok}`);
+ tm=setTimeout(()=>{const t0=performance.now();build(cfg.n,cfg.mode,cfg.lo);sel=-1;catalog();precheck(()=>{newGame();
+  dmetric('game.setup',performance.now()-t0,'ms');if(!PR.cached)dmetric('game.precheck',PR.ms,'ms');dlog('INFO','game.setup',`n=${sid()} ${cfg.mode} ${cfg.W}x${cfg.H} ok=${ok}`);
   const g=ok&&savedGame();if(g)loadGame(g);
   else if(restore&&restore.W===G.W&&restore.H===G.H&&restore.B?.length===G.H&&restore.B.flat().every(v=>v>=0&&v<=P.length)){G.B=restore.B;G.I=label(G.B);G.score=restore.score|0;G.lines=restore.lines|0;G.level=restore.level|0||1;replan();ui()}
   showOv(g?'saved':ok?'ready':'unplay')})},30)}
 function setLang(l){if(!I18N[l])return;lang=l;store.set('lang',l);applyStatic();syncIn();renderPre();catText();comp();renderOv();info();renderProg()}
 $('lang').onchange=()=>setLang($('lang').value);
-$('sizes').innerHTML=[4,5,6,7,8].map(n=>`<button data-n="${n}">${n}</button>`).join('');
-$('sizes').onclick=e=>{const n=+e.target.dataset.n;if(!n||n===cfg.n)return;cfg.n=n;if(cfg.auto)autoField();setup()};
+$('sizes').innerHTML=[...[4,5,6,7,8].map(n=>[n,n]),...MIX].map(([lo,n])=>EN.setId(n,lo)).map(s=>`<button data-n="${s}">${s}</button>`).join('');
+$('sizes').onclick=e=>{const s=e.target.dataset.n;if(!s||s===sid())return;const q=s.split('+').map(Number);cfg.lo=q[0];cfg.n=q[q.length-1];if(cfg.auto)autoField();setup()};
 for(const[id,v]of[['fw',false],['fn',true]])$(id).onclick=()=>{if(cfg.auto&&cfg.narrow===v)return;cfg.narrow=v;cfg.auto=true;autoField();setup()};
 $('mode').onchange=()=>{cfg.mode=$('mode').value;setup()};
 const clampIn=(v,a,b,d)=>Number.isFinite(v)?Math.min(b,Math.max(a,Math.round(v))):d;
@@ -523,7 +527,7 @@ hot?.snapshot?.(()=>({cfg,opt,lang,A:[...A],B:[...B],g:G&&{B:G.B,score:G.score,l
 function start(d){d=d||{};const saved=store.get('settings',null);
  if(saved?.cfg)Object.assign(cfg,saved.cfg);if(saved?.opt)Object.assign(opt,saved.opt);
  if(d.cfg)Object.assign(cfg,d.cfg);if(d.opt)Object.assign(opt,d.opt);if(I18N[d.lang])lang=d.lang;opt.pilot=false;
- cfg.n=clampIn(+cfg.n,4,8,4);cfg.narrow=!!cfg.narrow;if(cfg.auto)autoField();if(cfg.mode!=='frei')cfg.mode='einseitig';cfg.W=clampIn(+cfg.W,1,30,10);cfg.H=clampIn(+cfg.H,2,60,20);
+ cfg.n=clampIn(+cfg.n,4,8,4);if(!MIX.some(([lo,n])=>lo===cfg.lo&&n===cfg.n))cfg.lo=cfg.n;cfg.narrow=!!cfg.narrow;if(cfg.auto)autoField();if(cfg.mode!=='frei')cfg.mode='einseitig';cfg.W=clampIn(+cfg.W,1,30,10);cfg.H=clampIn(+cfg.H,2,60,20);
  if(Array.isArray(d.A)){d.A.forEach(i=>A.add(i));(d.B||[]).forEach(i=>B.add(i))}else{setGrid(A,[[0,0],[1,0],[2,0],[1,1]]);setGrid(B,[[0,0],[0,1],[0,2],[1,1]])}
  setStyle(opt.style);applyStatic();renderProg();paintEd();comp();setup(d.g);route();requestAnimationFrame(loop);
  diag?.on(diagUi);diagUi();

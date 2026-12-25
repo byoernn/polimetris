@@ -17,6 +17,20 @@ Ein Stein ist ein Polyomino aus n Zellen. Die Größe n ist 4, 5, 6, 7 oder 8.
 
 Der Steinsatz „einseitig“ mit n = 4 entspricht den 7 Tetrominos von Tetris.
 
+### Mischung 4+5
+
+Die Auswahl „4+5“ mischt alle Steine der Größen 4 und 5: 25 Steine im Steinsatz „einseitig“, 17 im Steinsatz „frei“. Es gelten dieselben Regeln. Wo eine Regel die Größe n braucht, zählt die größte Größe, also n = 5. Der Bestwert ist eigenständig. Der Erfolg „Alle Größen“ zählt nur einzelne Größen.
+
+Messung vor dem Einbau mit geraden Fallwegen, Steinsatz „einseitig“, Median von 21 Partien, höchstens 300 Steine je Partie. „Ungenau“ heißt: zufälliger Fehler von ±3 auf der Bewertung.
+
+| Steine | Feld | genau: Steine / Reihen | ungenau: Steine / Reihen |
+| --- | --- | --- | --- |
+| nur 4 | 10 × 20 | 300 (Deckel) / 116 | 63 / 11 |
+| 4+5 | 12 × 24 | 144 / 38 | 54 / 5 |
+| nur 5 | 12 × 24 | 100 / 24 | 44 / 3 |
+
+Die Mischung liegt damit zwischen Größe 4 und Größe 5.
+
 ### Partie
 
 1. Ein Stein erscheint oben in der Mitte des Felds, flach liegend.
@@ -66,7 +80,7 @@ Ein Stein bringt selbst keine Punkte. Punkte gibt es für das Fallenlassen und f
 
 Das Spiel hat 4 Ansichten:
 
-1. **Startseite:** Titel, Größe 4 bis 8, normales oder schmales Feld, Bestwert, „Spielen“ oder „Weiterspielen“. Darunter liegen Einstellungen (Design, Hinweis, Autopilot, Fairer Beutel, Ton, Diagnose, Steinsatz, eigene Feldgröße, Sprache) und die Links zu Erfolgen und Labor.
+1. **Startseite:** Titel, Größe 4 bis 8 oder Mischung 4+5, normales oder schmales Feld, Bestwert, „Spielen“ oder „Weiterspielen“. Darunter liegen Einstellungen (Design, Hinweis, Autopilot, Fairer Beutel, Ton, Diagnose, Steinsatz, eigene Feldgröße, Sprache) und die Links zu Erfolgen und Labor.
 2. **Partie:** Leiste (Pause, Ton, Punkte, Reihen, Level), Feld, gehaltener Stein und Vorschau.
 3. **Erfolge** (`#erfolge`): Stufe, Statistiken, Erfolge.
 4. **Labor** (`#labor`): die Mathematik der gewählten Größe.

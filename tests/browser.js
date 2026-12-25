@@ -307,6 +307,19 @@ const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hidden, i
           check(`Größe ${n}: Feld mit Breite ${w} spielbar`, (await $t(g, 'hs')).includes(` ${w} ×`), await $t(g, 'hs'));
         }
       }
+      // Mischung 4+5: beide Größen im Satz, eigene Partie, eigener Bestwert, bleibt nach Neuladen
+      await g.tap('#sizes [data-n="4+5"]'); await g.waitForTimeout(60); await bereit();
+      check('Mischung 4+5: 25 Steine, Feld 12 × 24', /25 .*12 × 24/.test(await $t(g, 'hs')), await $t(g, 'hs'));
+      await g.tap('#hplay'); await g.waitForTimeout(80);
+      for (let i = 0; i < 4; i++) { await g.tap('#pad [data-m=drop]'); await g.waitForTimeout(40); }
+      await shot('spielmix'); await g.tap('#pz'); await g.tap('#ovb2'); await g.waitForTimeout(100);
+      const mix = await g.evaluate(() => { const x = JSON.parse(localStorage['polimetris.game']); const c = {}; x.I.flat().forEach((v) => v && (c[v] = (c[v] || 0) + 1)); return { n: x.n, lo: x.lo, all: new Set([...x.bag, ...x.q, x.cur.p]).size, per: Object.values(c) }; });
+      check('Mischung 4+5: Partie gesichert, Steine aus 4 oder 5 Zellen', mix.n === 5 && mix.lo === 4 && mix.all >= 20 && mix.per.length === 4 && mix.per.every((v) => v === 4 || v === 5), mix);
+      await g.reload(); await ready(g); await g.waitForTimeout(150);
+      check('Mischung 4+5: Partie nach Neuladen da', (await $t(g, 'hplay')) === 'Weiterspielen' && (await g.getAttribute('#sizes [data-n="4+5"]', 'aria-pressed')) === 'true', await $t(g, 'hplay'));
+      await g.tap('#sizes [data-n="5"]'); await g.waitForTimeout(60); await bereit();
+      check('Größe 5 übernimmt die gemischte Partie nicht', (await $t(g, 'hs')).includes('18 '), await $t(g, 'hs'));
+      await g.tap('#sizes [data-n="8"]'); await g.waitForTimeout(60); await bereit();
       await g.tap('#fn'); await g.waitForTimeout(60); await bereit(); await shot('home8');
       await g.reload(); await bereit();
       check('Schmales Feld bleibt nach Neuladen', (await g.getAttribute('#fn', 'aria-pressed')) === 'true');

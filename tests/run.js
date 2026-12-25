@@ -150,6 +150,52 @@ for (const mode of ['einseitig', 'frei']) for (const n of SIZES) {
   check('Satz 5: Säulen-Lemma', `${mode}, n = ${n}: ${trials} zufällige Profile (Höhen ≡ c mod ${n}) restlos abgeräumt, ${totalRows} Reihen`, okAll, worst);
 }
 
+/* ---------- 4b. Mischungen ---------- */
+// Summen aus den Größen lo..n: rep(k) liefert eine Zerlegung von k oder null.
+function rep(k, lo, n) { if (k === 0) return []; for (let s = lo; s <= n; s++) if (k >= s) { const r = rep(k - s, lo, n); if (r) return [s, ...r]; } return null; }
+{
+  const un = [...Array(60).keys()].filter(k => !rep(k, 4, 5));
+  check('Satz 5: Säulen-Lemma', 'Hilfssatz: Summen aus 4 und 5 erreichen jede Zahl ab 12, 11 nicht', un.join() === '1,2,3,6,7,11', un.join());
+}
+// (V5′): Im Feld der kleinsten Höhe 2n + 2 erreicht jeder senkrechte gerade Stein jede Spalte.
+for (const [lo, n] of [...SIZES.map(n => [n, n]), [4, 5]]) for (const mode of ['einseitig', 'frei']) {
+  E.build(n, mode, lo); let ok = true;
+  for (const W of [E.defW(n), n + 1]) E.P.forEach((pc, p) => {
+    if (!pc.line) return;
+    for (let x = 0; x < W; x++) { const F = E.field(W, 2 * n + 2, n); if (dropAt(F, p, null, x) !== 0 || !F.B[2 * n + 1][x]) ok = false; }
+  });
+  check('Satz 5: Säulen-Lemma', `${mode}, Größen ${E.setId(n, lo)}: V5′ gilt in Höhe ${2 * n + 2} für Breite ${E.defW(n)} und ${n + 1}`, ok);
+}
+// Dieselben Sätze für Mischungen. 5 + 6 ist nicht im Spiel und zeigt, dass keine Regel an 4 + 5 hängt.
+for (const [lo, n] of [[4, 5], [5, 6]]) for (const mode of ['einseitig', 'frei']) {
+  const { P, stat } = E.build(n, mode, lo), id = E.setId(n, lo), H = E.defH(n), keys = P.map(p => p.key);
+  const sum = [0, 0, 0], all = []; for (let s = lo; s <= n; s++) { const b = E.build(s, mode); sum[0] += b.stat.free; sum[1] += b.stat.one; sum[2] += b.stat.fixed; all.push(...b.P.map(p => p.key)); }
+  E.build(n, mode, lo);
+  check('Mischung', `${mode}, ${id}: ${P.length} Steine sind genau die Vereinigung der einzelnen Größen`,
+    new Set(keys).size === keys.length && [...keys].sort().join() === all.sort().join() && [stat.free, stat.one, stat.fixed].join() === sum.join());
+  for (const W of [E.defW(n), n + 1]) {
+    let ok4 = true; const I = {}; E.P.forEach((p, i) => { if (p.line) I[p.size] = i; });
+    for (let s = lo; s <= n; s++) { const F = E.field(W, H, n); let c = 0; for (let x = 0; x < W; x++) { const k = dropAt(F, I[s], null, x); if (k === false) ok4 = false; else c += k; } if (c !== s || F.B.some(r => r.some(v => v))) ok4 = false; }
+    check('Satz 4: Reihen-Garantie', `${mode}, ${id}, Feld ${W} × ${H}: jeder gerade Stein füllt allein seine Reihen, Feld danach leer`, ok4);
+    const r = rng(77 + n + W), trials = QUICK ? 8 : 40, lim = H - (2 * n + 2); let ok5 = true, why = '', stones = 0, peak = 0;
+    for (let tr = 0; tr < trials && ok5; tr++) {
+      const F = E.field(W, H, n), hs = Array.from({ length: W }, () => Math.floor(r() * (lim + 1)));
+      hs[Math.floor(r() * W)] = 0; if (tr === 0) hs[(hs.indexOf(0) + 1) % W] = lim; // keine volle Reihe, größte erlaubte Höhe kommt vor
+      hs.forEach((h, x) => { for (let k = 0; k < h; k++) F.B[H - 1 - k][x] = 99; });
+      const M = Math.max(...hs); let T = M; while (!hs.every(h => rep(T - h, lo, n))) T++;
+      const planX = hs.map(h => rep(T - h, lo, n)), Hx = [...hs]; let guard = 0;
+      while (Hx.some(h => h < T) && ok5 && guard++ < 2000) {
+        const x = Hx.indexOf(Math.min(...Hx)), s = planX[x].shift(), k = dropAt(F, I[s], null, x), m0 = Math.min(...Hx);
+        if (k === false || k < 0) { ok5 = false; why = `Spalte ${x} unerreichbar bei ${hs}`; break; }
+        Hx[x] += s; stones++; const m = Math.min(...Hx), top = Math.max(...Hx) - m0; peak = Math.max(peak, top);
+        if (k !== m - m0 || top > Math.max(M, n)) { ok5 = false; why = `Höhe ${top}, ${k} Reihen bei ${hs}`; }
+      }
+      if (T > M + (n - 1) * (lo - 1) || F.B.some(q => q.some(v => v))) { ok5 = false; why = why || `nicht leer bei ${hs}`; }
+    }
+    check('Satz 5: Säulen-Lemma', `${mode}, ${id}, Feld ${W} × ${H}: ${trials} beliebige lückenlose Profile bis Höhe ${lim} restlos abgeräumt, ${stones} Steine, nie höher als max(M, ${n})`, ok5, why);
+  }
+}
+
 /* ---------- 5. Vorberechnung ---------- */
 const DATA = require('../data.js');
 for (const n of SIZES) {
@@ -157,31 +203,31 @@ for (const n of SIZES) {
   check('Statische Daten', `n = ${n}: ${stored.length} gespeicherte freie Formen gleich der Erzeugung`,
     stored.length === fresh.length && stored.every((h, i) => h === fresh[i] && E.hash(E.fromHash(h)) === h));
 }
-for (const mode of ['einseitig', 'frei']) for (const n of SIZES) {
-  E.build(n, mode);
-  const W = E.defW(n), H = E.defH(n), A = E.analyze(n, W, H);
-  check('Vorberechnung', `${mode}, n = ${n}: Standardfeld ${W} × ${H} spielbar`, A.ok, `${A.states} Zustände, ${A.ms} ms`);
+for (const mode of ['einseitig', 'frei']) for (const [lo, n] of [...SIZES.map(n => [n, n]), [4, 5]]) {
+  E.build(n, mode, lo);
+  const W = E.defW(n), H = E.defH(n), A = E.analyze(n, W, H), id = E.setId(n, lo);
+  check('Vorberechnung', `${mode}, n = ${id}: Standardfeld ${W} × ${H} spielbar`, A.ok, `${A.states} Zustände, ${A.ms} ms`);
   // data.js muss genau das enthalten, was die Engine berechnet (dieser Lauf nutzt keine gespeicherten Daten).
-  const D = DATA.analysis[E.dataKey(n, mode, W, H)];
+  const D = DATA.analysis[E.dataKey(n, mode, W, H, lo)];
   const same = D && D.pieces === E.P.length && D.ok === A.ok && D.states === A.states &&
     JSON.stringify(D.C) === JSON.stringify(A.C) && JSON.stringify(D.per) === JSON.stringify(A.per.map(p => [p.i, p.pl]));
-  check('Statische Daten', `${mode}, n = ${n}: data.js gleich der Neuberechnung im Standardfeld`, same);
+  check('Statische Daten', `${mode}, n = ${id}: data.js gleich der Neuberechnung im Standardfeld`, same);
   const ext = Math.max(...E.P.flatMap(p => p.d.flat()));
-  check('Vorberechnung', `${mode}, n = ${n}: Breite ${ext - 1} < Ausdehnung wird abgelehnt`, !E.analyze(n, ext - 1, H).ok);
-  check('Vorberechnung', `${mode}, n = ${n}: Höhe ${2 * ext + 1} wird abgelehnt`, !E.analyze(n, W, 2 * ext + 1).ok);
+  check('Vorberechnung', `${mode}, n = ${id}: Breite ${ext - 1} < Ausdehnung wird abgelehnt`, !E.analyze(n, ext - 1, H).ok);
+  check('Vorberechnung', `${mode}, n = ${id}: Höhe ${2 * ext + 1} wird abgelehnt`, !E.analyze(n, W, 2 * ext + 1).ok);
 }
 
 {
   // Mit data.js liefert die Engine dieselben Steine und dasselbe Prüfergebnis, ohne zu suchen.
   E.useData(DATA); let okAll = true; const t0 = Date.now();
-  for (const mode of ['einseitig', 'frei']) for (const n of SIZES) {
-    const keys = E.build(n, mode).P.map(p => p.key).join();
-    const c = E.cachedAnalysis(n, mode, E.defW(n), E.defH(n));
-    E.useData(null); const ref = E.build(n, mode).P.map(p => p.key).join(); E.useData(DATA);
+  for (const mode of ['einseitig', 'frei']) for (const [lo, n] of [...SIZES.map(n => [n, n]), [4, 5]]) {
+    const keys = E.build(n, mode, lo).P.map(p => p.key).join();
+    const c = E.cachedAnalysis(n, mode, E.defW(n), E.defH(n), lo);
+    E.useData(null); const ref = E.build(n, mode, lo).P.map(p => p.key).join(); E.useData(DATA);
     okAll = okAll && keys === ref && !!c && c.ok && c.cached;
   }
   E.useData(null);
-  check('Statische Daten', `Spielstart aus data.js für n = ${SIZES[0]}..${SIZES[SIZES.length - 1]}, beide Modi: gleiche Steine, Prüfung ohne Suche`, okAll, `${Date.now() - t0} ms für alle zusammen`);
+  check('Statische Daten', `Spielstart aus data.js für n = ${SIZES[0]}..${SIZES[SIZES.length - 1]} und 4+5, beide Modi: gleiche Steine, Prüfung ohne Suche`, okAll, `${Date.now() - t0} ms für alle zusammen`);
 }
 
 /* ---------- 6. Pfadsuche ---------- */

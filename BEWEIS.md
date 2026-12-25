@@ -80,36 +80,63 @@ Als unabhängige Gegenprobe zählt der Test die festen Polyominos zusätzlich mi
 
 ## 3. Reihen lassen sich immer füllen
 
-Im Feld der Breite W und Höhe H fällt jeder Stein, bis er aufliegt. Eine Reihe ist **voll**, wenn alle W Zellen belegt sind; sie wird gelöscht, und alles darüber rutscht eine Reihe nach unten. I_n ist der gerade Stein (1 × n). Er ist in jedem Steinsatz enthalten, denn die gerade Linie ist zusammenhängend.
+Im Feld der Breite W und Höhe H fällt jeder Stein, bis er aufliegt. Eine Reihe ist **voll**, wenn alle W Zellen belegt sind; sie wird gelöscht, und alles darüber rutscht eine Reihe nach unten.
+
+Ein Spiel hat eine **Größenmenge** S. Bei einer einzelnen Größe ist S = {n}, bei der Mischung 4 + 5 ist S = {4, 5}. Im Folgenden ist n = max S die größte Größe. I_s ist der gerade Stein (1 × s). Für jedes s ∈ S ist er in jedem Steinsatz enthalten, denn die gerade Linie ist zusammenhängend.
 
 **Voraussetzungen, die die Vorberechnung vor jedem Spiel prüft** (siehe `analyze` in `engine.js`):
 
 - (V1) Jeder Stein kann oben mittig erscheinen.
-- (V2) W ≥ größte Ausdehnung aller Lagen (bei geradem Stein: n).
+- (V2) W ≥ größte Ausdehnung aller Lagen (beim längsten geraden Stein: n).
 - (V3) H ≥ 2·Ausdehnung + 2.
 - (V4) Mit jedem Stein ist jede Spalte erreichbar, und jede Lage hat einen Ablageort.
-- (V5) Die Pfadsuche findet für den senkrechten geraden Stein in jeder Spalte x einen Weg bis auf den Boden.
+- (V5) Die Pfadsuche findet für jeden senkrechten geraden Stein I_s, s ∈ S, in jeder Spalte x einen Weg bis auf den Boden.
+
+Satz 5 braucht zusätzlich eine Eigenschaft, die der Test für jede Größenmenge des Spiels nachrechnet:
+
+- (V5′) (V5) gilt auch im Feld gleicher Breite mit der kleinsten Höhe 2n + 2.
 
 ### Satz 4 (Reihen-Garantie)
-Gilt (V5), dann löschen W senkrechte gerade Steine, einer pro Spalte, auf dem leeren Feld genau n Reihen, und das Feld ist danach wieder leer.
+Gilt (V5), dann löschen für jedes s ∈ S genau W senkrechte Steine I_s, einer pro Spalte, auf dem leeren Feld genau s Reihen, und das Feld ist danach wieder leer.
 
-**Beweis.** Der senkrechte gerade Stein in Spalte x landet auf dem Boden und belegt dort die Zellen (x, H−n), …, (x, H−1). Bis zum W-ten Stein ist keine der untersten n Reihen voll, weil mindestens eine Spalte noch leer ist; es wird also nichts gelöscht und nichts verschoben. Nach dem W-ten Stein sind alle W·n Zellen der untersten n Reihen belegt, alle n Reihen sind voll und werden gelöscht. Außerhalb dieser Reihen lag nie eine Zelle, also ist das Feld leer. ∎
+**Beweis.** Der senkrechte Stein I_s in Spalte x landet auf dem Boden und belegt dort die Zellen (x, H−s), …, (x, H−1). Bis zum W-ten Stein ist keine der untersten s Reihen voll, weil mindestens eine Spalte noch leer ist; es wird also nichts gelöscht und nichts verschoben. Nach dem W-ten Stein sind alle W·s Zellen der untersten s Reihen belegt, alle s Reihen sind voll und werden gelöscht. Außerhalb dieser Reihen lag nie eine Zelle, also ist das Feld leer. ∎
 
-Folgerung: Mit dem geraden Stein allein lässt sich unbegrenzt weiterspielen.
+Folgerung: Mit einem geraden Stein allein lässt sich unbegrenzt weiterspielen.
+
+### Hilfssatz (darstellbare Höhen)
+⟨S⟩ sei die Menge aller Summen von Zahlen aus S, jede beliebig oft, auch die leere Summe 0. Es sei d = ggT(S). Dann enthält ⟨S⟩ nur Vielfache von d und ab einer Zahl f(S) alle Vielfachen von d. Es gilt f({n}) = 0 und f({4, 5}) = 12.
+
+**Beweis.** Jede Summe von Zahlen aus S ist durch d teilbar. Dass ab einer Grenze alle Vielfachen von d vorkommen, ist der bekannte Satz über numerische Halbgruppen (Frobenius-Problem). Für S = {n} ist ⟨S⟩ die Menge aller Vielfachen von n, also f = 0. Für S = {4, 5}: 12 = 4+4+4, 13 = 4+4+5, 14 = 4+5+5, 15 = 5+5+5. Jede größere Zahl entsteht daraus durch weitere Vieren. 11 ist nicht darstellbar, denn 11, 11−5 = 6 und 11−10 = 1 sind keine Vielfachen von 4. ∎
 
 ### Satz 5 (Säulen-Lemma)
-Das Feld bestehe aus lückenlosen Säulen der Höhen h₀, …, h_{W−1} (keine Löcher), alle Höhen seien kongruent modulo n (hₓ ≡ c mod n), und es gelte M = max hₓ ≤ H − (2n + 2). Dann räumt die Strategie „senkrechter gerader Stein in eine niedrigste Spalte“ das Feld nach höchstens Σₓ (M − hₓ)/n Steinen vollständig ab, und keine Säule wächst dabei über M.
+Das Feld bestehe aus lückenlosen Säulen der Höhen h₀, …, h_{W−1} (keine Löcher), keine Reihe sei voll, und alle Höhen seien kongruent modulo d = ggT(S). Es sei M = max hₓ, und es gelte max(M, n) ≤ H − (2n + 2) sowie (V5′). Dann gibt es eine endliche Folge senkrechter gerader Steine aus S, die das Feld vollständig abräumt. Dabei wird das Feld nie höher als max(M, n).
 
-**Beweis.** Sei x eine niedrigste Spalte. Sind alle Höhen gleich, so sind alle Reihen bis zu dieser Höhe voll und gelöscht, das Feld ist leer. Andernfalls ist M − hₓ ein Vielfaches von n und größer als 0, also mindestens n. Der Stein hebt Spalte x auf hₓ + n ≤ M; das Maximum wächst nicht. Die Kongruenz bleibt erhalten, weil sich hₓ um n ändert, und das Löschen voller Reihen senkt alle Höhen gleichmäßig. Die Größe Φ = Σₓ (M − hₓ) fällt bei jedem Stein um n, solange nichts gelöscht wird; Löschen verändert Φ nicht, weil es M und alle hₓ um denselben Betrag senkt. Nach höchstens Φ/n Steinen ist Φ = 0, alle Höhen sind gleich, und das Feld ist leer. Erreichbarkeit: Über der höchsten Säule liegen mindestens 2n + 2 freie Reihen, genug, um den Stein oben zu drehen und senkrecht in die Lücke fallen zu lassen. Der Test prüft das für jeden Schritt mit der echten Pfadsuche. ∎
+**Beweis.** *Ziel.* Wähle T ≥ M mit T − hₓ ∈ ⟨S⟩ für alle x. Nach dem Hilfssatz genügt T = M + f(S), denn T − hₓ ist dann ein Vielfaches von d und mindestens f(S). Zerlege jedes T − hₓ in eine Summe von Zahlen aus S. Das ist der Plan für Spalte x.
 
-Satz 4 ist der Sonderfall aller Höhen 0.
+*Strategie.* Lege in eine niedrigste Spalte den nächsten Stein ihres Plans, solange nicht alle Spalten die Höhe T haben.
+
+*Buchhaltung.* Hₓ sei die Höhe von Spalte x ohne Löschen, also mit allen schon gelöschten Reihen mitgezählt. Weil die Säulen lückenlos sind, sind genau die untersten m = min Hₓ Reihen voll und damit gelöscht. Im Feld steht Spalte x also mit der Höhe Hₓ − m, wieder lückenlos.
+
+*Höhe.* Der Stein I_s kommt in eine Spalte mit Feldhöhe 0 und reicht dort bis s ≤ n. Jede andere Spalte hat entweder noch ihre Anfangshöhe, dann ist ihre Feldhöhe höchstens hₓ ≤ M. Oder ihr letzter Stein lag auf der damals niedrigsten Höhe m′ ≤ m, dann ist ihre Feldhöhe höchstens m′ + n − m ≤ n. Das Feld ist also nie höher als max(M, n).
+
+*Erreichbarkeit.* Darum sind vor jedem Stein die obersten 2n + 2 Reihen frei. Sie verhalten sich wie ein leeres Feld der Höhe 2n + 2. Nach (V5′) gibt es dort einen Weg, der den Stein senkrecht in Spalte x bringt. Derselbe Weg gilt im ganzen Feld, denn alle seine Zellen sind frei. Von dort fällt der Stein gerade in die Spalte.
+
+*Ende.* Jeder Stein verkleinert Σₓ (T − Hₓ) um mindestens min S. Solange die Summe größer als 0 ist, liegt eine niedrigste Spalte unter T und hat noch einen Stein im Plan. Nach höchstens Σₓ (T − hₓ) / min S Steinen haben alle Spalten die Höhe T. Dann ist m = T, und das Feld ist leer. ∎
+
+**Eine Größe:** Für S = {n} ist d = n und T = M. Alle Höhen müssen also denselben Rest modulo n haben, und es genügen Σₓ (M − hₓ)/n Steine.
+
+**Mischung 4 + 5:** Hier ist d = 1. Die Bedingung an die Reste entfällt, und jedes lückenlose Profil bis zur Höhe H − 12 lässt sich abräumen. Im Feld 12 × 24 sind das alle Profile bis zur halben Höhe.
+
+**Die Restbedingung ist nötig:** Senkrechte gerade Steine aus S ändern jede Höhe um ein Vielfaches von d, Löschen senkt alle Höhen gleich. Sind zwei Höhen verschieden modulo d, werden sie so nie gleich.
+
+Der Satz zeigt, dass Abräumen *möglich* ist. Er sagt nicht, dass der Beutel die geraden Steine in dieser Reihenfolge liefert (siehe Satz 7).
 
 ### Satz 6 (Flächenbilanz)
-Nach k Steinen und r gelöschten Reihen liegen genau k·n − r·W Zellen im Feld. Das Feld kann also nur dann wieder ganz leer sein, wenn k·n = r·W gilt, d. h. wenn k ein Vielfaches von W / ggT(n, W) ist.
+Es seien k_s Steine der Größe s gefallen und r Reihen gelöscht. Dann liegen genau Σ_s k_s·s − r·W Zellen im Feld. Das Feld kann also nur dann wieder ganz leer sein, wenn Σ_s k_s·s = r·W gilt. Bei einer einzelnen Größe n heißt das: Die Zahl der Steine ist ein Vielfaches von W / ggT(n, W).
 
-**Beweis.** Jeder Stein bringt n Zellen, jede gelöschte Reihe entfernt W. ∎
+**Beweis.** Ein Stein der Größe s bringt s Zellen, jede gelöschte Reihe entfernt W. ∎
 
-Beispiel: n = 4, W = 10 → ggT = 2 → leer frühestens nach 5, 10, 15, … Steinen. n = 8, W = 18 → leer frühestens nach 9, 18, … Steinen.
+Beispiel: n = 4, W = 10 → ggT = 2 → leer frühestens nach 5, 10, 15, … Steinen. n = 8, W = 18 → leer frühestens nach 9, 18, … Steinen. Mischung 4 + 5, W = 12 → leer frühestens nach 3 Steinen der Fläche 4.
 
 ---
 
@@ -168,9 +195,11 @@ Vorher drehte das Spiel um die Mitte der Bounding-Box und rundete bei Rechtsdreh
 Eine halbe Zelle Verschiebung ist bei Steinen mit gerader und ungerader Seitenlänge unvermeidbar, weil Zellen nur auf ganzen Positionen liegen können. Das gerade I wechselt deshalb auch in Tetris zwischen zwei Spalten. Der Test prüft (a) und (b) für jeden Stein der Größen 4 bis 8 in beiden Sätzen und (c) gegen die SRS-Tabellen.
 
 ### Satz 10 (ein Regelwerk für alle Größen)
-Alle Regeln sind für jede Größe n gleich gebildet: Erzeugung, Steinsatz, Startlage (flachste Lage, flache Seite unten, oben mittig), Drehbox der Kantenlänge k, Ausweichliste aus k und Drehrichtung, Beutel mit jedem Stein genau einmal pro Runde, fairer Tausch, Feldgröße W = max(10, 2n + 2), H = max(20, 2W), Vorberechnung und Punktewertung. Das wählbare schmale Feld hat für jede Größe W = n + 1 und dieselbe Höhe; auch dort gelten die Sätze, denn sie setzen nur W ≥ Ausdehnung voraus. Daraus folgt eine Spiegelsymmetrie: Spiegelt man im freien Steinsatz Feld und Stein an der senkrechten Mittelachse und dreht in die Gegenrichtung, entsteht genau das Spiegelbild der ursprünglichen Drehung.
+Alle Regeln sind für jede Größenmenge S gleich gebildet, mit n = max S: Erzeugung, Steinsatz, Startlage (flachste Lage, flache Seite unten, oben mittig), Drehbox der Kantenlänge k, Ausweichliste aus k und Drehrichtung, Beutel mit jedem Stein genau einmal pro Runde, fairer Tausch, Feldgröße W = max(10, 2n + 2), H = max(20, 2W), Vorberechnung und Punktewertung. Das wählbare schmale Feld hat für jede Größe W = n + 1 und dieselbe Höhe; auch dort gelten die Sätze, denn sie setzen nur W ≥ Ausdehnung voraus. Daraus folgt eine Spiegelsymmetrie: Spiegelt man im freien Steinsatz Feld und Stein an der senkrechten Mittelachse und dreht in die Gegenrichtung, entsteht genau das Spiegelbild der ursprünglichen Drehung.
 
 **Beweis der Spiegelsymmetrie.** Spiegeln vertauscht Rechts- und Linksdrehung in der Box: Für die Boxspiegelung S und die Boxdrehung D gilt D ∘ S = S ∘ D⁻¹. Der Boxursprung bleibt beim Drehen fest, im Spiegelbild liegt er bei W − x₀ − k. Die Ausweichliste für die Gegenrichtung ist das Spiegelbild der ursprünglichen Liste (dx ↦ −dx, Reihenfolge gleich, weil die Regel nur die bevorzugte Seite tauscht). Also wird im Spiegelbild genau die gespiegelte erste passende Verschiebung gewählt. ∎
+
+Der Steinsatz einer Mischung ist die Vereinigung der Steinsätze ihrer Größen. Drehbox und Ausweichliste hängen nur vom einzelnen Stein ab. Satz 1 bis 3, 8 und 9 gelten darum Stein für Stein unverändert.
 
 Weil kein Satz dieses Dokuments eine bestimmte Größe voraussetzt, gelten alle Beweise für jede Größe gleichermaßen. Der Test prüft, dass kein Stein eine Sonderregel trägt, und die Spiegelsymmetrie an zufälligen Lagen für n = 4 bis 8.
 
@@ -178,7 +207,7 @@ Weil kein Satz dieses Dokuments eine bestimmte Größe voraussetzt, gelten alle 
 
 ## 7. Vorberechnete Daten
 
-Die Formen (Satz 1–3) und das Ergebnis der Vorberechnung (Satz 4 und 8) für die Standardfelder hängen nur von n, dem Modus und der Feldgröße ab, nicht vom Spielverlauf. Sie stehen deshalb fest in `data.js`. Das ändert nichts an den Sätzen: Die Tests (Gruppe *Statische Daten*) erzeugen alle Formen und alle Prüfungen ohne `data.js` neu und verlangen Gleichheit, Form für Form und Zahl für Zahl. Die Beweise gelten also für genau die Daten, mit denen gespielt wird.
+Die Formen (Satz 1–3) und das Ergebnis der Vorberechnung (Satz 4 und 8) für die Standardfelder hängen nur von der Größenmenge, dem Modus und der Feldgröße ab, nicht vom Spielverlauf. Sie stehen deshalb fest in `data.js`. Das ändert nichts an den Sätzen: Die Tests (Gruppe *Statische Daten*) erzeugen alle Formen und alle Prüfungen ohne `data.js` neu und verlangen Gleichheit, Form für Form und Zahl für Zahl. Die Beweise gelten also für genau die Daten, mit denen gespielt wird.
 
 ## Tests ausführen
 

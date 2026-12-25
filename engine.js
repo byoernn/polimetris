@@ -101,8 +101,10 @@
     return { o, d, sp, flip, k, box, off, key: canon(c, flip)[0], line: Math.max(...d[0]) === c.length, size: c.length };
   }
   // Steinsatz für das Spiel: 'einseitig' (C4) oder 'frei' (D4, mit Spiegelzug).
-  function build(n, mode) {
-    const free = gen(n); let fixed = 0, one = 0; const L = [];
+  // Er enthält alle Größen von lo bis n. Ohne lo ist es nur die Größe n. Feld, Vorberechnung und Punkte richten sich nach n.
+  function build(n, mode, lo = n) {
+    const free = []; for (let k = lo; k <= n; k++) free.push(...gen(k));
+    let fixed = 0, one = 0; const L = [];
     for (const f of free) {
       const r = new Set(rots(f).map(hash)).size, a = new Set(all8(f).map(hash)).size;
       fixed += a; const ch = a > r; one += ch ? 2 : 1;
@@ -206,22 +208,23 @@
   }
 
   /* ---------- Vorberechnung der Spielbarkeit ---------- */
-  const dataKey = (n, mode, W, H) => `${n}-${mode}-${W}x${H}`;
-  // Gespeichertes Ergebnis von analyze() für dieses Feld oder null. Erst nach build(n, mode) aufrufen.
-  function cachedAnalysis(n, mode, W, H) {
-    const d = DATA && DATA.analysis && DATA.analysis[dataKey(n, mode, W, H)];
+  const setId = (n, lo = n) => (lo < n ? lo + '+' + n : '' + n);
+  const dataKey = (n, mode, W, H, lo) => `${setId(n, lo)}-${mode}-${W}x${H}`;
+  // Gespeichertes Ergebnis von analyze() für dieses Feld oder null. Erst nach build(n, mode, lo) aufrufen.
+  function cachedAnalysis(n, mode, W, H, lo) {
+    const d = DATA && DATA.analysis && DATA.analysis[dataKey(n, mode, W, H, lo)];
     if (!d || d.pieces !== P.length) return null;
     return { ok: d.ok, W, H, n, C: d.C, states: d.states, ms: 0, cached: true, per: d.per.map(([i, pl]) => ({ i, pl })) };
   }
-  function analyze(n, W, H, mode, onProgress) {
-    if (mode) { const c = cachedAnalysis(n, mode, W, H); if (c) return c; }
+  function analyze(n, W, H, mode, onProgress, lo) {
+    if (mode) { const c = cachedAnalysis(n, mode, W, H, lo); if (c) return c; }
     const t0 = Date.now(), E = field(W, H, n);
     const ext = Math.max(...P.flatMap(p => p.d.flat()));
-    let states = 0, spawnOk = true, lineCols = 0, minCols = W, minOr = 1; const per = [];
+    let states = 0, spawnOk = true, lineCols = W, minCols = W, minOr = 1; const per = [];
     P.forEach((pc, i) => {
       if (onProgress && i % 8 === 0) onProgress(i, P.length);
       const s = spawnAt(E, i);
-      if (!fits(E, s)) { spawnOk = false; per.push({ i, pl: 0 }); minCols = 0; return; }
+      if (!fits(E, s)) { spawnOk = false; if (pc.line) lineCols = 0; per.push({ i, pl: 0 }); minCols = 0; return; }
       const R = search(E, s); states += R.size;
       const set = new Set(), cols = new Set(), ors = new Set();
       for (const l of R.locks) {
@@ -229,7 +232,8 @@
         set.add(cl.map(c => c + '').sort().join(';')); cl.forEach(c => cols.add(c[0])); ors.add(hash(pc.o[l.o]));
       }
       const need = new Set(pc.o.map(hash)).size; minOr = Math.min(minOr, ors.size / need);
-      if (pc.line) lineCols = new Set(R.locks.filter(l => pc.d[l.o][0] === 1 && l.y === H - n).map(l => l.x)).size;
+      // Jeder gerade Stein des Satzes muss senkrecht jede Spalte erreichen. Es zählt der schlechteste.
+      if (pc.line) lineCols = Math.min(lineCols, new Set(R.locks.filter(l => pc.d[l.o][0] === 1 && l.y === H - pc.size).map(l => l.x)).size);
       minCols = Math.min(minCols, cols.size); per.push({ i, pl: set.size });
     });
     per.sort((a, b) => a.pl - b.pl);
@@ -243,7 +247,7 @@
   return {
     D4, norm, dims, rot, refl, rots, all8, hash, canon, mtx, connected, gen, build, mk,
     blank, field, fits, kickList, flipO, turn, next, K, grounded, cellsOf, spawnAt, search, route, place, rate, plan, analyze,
-    defW, defH, fromHash, cachedAnalysis, dataKey, get P() { return P; },
+    defW, defH, fromHash, cachedAnalysis, dataKey, setId, get P() { return P; },
     useData(d) { DATA = d || null; for (const k in GEN) delete GEN[k]; }
   };
 });

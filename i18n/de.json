@@ -53,6 +53,7 @@
   "Oktomino"
  ],
  "pl": "s",
+ "and": "und",
  "sizeVal": "{n} · {name}",
  "pinfoSearch": "Pfadsuche: {s} Zustände durchsucht, {n} erreichbare Ablageorte. Bester Weg: {m} Züge.",
  "pinfoBag": "{n} Steine im Beutel.",
@@ -108,6 +109,7 @@
  "c5d": "Jede eindeutige Lage jedes Steins hat mindestens einen erreichbaren Ablageort.",
  "c6": "Reihen garantiert löschbar",
  "c6d": "Der gerade {name} fällt senkrecht in {c} von {w} Spalten. {w} senkrechte Striche füllen {n} {rows} vollständig.",
+ "c6m": "Jeder gerade Stein des Satzes fällt senkrecht in {c} von {w} Spalten. {w} gleiche senkrechte Striche füllen ihre Reihen vollständig.",
  "row1": "Reihe",
  "rowN": "Reihen",
  "barsAll": "Ablageorte je Stein",
@@ -159,7 +161,7 @@
   "gespiegelt + 270°"
  ],
  "h5": "Beweis und Tests",
- "p5": "Satz: Auf jedem Feld, das die Vorberechnung besteht, räumt der gerade Stein jedes Profil aus lückenlosen Säulen mit Höhen gleichen Rests mod n restlos ab. Eine Garantie gegen jede Steinfolge gibt es nicht (Burgiel 1997). Alle Sätze und 162 automatische Prüfungen gegen den Spielcode: <a href=\"https://github.com/byoernn/polimetris/blob/main/BEWEIS.md\">BEWEIS.md</a>.",
+ "p5": "Satz: Auf jedem Feld, das die Vorberechnung besteht, räumt der gerade Stein jedes Profil aus lückenlosen Säulen bis Höhe H − 2n − 2 restlos ab, wenn alle Höhen denselben Rest mod n haben. In der Mischung 4+5 entfällt die Bedingung an die Reste. Eine Garantie gegen jede Steinfolge gibt es nicht (Burgiel 1997). Alle Sätze und 208 automatische Prüfungen gegen den Spielcode: <a href=\"https://github.com/byoernn/polimetris/blob/main/BEWEIS.md\">BEWEIS.md</a>.",
  "howH": "So rechnet Polimetris",
  "h1": "Erzeugung",
  "h2": "Matrix-Hash",

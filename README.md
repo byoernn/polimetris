@@ -4,7 +4,7 @@ Stand: 24.12.2026 · Status: veröffentlicht
 
 **Spielen:** https://polimetris.byoernn.workers.dev/
 
-Polimetris ist ein Fallblock-Puzzle mit Polyominos der Größe 4 bis 8. Größe 4 ergibt die 7 Tetrominos. Das Spiel läuft im Browser und als installierbare Web-App (PWA), auch offline. Es hat keine Werbung, keine Käufe, kein Tracking und lädt nichts von fremden Servern. Nur wenn du die Diagnose einschaltest, sendet das Spiel technische Einträge.
+Polimetris ist ein Fallblock-Puzzle mit Polyominos der Größe 4 bis 8, auch gemischt aus 4 und 5. Größe 4 ergibt die 7 Tetrominos. Das Spiel läuft im Browser und als installierbare Web-App (PWA), auch offline. Es hat keine Werbung, keine Käufe, kein Tracking und lädt nichts von fremden Servern. Nur wenn du die Diagnose einschaltest, sendet das Spiel technische Einträge.
 
 ## Schnellstart
 
