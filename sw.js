@@ -1,7 +1,7 @@
 // Service Worker von Polimetris: hält alle Dateien im Cache, damit das Spiel offline läuft.
 // Wenn sich eine ausgelieferte Datei ändert, VERSION hochzählen und danach `node tools/sw-hashes.mjs` ausführen.
 // Sonst behalten Geräte die alten Dateien.
-const VERSION = 'polimetris-1.23.4';
+const VERSION = 'polimetris-1.24.0';
 const FILES = [
   './',
   'index.html',
@@ -14,6 +14,7 @@ const FILES = [
   'i18n/en.json',
   'vendor/truegames-core/src/client/diag.js',
   'vendor/truegames-core/src/client/files.js',
+  'vendor/truegames-core/src/client/navigation.js',
   'vendor/truegames-core/src/shared/diag.js',
   'vendor/truegames-core/src/shared/engine.js',
   'vendor/truegames-core/src/shared/rng.js',
@@ -32,19 +33,20 @@ const FILES = [
 ];
 // Fingerabdrücke (SHA-256, gekürzt), erzeugt mit tools/sw-hashes.mjs
 const HASHES = {
-  "./": 'eee8076190ea5bd7',
-  "index.html": 'eee8076190ea5bd7',
+  "./": 'd1232e2bf5990389',
+  "index.html": 'd1232e2bf5990389',
   "data.js": 'f27a77081550f331',
   "engine.js": '10b758bc80540160',
-  "game.js": '7c96ddd425d379cc',
+  "game.js": 'e2a0934618a3978e',
   "styles.js": '80435f82c415ced4',
   "worker.js": '626282a23c40bc67',
-  "i18n/de.json": '2305d8a214ba5a29',
-  "i18n/en.json": '4373311f621223c1',
+  "i18n/de.json": '5cbe4a6e2c35d558',
+  "i18n/en.json": 'fdaa5e2afc83f7fe',
   "vendor/truegames-core/src/client/diag.js": 'b7713e39cac0d0ad',
   "vendor/truegames-core/src/client/files.js": 'c314a6e13eabc805',
+  "vendor/truegames-core/src/client/navigation.js": '305a28d5b728c529',
   "vendor/truegames-core/src/shared/diag.js": '63617e7454f019d0',
-  "vendor/truegames-core/src/shared/engine.js": 'f3c7e27f983925cf',
+  "vendor/truegames-core/src/shared/engine.js": '0d319453b970e5b9',
   "vendor/truegames-core/src/shared/rng.js": '0280ae36d2f19e84',
   "vendor/truegames-core/src/shared/names.js": '55a4dd07266c7ab5',
   "manifest.json": 'cffcfe864d6b0ac3',

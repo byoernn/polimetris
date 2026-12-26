@@ -133,6 +133,15 @@ Jeden Tag gibt es eine Partie mit fester Steinfolge. Sie ist für alle gleich un
 
 Du kannst sie beliebig oft spielen. Das beste Ergebnis des Tages zählt, der Bestwert des Felds ändert sich nicht. Jede beendete Tagespartie zählt für die Serie, auch wenn das Feld vor dem 50. Stein voll ist. Die Serie zählt Tage in Folge und endet, wenn du einen Tag auslässt. Mit Autopilot zählt die Tagespartie nicht. Eine offene Tagespartie lässt sich nur am selben Tag nach dem Schließen fortsetzen.
 
+### Spielstand sichern und laden
+
+In den Einstellungen sicherst du den Spielstand als Datei und lädst ihn wieder, zum Beispiel auf einem neuen Handy.
+
+- Die Datei enthält Fortschritt, Bestwerte, Einstellungen, Sprache und offene Partien. Einträge der Diagnose enthält sie nicht.
+- Laden ersetzt den Stand auf dem Gerät. Das Spiel fragt vorher nach und nennt das Datum der Sicherung.
+- Eine fremde Datei oder eine Sicherung aus einer neueren Version des Formats lehnt das Spiel ab. Der Stand bleibt dann unverändert.
+- Das Spiel sendet die Datei nirgendwohin.
+
 ### Partie fortsetzen
 
 Das Spiel sichert die laufende Partie nach jedem Stein, bei Pause und beim Verlassen der Seite. Wenn du das Spiel wieder öffnest, zeigt es „Partie gesichert“ mit Punkten, Reihen und Level.

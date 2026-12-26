@@ -27,7 +27,7 @@ Achtung: Wenn du `index.html` direkt als Datei öffnest, startet das Spiel nicht
 | [BEWEIS.md](BEWEIS.md) | Mathematische Beweise und ihre Grenzen |
 | [tests/ERGEBNIS.md](tests/ERGEBNIS.md) | Letztes Testergebnis |
 | [docs/schreibregeln.md](docs/schreibregeln.md) | Verweis auf die Schreibregeln aller TrueGames-Repos |
-| [vendor/truegames-core/README.md](vendor/truegames-core/README.md) | Kopie des Diagnose-Moduls aus `truegames-core` |
+| [vendor/truegames-core/README.md](vendor/truegames-core/README.md) | Kopie der genutzten Module aus `truegames-core` |
 
 ## Lizenzen
 

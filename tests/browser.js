@@ -29,7 +29,7 @@ function serve() {
 }
 
 // Ohne Angabe laufen alle Teile. Mit Namen nur diese, zum Beispiel: node tests/browser.js basis handy
-const PARTS = ['basis', 'partie', 'handy', 'steuerung', 'start', 'betrieb', 'design', 'ziele'], want = process.argv.slice(2);
+const PARTS = ['basis', 'partie', 'handy', 'steuerung', 'start', 'betrieb', 'design', 'ziele', 'sicherung'], want = process.argv.slice(2);
 if (want.some((x) => !PARTS.includes(x))) { console.error('Teile: ' + PARTS.join(', ')); process.exit(2); }
 const part = (x) => !want.length || want.includes(x);
 
@@ -600,6 +600,41 @@ const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hidden, i
       const s1 = await r.evaluate(() => document.getElementById('demo').toDataURL()); await r.waitForTimeout(400);
       check('„Bewegung reduzieren“: Startseite steht still', s1 === await r.evaluate(() => document.getElementById('demo').toDataURL()) && s1.length > 2000);
       await c2.close();
+    }
+
+    if (part('sicherung')) {
+      console.log('Spielstand als Datei');
+      const k = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'de-DE', acceptDownloads: true }), g = await k.newPage(); watch(g);
+      const get = (x) => g.evaluate((i) => JSON.parse(localStorage.getItem('polimetris.' + i)), x);
+      const all = () => g.evaluate(() => JSON.stringify(['progress', 'best', 'settings', 'lang', 'game', 'daily'].map((i) => localStorage.getItem('polimetris.' + i))));
+      const free = async () => { await ready(g); await g.waitForFunction(() => !document.getElementById('hplay').disabled); };
+      const asked = []; let yes = true; g.on('dialog', (d) => { asked.push(d.message()); yes ? d.accept() : d.dismiss(); });
+      const load = async (text) => { const [c] = await Promise.all([g.waitForEvent('filechooser'), g.click('#saveIn')]); await c.setFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(text) }); };
+      await g.goto(URL0); await free(); await g.selectOption('#mode', 'frei', { force: true }).catch(() => {});
+      await g.evaluate(() => { localStorage['polimetris.progress'] = JSON.stringify({ st: { games: 9, lines: 123, pieces: 400, best: 5000, multi: 4 }, ach: { quad: '2026-12-01T10:00:00.000Z' }, goal: { 4: 12 } }); localStorage['polimetris.best'] = JSON.stringify({ x: 5000 }); });
+      await g.reload(); await free(); await g.click('#hplay'); await g.waitForTimeout(80); await g.keyboard.press('Space'); await g.waitForTimeout(80); await g.keyboard.press('p'); await g.click('#ovb2'); await g.waitForTimeout(100);
+      await g.click('#opts summary'); const [d] = await Promise.all([g.waitForEvent('download'), g.click('#saveOut')]);
+      const text = fs.readFileSync(await d.path(), 'utf8'), file = JSON.parse(text), was = await all();
+      if (process.env.SHOTS) { await g.locator('#saveOut').scrollIntoViewIfNeeded(); await g.screenshot({ path: `${process.env.SHOTS}/sicherung.png` }); }
+      check('Sichern: Datei mit Fortschritt, Bestwerten, Einstellungen und Partie', /^polimetris-spielstand-\d{4}-\d\d-\d\d\.json$/.test(d.suggestedFilename()) && file.data.progress.st.lines === 123 && file.data.best.x === 5000 && file.data.game.pieces === 1 && !text.includes('truegames'), d.suggestedFilename());
+      // Fremde und neuere Dateien, Abbruch der Rückfrage
+      for (const bad of ['kein json', '[]', '{"app":"anders","v":1,"data":{}}', '{"app":"polimetris","v":1}']) { await load(bad); await g.waitForTimeout(100); }
+      await load(JSON.stringify({ ...file, v: 2 })); await g.waitForTimeout(100); const none = asked.length; yes = false; await load(text); await g.waitForTimeout(150);
+      check('Falsche Datei oder „Abbrechen“ ändert nichts', none === 0 && asked.length === 1 && (await all()) === was, asked);
+      // Neues Gerät
+      yes = true; await g.evaluate(() => localStorage.clear()); await g.goto('about:blank'); await g.goto(URL0); await free(); await g.click('#opts summary');
+      await Promise.all([g.waitForEvent('load'), load(text)]); await free(); await g.waitForTimeout(150);
+      const pg = await get('progress');
+      check('Laden auf einem neuen Gerät stellt alles wieder her', pg.st.lines === 123 && !!pg.ach.quad && pg.goal['4'] === 12 && (await get('best')).x === 5000 && (await $t(g, 'hplay')) === 'Weiterspielen' && /geladen/.test(await $t(g, 'toast')), [pg, await $t(g, 'toast')]);
+      check('Fortschritt für TrueGames ist neu geschrieben', await g.evaluate(() => JSON.parse(localStorage['truegames.progress']).xp) === 123);
+      // Falsche Typen in einer sonst gültigen Datei
+      await g.click('#opts summary'); await Promise.all([g.waitForEvent('load'), load(JSON.stringify({ app: 'polimetris', v: 1, date: 'x', data: { progress: { ach: { quad: 5, boese: 'x' }, st: 'x' }, best: [1], settings: { cfg: { n: 'x', W: {} }, opt: { style: 'constructor' } }, lang: 'constructor', game: { v: 1 }, daily: 'x' } }))]); await free();
+      check('Unsinnige Werte in der Datei: Spiel startet mit Standardwerten', (await $t(g, 'hplay')) === 'Spielen' && await g.evaluate(() => { const a = JSON.parse(localStorage['truegames.progress']); return a.xp === 0 && a.achievements.every((x) => x.unlockedAt === null); }));
+      // TrueGames-App: Die Datei geht über window.TrueGames
+      await g.evaluate(() => { window.TrueGames = { apiVersion: 2, postMessage(m) { const x = JSON.parse(m); window.sent = x; setTimeout(() => this.onmessage({ data: JSON.stringify({ type: 'saveFileResult', id: x.id, ok: true }) }), 20); } }; });
+      await g.waitForTimeout(1900); await g.evaluate(() => { document.getElementById('opts').open = true; }); await g.click('#saveOut'); await g.waitForTimeout(150);
+      check('In der App geht die Datei an die App', await g.evaluate(() => window.sent?.type === 'saveFile' && window.sent.mime === 'application/json' && JSON.parse(window.sent.data).app === 'polimetris') && /gesichert/.test(await $t(g, 'toast')), await $t(g, 'toast'));
+      await k.close();
     }
 
     console.log('Gesamt');

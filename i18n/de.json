@@ -244,5 +244,16 @@
  "stat_days": "Längste Serie in Tagen",
  "dayN": "schmales Feld",
  "dayW": "normales Feld",
- "overC": "{l} Reihen, {p} Steine."
+ "overC": "{l} Reihen, {p} Steine.",
+ "saveH": "Spielstand",
+ "saveD": "Sichere Fortschritt, Bestwerte, Einstellungen und offene Partien als Datei, zum Beispiel für ein neues Handy.",
+ "saveOut": "Sichern",
+ "saveIn": "Laden",
+ "saveName": "spielstand",
+ "saveOk": "Spielstand gesichert.",
+ "saveErr": "Das hat nicht geklappt. Versuch es noch einmal.",
+ "saveBad": "Diese Datei ist kein Spielstand von Polimetris.",
+ "saveNew": "Dieser Spielstand kommt aus einer neueren Version. Aktualisiere zuerst das Spiel.",
+ "saveAsk": "Spielstand vom {d} laden? Er ersetzt Fortschritt, Bestwerte, Einstellungen und offene Partien auf diesem Gerät.",
+ "saveLoaded": "Spielstand geladen."
 }

@@ -78,7 +78,7 @@ Nicht Teil des Systems: Anmeldung, Online-Partien, Bestenlisten über Geräte hi
 | Fingerabdrücke | `tools/sw-hashes.mjs` | Schreibt und prüft die Fingerabdrücke in `sw.js` und vergleicht sie mit der Live-Adresse. Unveränderte Kopie aus `truegames-core` 0.11.0. |
 | Testsuite | `tests/run.js` | Prüft Engine und `data.js`, schreibt `tests/ERGEBNIS.md`. |
 | Browsertests | `tests/browser.js` | Prüft Oberfläche, Sprachen, Pause, Spielende, gesicherte Partie, Handy, Offline-Start und Diagnose mit Playwright. |
-| Diagnose-Modul | `vendor/truegames-core/` | Unveränderte Kopie von `createDiag()`, `saveFile()` und `redact()` aus `truegames-core` 0.8.0. Siehe `vendor/truegames-core/README.md`. |
+| Module aus dem Kern | `vendor/truegames-core/` | Unveränderte Kopie von `createDiag()`, `redact()`, `saveFile()`, `openFile()` und `createNavigation()` aus `truegames-core` 0.13.1. Siehe `vendor/truegames-core/README.md`. |
 | Medien | `icons/`, `fonts/`, `store/` | App-Icons, Schriften (OFL), Katalogbilder. `tools/media.js` erzeugt Icons und Katalogbilder aus dem Spiel. |
 
 ### Teile von `game.js`
@@ -100,6 +100,8 @@ Nicht Teil des Systems: Anmeldung, Online-Partien, Bestenlisten über Geräte hi
 | `enterDay`, `leaveDay`, `dayEnd` | Tagespartie öffnen, verlassen, werten; `base` merkt sich so lange die eigene Auswahl |
 | `sprAt`, `pileDraw`, `layers` | Vorrat gezeichneter Formen; der Stapel zeichnet nur den neuen Stein nach |
 | `drawShards` | Bruchstücke, nach Farbe und Deckkraft gebündelt |
+| `startNav`, `navi` | Navigation aus dem Kern: Startseite → Ansicht oder Partie; „Zurück“ nimmt das oberste weg |
+| `saveOut`, `saveIn` | Spielstand als Datei sichern und laden |
 | `demo` | fallende Steine im Kopf der Startseite |
 | Fortschritt | Erfolge, Stufen, Sterne, Statistiken, `truegames.progress` |
 | Diagnose | `diag`, `diagStart`, `diagStop`, `diagUi`, `dlog`, `dmetric`: Schalter, Band, Messwerte |
@@ -168,6 +170,14 @@ Die angezeigte Punktzahl ist `G.score` minus die Punkte des Staubs, der noch fli
 5. Wenn die Person „Aktualisieren“ tippt oder alle Fenster des Spiels schließt, übernimmt der neue Service Worker. Er löscht alte `polimetris-`-Caches.
 
 Bis dahin läuft die alte Version vollständig weiter. Eine Partie bleibt gesichert.
+
+### Tag und Release
+
+`.github/workflows/release.yml` läuft nach jedem Push auf `main`, der `version.txt` ändert. Die Action führt `tests/betrieb.js` aus und legt dann Tag `vX.Y.Z` und GitHub-Release mit dem Abschnitt aus `CHANGELOG.md` an. Den Deploy macht weiter Workers Builds.
+
+### Spielstand als Datei
+
+Die Datei ist JSON: `{ app: 'polimetris', v: 1, version, date, data }`. `data` enthält die Einträge `progress`, `best`, `settings`, `lang`, `game` und `daily` aus dem Speicher (Schlüssel ohne `polimetris.`). Beim Laden prüft `saveIn` Kennung, Formatversion und Größe, ersetzt die Einträge und lädt die Seite neu. Der Start prüft jeden Wert wie sonst auch. Wenn sich das Format ändert, zähle `SAVE_V` hoch und lies alte Dateien weiter.
 
 ## 7. Verteilungssicht
 
@@ -308,7 +318,10 @@ Eigene Partien nutzen `Math.random()`. Die Tagespartie nutzt mulberry32 mit eine
 | 25.12.2026 | Hinweis nur in den ersten 3 Partien an | er nimmt sonst die wichtigste Entscheidung ab | immer an, immer aus |
 | 25.12.2026 | Schriftzug beim Abräumen bleibt klein und durchsichtig | er soll das Spiel nicht überlagern (Inhaber) | volle Deckkraft |
 | 25.12.2026 | Fingerabdruck je Datei im Service Worker | alte und neue Dateien dürfen sich nie mischen; gemeinsame Vorlage aus `truegames-core` (E26) | `addAll` ohne Prüfung; Dateinamen mit Version |
-| 26.12.2026 | Verlauf des Browsers: höchstens Startseite plus eine Ansicht | „Zurück“ im Menü muss das Spiel verlassen, sonst fragt die TrueGames-App nicht nach; Muster aus Bildpuzzelei | Links mit `#`: jeder Klick legt einen Eintrag an |
+| 26.12.2026 | Spielstand als eine JSON-Datei, Laden ersetzt alles | Umzug auf ein neues Gerät ohne Konto; einfach und ohne widersprüchliche Stände | Zusammenführen einzelner Werte; Speichern im Konto |
+| 26.12.2026 | Navigation, Dateien und Diagnose als Kopie aus `truegames-core` | alle Spiele verhalten sich gleich | eigener Code für den Verlauf (bis 1.23.4) |
+| 26.12.2026 | Tag und Release legt eine GitHub-Action an, wenn `version.txt` eine neue Version nennt | Schema aller TrueGames-Repos | Tags von Hand |
+| 26.12.2026 | Verlauf des Browsers: höchstens Startseite plus eine Ansicht | „Zurück“ im Menü muss das Spiel verlassen, sonst fragt die TrueGames-App nicht nach | Links mit `#`: jeder Klick legt einen Eintrag an |
 | 25.12.2026 | GitHub Pages abgeschaltet | eine Adresse, ein Speicher | Weiterleitung von der alten Adresse |
 
 ## 10. Qualitätsanforderungen
@@ -323,7 +336,7 @@ Eigene Partien nutzen `Math.random()`. Die Tagespartie nutzt mulberry32 mit eine
 | Alle Größen folgen einem Regelwerk. | keine Sonderwerte; Spiegelsymmetrie im Steinsatz „frei“ |
 | `data.js` stimmt. | Neuberechnung ohne `data.js`, Vergleich Form für Form und Zahl für Zahl |
 | Das Spiel bleibt spielbar. | Simulation mit Autopilot je Größe |
-| Oberfläche, Offline, Pause, gesicherte Partie, Steuerung mit Touch, Startseite, Vollbild, Diagnose, Tagespartie, Sterne, Hinweis | `tests/browser.js` mit Playwright, 133 Prüfungen |
+| Oberfläche, Offline, Pause, gesicherte Partie, Steuerung mit Touch, Startseite, Vollbild, Diagnose, Tagespartie, Sterne, Hinweis | `tests/browser.js` mit Playwright, 139 Prüfungen |
 | Versionen, Cache-Liste, Fingerabdrücke, Header, Worker-Route | `tests/betrieb.js`, 12 Prüfungen |
 
 Stand der Testsuite: 208 Prüfungen, alle bestanden ([tests/ERGEBNIS.md](../tests/ERGEBNIS.md)).
@@ -333,7 +346,7 @@ So führst du die Tests aus:
 1. Führe `node tests/run.js --quick` aus (etwa 20 s).
 2. Führe vor einer Veröffentlichung `node tests/run.js` aus (einige Minuten). Der Lauf schreibt `tests/ERGEBNIS.md`.
 3. Führe nach jeder Änderung an ausgelieferten Dateien `node tools/sw-hashes.mjs` und danach `node tests/betrieb.js` aus.
-4. Wenn du `index.html`, `game.js`, `sw.js`, `i18n/` oder `vendor/` änderst, führe `node tests/browser.js` aus (etwa 1 min). Einzelne Teile startest du mit `basis`, `partie`, `handy`, `steuerung`, `start`, `betrieb`, `design` oder `ziele`. Der Test startet einen eigenen Webserver und braucht das Paket `playwright` mit Chromium.
+4. Wenn du `index.html`, `game.js`, `sw.js`, `i18n/` oder `vendor/` änderst, führe `node tests/browser.js` aus (etwa 1 min). Einzelne Teile startest du mit `basis`, `partie`, `handy`, `steuerung`, `start`, `betrieb`, `design`, `ziele` oder `sicherung`. Der Test startet einen eigenen Webserver und braucht das Paket `playwright` mit Chromium.
 
 ## 11. Risiken und technische Schulden
 
@@ -347,7 +360,7 @@ So führst du die Tests aus:
 | Eigene große Felder bei n = 8 brauchen einige Sekunden. | Die Prüfung läuft im Worker. Die Seite bleibt bedienbar. |
 | `game.js` ist groß (etwa 48 KB in einer Datei). | Vorschlag: Oberfläche bei Bedarf in Module teilen. |
 | Wenn die Sprachkataloge nicht laden, startet das Spiel nicht. Das betrifft auch das Öffnen als Datei (`file://`). | Der Service Worker hält die Kataloge im Cache. Starte lokal immer mit einem Webserver. |
-| Die Kopie des Diagnose-Moduls veraltet, wenn `truegames-core` sich ändert. | Version und Commit stehen in `vendor/truegames-core/README.md`. Vergleiche bei neuen Kernversionen. |
+| Die Kopie der Module aus dem Kern veraltet, wenn `truegames-core` sich ändert. | Version und Commit stehen in `vendor/truegames-core/README.md`. Vergleiche bei neuen Kernversionen. |
 
 ## 12. Glossar
 

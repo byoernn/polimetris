@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id);
 
 /* ---------- Sprachen ---------- */
 // Version nach Semantic Versioning. tests/betrieb.js prüft, dass version.txt, sw.js, index.html und CHANGELOG.md dieselbe nennen.
-const APP_VERSION='1.23.4';
+const APP_VERSION='1.24.0';
 // Der Zusatz ?v= umgeht alte Dateien im Cache, wenn sich nur ein Teil des Spiels schon aktualisiert hat.
 // Texte für Spielende stehen in den Sprachkatalogen i18n/de.json und i18n/en.json.
 const LANGS=['de','en'],I18N={};
@@ -12,7 +12,7 @@ try{await Promise.all(LANGS.map(l=>fetch('i18n/'+l+'.json?v='+APP_VERSION,{signa
 catch(e){$('ovt').textContent='Polimetris';$('ovs').textContent=$('hs').textContent='i18n/*.json: '+e.message;$('hplay').textContent='↻';$('hplay').onclick=()=>location.reload();return}
 const store={get(k,d){try{const v=localStorage.getItem('polimetris.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('polimetris.'+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem('polimetris.'+k)}catch(e){}}};
 const nav=(navigator.language||'').slice(0,2).toLowerCase();
-let lang=store.get('lang',null);if(!I18N[lang])lang=I18N[nav]?nav:'de';
+let lang=store.get('lang',null);if(!LANGS.includes(lang))lang=I18N[nav]?nav:'de';
 const t=(k,p={})=>String(I18N[lang][k]??I18N.de[k]??k).replace(/\{(\w+)\}/g,(_,x)=>p[x]??'');
 const fmt=v=>Number(v).toLocaleString(t('locale'));
 const nm=(n,plural)=>{const s=I18N[lang].names[n]||n+'-omino';return plural?s+I18N[lang].pl:s};
@@ -24,12 +24,17 @@ function applyStatic(){document.documentElement.lang=lang;$('lang').value=lang;
  for(const e of document.querySelectorAll('[data-ia]'))e.setAttribute('aria-label',t(e.dataset.ia));
  for(const b of document.querySelectorAll('.ed button')){const i=+b.dataset.cell;b.setAttribute('aria-label',t('cell',{x:i%6+1,y:((i/6)|0)+1}))}}
 
+/* ---------- Bausteine aus truegames-core ---------- */
+// Fehlt ein Modul, läuft das Spiel ohne diesen Teil.
+const core=f=>import('./vendor/truegames-core/src/client/'+f).catch(()=>({}));
+const[{createNavigation},{saveFile,openFile},{createDiag}]=await Promise.all(['navigation.js','files.js','diag.js'].map(core));
+
 /* ---------- Diagnose (truegames-core, docs/architektur.md Kapitel 8) ----------
    Standardmäßig aus. Auf dem eigenen Worker sendet das Spiel alle 10 s an /api/v1/diag. Sonst gibt es nur den Datei-Export und, in der TrueGames-App, window.TrueGames. */
 // Nur der eigene Cloudflare Worker hat die Route /api/v1/diag. Auf GitHub Pages gibt es nur Datei und App.
 const DIAG_URL=/\.workers\.dev$/.test(location.hostname)?'/api/v1/diag':null;
 let diag=null;
-try{const{createDiag}=await import('./vendor/truegames-core/src/client/diag.js');diag=createDiag({service:'polimetris',version:APP_VERSION,endpoint:DIAG_URL,lang})}catch(e){diag=null}
+try{diag=createDiag({service:'polimetris',version:APP_VERSION,endpoint:DIAG_URL,lang})}catch(e){diag=null}
 const dlog=(lv,ev,body)=>{diag&&diag.active&&diag.log(lv,ev,body)};
 const dmetric=(name,v,unit)=>{diag&&diag.active&&diag.metric(name,Math.round(v*10)/10,unit)};
 function diagUi(){const on=!!(diag&&diag.active);$('diagbar').hidden=!on;document.body.classList.toggle('diag',on);
@@ -228,7 +233,7 @@ let worldK='';
 function world(){const w=innerWidth,h=innerHeight,k=[opt.style,w,h,STY.world?mood():0].join();if(k===worldK)return;worldK=k;
  let u='none';if(STY.world){const[c,g]=mkc(w,h,1);STY.world(g,w,h,mood());u=`url(${c.toDataURL('image/jpeg',.85)})`}
  document.documentElement.style.setProperty('--world',u)}
-function setStyle(id){opt.style=STYLES[id]?id:'glas';STY=STYLES[opt.style];document.body.dataset.style=opt.style;document.querySelector('meta[name=theme-color]').content=STY.theme;
+function setStyle(id){opt.style=Object.hasOwn(STYLES,id)?id:'glas';STY=STYLES[opt.style];document.body.dataset.style=opt.style;document.querySelector('meta[name=theme-color]').content=STY.theme;
  for(const b of $('styles').children)b.setAttribute('aria-pressed',b.dataset.s===opt.style);world();if(G)ui();if(PR)renderPre();if(P.length)catalog()}
 // Vorschau in den Einstellungen: 2 Beispielsteine je Design
 $('styles').innerHTML=Object.keys(STYLES).map(k=>`<button data-s="${k}"><canvas width="192" height="112"></canvas><span data-i="style_${k}"></span></button>`).join('');
@@ -343,25 +348,20 @@ const inPlay=()=>document.body.classList.contains('play');
 function setView(v){view=v;document.body.dataset.view=v;renderOv();if(v==='lab'&&P.length)catalog();if(v!=='game')scrollTo(0,0)}
 const route=()=>{const v={'#labor':'lab','#erfolge':'ach'}[location.hash]||'home';if(v!==view)setView(v)};
 addEventListener('hashchange',()=>{if(view!=='game')route()});
-/* Der Verlauf enthält höchstens die Startseite und eine Ansicht darüber (polSub: Labor oder Erfolge, polPlay: Partie).
-   Im Menü ist er leer. Nur dann beendet „Zurück“ das Spiel oder zeigt die Frage der TrueGames-App. */
-const homeUrl=()=>location.pathname+location.search,inSub=()=>!!history.state?.polSub;
-function openSub(h){try{history[inSub()?'replaceState':'pushState']({polSub:1},'',h);route()}catch(e){location.hash=h}}
-function toHome(){try{if(inSub())return history.back();history.replaceState(null,'',homeUrl());route()}catch(e){location.hash=''}}
-for(const a of document.querySelectorAll('#nav a'))a.addEventListener('click',e=>{e.preventDefault();openSub(a.getAttribute('href'))});
-for(const a of document.querySelectorAll('a.back'))a.addEventListener('click',e=>{e.preventDefault();toHome()});
-// Beim Start: Rest einer neu geladenen Partie entfernen. Unter eine direkt geöffnete Ansicht kommt die Startseite.
-function fixHistory(){try{if(history.state?.polPlay)history.back();
- else if(view!=='home'&&!inSub()){const h=location.hash;history.replaceState(null,'',homeUrl());history.pushState({polSub:1},'',h)}}catch(e){}}
+/* Navigation aus truegames-core: Der Verlauf des Browsers ist immer der Stapel Startseite → Ansicht oder Partie.
+   Auf der Startseite ist er leer. Nur dann verlässt „Zurück“ das Spiel oder zeigt die Frage der TrueGames-App.
+   Ohne das Modul oder ohne Zugriff auf den Verlauf (Vorschau) wechseln die Links die Ansicht über die Adresse. */
+let navi=null,closePlay=null;
+function startNav(){try{history.replaceState(history.state,'',location.href);navi=createNavigation?.({home:'',links:'#nav a'})}catch(e){navi=null}}
+for(const a of document.querySelectorAll('a.back'))a.addEventListener('click',e=>{if(navi){e.preventDefault();navi.up()}});
 function enterPlay(){if(view==='game')return;setView('game');if(coarse.matches)document.body.classList.add('play');
  if(coarse.matches)try{const d=document.documentElement;if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(e){}
- try{history.pushState({polPlay:1},'')}catch(e){}
+ closePlay=navi?.open(()=>{closePlay=null;pause();exitPlay()});
  requestAnimationFrame(()=>{fit();ui()})}
-function exitPlay(fromPop){if(view!=='game')return;if(G&&G.over)ov='over';document.body.classList.remove('play');setView('home');
+function exitPlay(){if(view!=='game')return;if(G&&G.over)ov='over';document.body.classList.remove('play');setView('home');
  try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}
- if(!fromPop)try{if(history.state&&history.state.polPlay)history.back()}catch(e){}
+ closePlay?.();closePlay=null;
  if(day)leaveDay()}
-addEventListener('popstate',()=>{if(view==='game'){pause();exitPlay(true)}else route()});
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&inPlay()&&G&&!G.paused&&!G.over)pause()});
 let last=0;
 // Ein Fehler in einem Bild darf das Spiel nicht anhalten. Nach 30 Fehlern in Folge pausiert die Partie.
@@ -409,7 +409,7 @@ const STATS=['games','lines','pieces','best','multi','sizes','days'];
 const GOALS=[1,4,10],SETS=[4,5,6,7,8].map(String).concat(MIX.map(([lo,n])=>EN.setId(n,lo)));
 // Falsche Typen aus beschädigten Daten fallen auf 0 zurück.
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{},num=v=>Number.isFinite(v)&&v>0?Math.floor(v):0;
-function readProg(){const p=obj(store.get('progress',null)),d=obj(p.day),st=obj(p.st);return{...p,st:Object.fromEntries(['games','lines','pieces','best','multi'].map(k=>[k,num(st[k])])),ach:obj(p.ach),
+function readProg(){const p=obj(store.get('progress',null)),d=obj(p.day),st=obj(p.st);return{...p,st:Object.fromEntries(['games','lines','pieces','best','multi'].map(k=>[k,num(st[k])])),ach:Object.fromEntries(Object.entries(obj(p.ach)).filter(([k,v])=>ACH.includes(k)&&typeof v==='string'&&!isNaN(Date.parse(v)))),
  sizes:Array.isArray(p.sizes)?p.sizes.filter(Number.isInteger):[],goal:Object.fromEntries(Object.entries(obj(p.goal)).map(([k,v])=>[k,num(v)])),
  day:{last:/^\d{4}-\d\d-\d\d$/.test(d.last)?d.last:'',streak:num(d.streak),max:num(d.max),best:num(d.best)}}}
 const PG=readProg();
@@ -452,6 +452,23 @@ function renderProg(){renderDay();if(P.length)syncIn();const l=tier(),T=TIERS[l]
  $('pstats').innerHTML=STATS.map(k=>`<div><b>${fmt(stv(k))}</b><span>${t('stat_'+k)}</span></div>`).join('');
  const df=new Intl.DateTimeFormat(t('dateLocale'),{day:'numeric',month:'short',year:'numeric'});
  $('achl').innerHTML=ACH.map(id=>{const at=PG.ach[id],d=at?new Date(at):null;return`<li class="${at?'y':''}"><span class="mk">${at?'★':'☆'}</span><div>${t('ach_'+id)}<small>${d&&!isNaN(d)?t('since',{d:df.format(d)}):t('locked')}</small></div></li>`}).join('')}
+
+/* ---------- Spielstand als Datei ----------
+   Die Datei enthält die Einträge SAVE aus dem Speicher des Browsers, nicht die Diagnose. Laden ersetzt sie alle.
+   Beim Start prüft das Spiel jeden Wert, darum reicht hier die grobe Form. */
+const SAVE=['progress','best','settings','lang','game','daily'],SAVE_V=1,SAVE_MAX=2e6;
+async function saveOut(){if(!saveFile)return toast(t('saveErr'));const data={};for(const k of SAVE){const v=store.get(k,null);if(v!=null)data[k]=v}
+ const r=await saveFile({name:`polimetris-${t('saveName')}-${today()}.json`,mime:'application/json',data:JSON.stringify({app:'polimetris',v:SAVE_V,version:APP_VERSION,date:new Date().toISOString(),data})}).catch(()=>'error');
+ if(r!=='cancelled')toast(t(['saved','download','sent','shared'].includes(r)?'saveOk':'saveErr'))}
+async function saveIn(){if(!openFile)return toast(t('saveErr'));const f=await openFile({accept:'.json,application/json',as:'text'}).catch(()=>null);if(!f)return;
+ let s=null;try{s=f.size<=SAVE_MAX?obj(JSON.parse(f.data)):null}catch(e){}
+ if(s?.app!=='polimetris'||!Number.isInteger(s.v)||s.data!==obj(s.data))return toast(t('saveBad'));if(s.v>SAVE_V)return toast(t('saveNew'));
+ const at=new Date(s.date),d=isNaN(at)?'?':new Intl.DateTimeFormat(t('dateLocale'),{dateStyle:'medium',timeStyle:'short'}).format(at);
+ if(!confirm(t('saveAsk',{d})))return;
+ for(const k of SAVE){const v=s.data[k];if(k==='lang'?LANGS.includes(v):v===obj(v))store.set(k,v);else store.del(k)}
+ // schreibt auch die Fortschrittsdatei für TrueGames neu
+ Object.assign(PG,readProg());saveProg();try{sessionStorage.setItem('polimetris.loaded','1')}catch(e){}location.reload()}
+$('saveOut').onclick=saveOut;$('saveIn').onclick=saveIn;
 
 /* ---------- Vorberechnung ---------- */
 let PR=null;
@@ -632,6 +649,7 @@ function start(d){d=d||{};const saved=store.get('settings',null);
  // ?diag=1: einmal nachfragen, dann den Zusatz aus der Adresse entfernen.
  const q=new URLSearchParams(location.search);if(q.get('diag')==='1'){q.delete('diag');try{history.replaceState(history.state,'',location.pathname+(q.toString()?'?'+q:'')+location.hash)}catch(e){}
   if(diag&&!diag.active&&confirm(t('diagAsk')))diagStart()}
- fixHistory()}
+ startNav();
+ try{if(sessionStorage.getItem('polimetris.loaded')){sessionStorage.removeItem('polimetris.loaded');toast(t('saveLoaded'))}}catch(e){}}
 hot?.ready?hot.ready(start):start(hot?.data??{});
 })();

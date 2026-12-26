@@ -2,6 +2,12 @@
 
 Stand: 26.12.2026. Die Versionen folgen Semantic Versioning. Ältere Versionen stehen in der Git-Historie.
 
+## 1.24.0 (26.12.2026)
+
+- Spielstand als Datei sichern und laden, in den Einstellungen. So ziehen Fortschritt, Bestwerte und offene Partien auf ein neues Handy um.
+- Die Zurück-Taste nutzt jetzt die gemeinsame Navigation aus `truegames-core` 0.13.1. Das Verhalten bleibt gleich.
+- Eine GitHub-Action legt zu jeder Version Tag und Release an.
+
 ## 1.23.4 (26.12.2026)
 
 - Die Zurück-Taste führt im Menü nicht mehr ins Labor oder zu den Erfolgen. Sie verlässt das Spiel, in der TrueGames-App nach einer Frage.

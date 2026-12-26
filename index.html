@@ -189,6 +189,7 @@ body[data-view=home] header .wrap{max-width:520px}
 header.band{position:relative}header .wrap{position:relative}body[data-view=home] header.band{padding-bottom:62px;overflow:hidden}body[data-view=home] header .lede{color:var(--ink);text-shadow:0 1px 4px #000c,0 0 10px #0009}body[data-view=home] h1{text-shadow:0 2px 8px #000b}
 #demo{position:absolute;inset:0;width:100%;height:100%}
 #ov.end{background:#0e0b0980}#ov.end>div{background:var(--case);border:2px solid var(--ring);border-radius:18px;padding:18px 16px;width:min(100%,330px);box-shadow:0 18px 40px #000a}
+.hintp{font-size:14px;color:var(--mute);margin:4px 0 10px}.two{display:flex;gap:8px;padding-bottom:4px}.two button{flex:1;min-height:48px}
 #ovn{display:block;margin:10px auto 12px}#ovn[hidden],#ovg[hidden],.ovr [hidden]{display:none}#ovg{color:var(--sand);margin:0 0 14px;font-size:15px}#ov.end #ovs{margin-bottom:8px;color:var(--ink)}
 .sr{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
@@ -236,7 +237,8 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 <label class="full" style="display:flex;align-items:center;gap:8px;min-height:40px"><input type="checkbox" id="auto" checked> <span data-i="auto">Feldgröße automatisch</span></label>
 <label class="full"><span class="lab" data-i="lang">Sprache</span>
 <select id="lang"><option value="de">Deutsch</option><option value="en">English</option></select></label>
-</fieldset></details>
+</fieldset>
+<p class="lab" data-i="saveH">Spielstand</p><p class="hintp" data-i="saveD"></p><div class="two"><button id="saveOut" data-i="saveOut"></button><button id="saveIn" data-i="saveIn"></button></div></details>
 <nav id="nav"><a href="#erfolge" data-i="achH">Erfolge</a><a href="#labor" data-i="lab">Labor: Mathematik der Steine</a></nav>
 </div></main>
 
@@ -327,7 +329,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 <div id="diagbar" role="status" hidden><span id="diagt"></span><button id="diagsave" data-i="diagSave">Datei speichern</button><button id="diagstop" data-i="diagStop">Beenden</button></div>
 <script src="data.js"></script>
 <script src="engine.js"></script>
-<script src="styles.js?v=1.23.4"></script>
-<script src="game.js?v=1.23.4"></script>
+<script src="styles.js?v=1.24.0"></script>
+<script src="game.js?v=1.24.0"></script>
 </body>
 </html>
