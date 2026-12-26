@@ -91,7 +91,7 @@ Das Spiel hat 4 Ansichten:
 
 5. **Ergebnis:** Punkte aus Steinen im gewählten Design, Reihen, Steine, Bestwert und nächster Stern. Nach einer Partie mit Größe 6 bis 8 im normalen Feld und weniger als 4 Reihen schlägt das Spiel das schmale Feld vor. Es erscheint in der Ansicht „Partie“.
 
-Die Zurück-Geste führt aus jeder Ansicht zur Startseite. Auf der Startseite verlässt sie das Spiel. In der TrueGames-App erscheint dort die Frage „Weiterspielen oder beenden“. Ganz unten steht der Datenschutztext zur Diagnose zum Aufklappen.
+Die Zurück-Geste führt aus jeder Ansicht zur Startseite. Eine laufende Partie pausiert zuerst, erst die nächste Zurück-Geste führt zur Startseite. Auf der Startseite verlässt sie das Spiel. In der TrueGames-App erscheint dort die Frage „Weiterspielen oder beenden“. Ganz unten steht der Datenschutztext zur Diagnose zum Aufklappen.
 
 In der Partie zeigt eine Überlagerung „Pause“ und „Spiel vorbei“. Die Zustände „Rechne …“, „Bereit“, „Partie gesichert“ und „Nicht spielbar“ zeigt die Startseite als Text.
 

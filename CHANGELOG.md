@@ -2,6 +2,10 @@
 
 Stand: 26.12.2026. Die Versionen folgen Semantic Versioning. Ältere Versionen stehen in der Git-Historie.
 
+## 1.24.1 (26.12.2026)
+
+- „Zurück“ in einer laufenden Partie pausiert zuerst. Erst das nächste „Zurück“ führt zur Startseite.
+
 ## 1.24.0 (26.12.2026)
 
 - Spielstand als Datei sichern und laden, in den Einstellungen. So ziehen Fortschritt, Bestwerte und offene Partien auf ein neues Handy um.

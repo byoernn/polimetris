@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id);
 
 /* ---------- Sprachen ---------- */
 // Version nach Semantic Versioning. tests/betrieb.js prüft, dass version.txt, sw.js, index.html und CHANGELOG.md dieselbe nennen.
-const APP_VERSION='1.24.0';
+const APP_VERSION='1.24.1';
 // Der Zusatz ?v= umgeht alte Dateien im Cache, wenn sich nur ein Teil des Spiels schon aktualisiert hat.
 // Texte für Spielende stehen in den Sprachkatalogen i18n/de.json und i18n/en.json.
 const LANGS=['de','en'],I18N={};
@@ -354,9 +354,11 @@ addEventListener('hashchange',()=>{if(view!=='game')route()});
 let navi=null,closePlay=null;
 function startNav(){try{history.replaceState(history.state,'',location.href);navi=createNavigation?.({home:'',links:'#nav a'})}catch(e){navi=null}}
 for(const a of document.querySelectorAll('a.back'))a.addEventListener('click',e=>{if(navi){e.preventDefault();navi.up()}});
+// Die Ansicht entscheidet, was „Zurück“ hier bedeutet: Eine laufende Partie pausiert und bleibt offen. Sonst geht es zur Startseite.
+function holdBack(){closePlay=navi?.open(()=>{closePlay=null;if(G&&!G.over&&!G.paused){pause();holdBack()}else exitPlay()})}
 function enterPlay(){if(view==='game')return;setView('game');if(coarse.matches)document.body.classList.add('play');
  if(coarse.matches)try{const d=document.documentElement;if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(e){}
- closePlay=navi?.open(()=>{closePlay=null;pause();exitPlay()});
+ holdBack();
  requestAnimationFrame(()=>{fit();ui()})}
 function exitPlay(){if(view!=='game')return;if(G&&G.over)ov='over';document.body.classList.remove('play');setView('home');
  try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}

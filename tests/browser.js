@@ -338,7 +338,9 @@ const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hidden, i
       check('Schmales Feld bleibt nach Neuladen', (await g.getAttribute('#fn', 'aria-pressed')) === 'true');
       await g.tap('#hplay'); await g.waitForTimeout(200); await shot('spiel8');
       await g.goBack(); await g.waitForTimeout(200);
-      check('Zurück-Geste im Spiel: Startseite mit „Weiterspielen“', (await vis('#start')) && (await $t(g, 'hplay')) === 'Weiterspielen');
+      check('Zurück-Geste im Spiel: Die Partie pausiert', !(await vis('#start')) && (await $t(g, 'ovt')) === 'Pause' && !(await hidden(g, 'ov')));
+      await g.goBack(); await g.waitForTimeout(200);
+      check('Zurück-Geste in der Pause: Startseite mit „Weiterspielen“', (await vis('#start')) && (await $t(g, 'hplay')) === 'Weiterspielen');
       await k.close();
     }
 
@@ -351,7 +353,7 @@ const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hidden, i
         await k.addInitScript(() => { Element.prototype.requestFullscreen = undefined; });
         const g = await k.newPage(), cdp = await k.newCDPSession(g); watch(g);
         const free = async () => { await ready(g); await g.waitForFunction(() => !document.getElementById('hplay').disabled); await g.waitForTimeout(100); };
-        const do1 = { labor: () => g.tap(lab), erfolge: () => g.tap('#nav a[href="#erfolge"]'), menü: () => g.tap('.back'), zurück: () => g.goBack(), spielen: () => g.tap('#hplay'), pause: () => g.tap('#pz'), ende: () => g.tap('#ovb2'), neu: async () => { await g.reload(); await free(); } };
+        const do1 = { labor: () => g.tap(lab), erfolge: () => g.tap('#nav a[href="#erfolge"]'), menü: () => g.tap('.back'), zurück: () => g.goBack(), spielen: () => g.tap('#hplay'), pause: () => g.tap('#pz'), ende: () => g.tap('#ovb2'), weiter: () => g.tap('#ovb'), neu: async () => { await g.reload(); await free(); } };
         await g.goto(URL0 + hash); await free();
         for (const x of steps) { await do1[x](); await g.waitForTimeout(120); }
         const h = await cdp.send('Page.getNavigationHistory'), home = await g.evaluate(() => document.body.dataset.view === 'home' && !location.hash);
@@ -362,6 +364,7 @@ const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hidden, i
       await Promise.all([
         flow('Labor und zurück', '', ['labor', 'menü']), flow('Labor, Menü, Partie, Menü', '', ['labor', 'menü', 'spielen', 'pause', 'ende']),
         flow('Labor mit Zurück-Geste', '', ['labor', 'zurück']), flow('mehrmals', '', ['labor', 'menü', 'erfolge', 'menü', 'labor', 'menü']),
+        flow('Partie, 2-mal zurück', '', ['spielen', 'zurück', 'zurück']), flow('Partie, zurück, weiter, 2-mal zurück', '', ['labor', 'menü', 'spielen', 'zurück', 'weiter', 'zurück', 'zurück']), flow('Partie, zurück, Menü', '', ['spielen', 'zurück', 'ende']),
         flow('Partie neu geladen', '', ['spielen', 'neu']), flow('Labor neu geladen', '', ['labor', 'neu', 'menü']),
         flow('Kurzbefehl #labor', '#labor', ['menü']), flow('Kurzbefehl #labor, Zurück-Geste', '#labor', ['zurück']), flow('Kurzbefehl #labor neu geladen', '#labor', ['neu', 'menü']),
       ]);

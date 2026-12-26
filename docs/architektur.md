@@ -101,6 +101,7 @@ Nicht Teil des Systems: Anmeldung, Online-Partien, Bestenlisten über Geräte hi
 | `sprAt`, `pileDraw`, `layers` | Vorrat gezeichneter Formen; der Stapel zeichnet nur den neuen Stein nach |
 | `drawShards` | Bruchstücke, nach Farbe und Deckkraft gebündelt |
 | `startNav`, `navi` | Navigation aus dem Kern: Startseite → Ansicht oder Partie; „Zurück“ nimmt das oberste weg |
+| `holdBack` | fängt „Zurück“ in der Partie ab: laufende Partie pausieren, sonst zur Startseite |
 | `saveOut`, `saveIn` | Spielstand als Datei sichern und laden |
 | `demo` | fallende Steine im Kopf der Startseite |
 | Fortschritt | Erfolge, Stufen, Sterne, Statistiken, `truegames.progress` |
@@ -336,7 +337,7 @@ Eigene Partien nutzen `Math.random()`. Die Tagespartie nutzt mulberry32 mit eine
 | Alle Größen folgen einem Regelwerk. | keine Sonderwerte; Spiegelsymmetrie im Steinsatz „frei“ |
 | `data.js` stimmt. | Neuberechnung ohne `data.js`, Vergleich Form für Form und Zahl für Zahl |
 | Das Spiel bleibt spielbar. | Simulation mit Autopilot je Größe |
-| Oberfläche, Offline, Pause, gesicherte Partie, Steuerung mit Touch, Startseite, Vollbild, Diagnose, Tagespartie, Sterne, Hinweis | `tests/browser.js` mit Playwright, 139 Prüfungen |
+| Oberfläche, Offline, Pause, gesicherte Partie, Steuerung mit Touch, Startseite, Vollbild, Diagnose, Tagespartie, Sterne, Hinweis | `tests/browser.js` mit Playwright, 140 Prüfungen |
 | Versionen, Cache-Liste, Fingerabdrücke, Header, Worker-Route | `tests/betrieb.js`, 12 Prüfungen |
 
 Stand der Testsuite: 208 Prüfungen, alle bestanden ([tests/ERGEBNIS.md](../tests/ERGEBNIS.md)).
