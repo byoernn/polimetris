@@ -78,7 +78,7 @@ Nicht Teil des Systems: Anmeldung, Online-Partien, Bestenlisten über Geräte hi
 | Fingerabdrücke | `tools/sw-hashes.mjs` | Schreibt und prüft die Fingerabdrücke in `sw.js` und vergleicht sie mit der Live-Adresse. Unveränderte Kopie aus `truegames-core` 0.11.0. |
 | Testsuite | `tests/run.js` | Prüft Engine und `data.js`, schreibt `tests/ERGEBNIS.md`. |
 | Browsertests | `tests/browser.js` | Prüft Oberfläche, Sprachen, Pause, Spielende, gesicherte Partie, Handy, Offline-Start und Diagnose mit Playwright. |
-| Module aus dem Kern | `vendor/truegames-core/` | Unveränderte Kopie von `createDiag()`, `redact()`, `saveFile()`, `openFile()` und `createNavigation()` aus `truegames-core` 0.13.1. Siehe `vendor/truegames-core/README.md`. |
+| Module aus dem Kern | `vendor/truegames-core/` | Unveränderte Kopie von `createDiag()`, `redact()`, `saveFile()`, `openFile()` und `createNavigation()` aus `truegames-core` 0.14.0. Siehe `vendor/truegames-core/README.md`. |
 | Medien | `icons/`, `fonts/`, `store/` | App-Icons, Schriften (OFL), Katalogbilder. `tools/media.js` erzeugt Icons und Katalogbilder aus dem Spiel. |
 
 ### Teile von `game.js`

@@ -1,8 +1,8 @@
 # Kopie aus truegames-core
 
-Stand: 26.12.2026 · Status: abgenommen
+Stand: 28.12.2026 · Status: abgenommen
 
-Diese Dateien stammen unverändert aus dem Repo `byoernn/truegames-core`, Version 0.13.1, Commit `13a34be`. Polimetris lädt nichts von fremden Servern. Darum liegen die genutzten Module als Kopie hier.
+Diese Dateien stammen unverändert aus dem Repo `byoernn/truegames-core`, Version 0.14.0, Commit `ec355a1`. Polimetris lädt nichts von fremden Servern. Darum liegen die genutzten Module als Kopie hier.
 
 | Datei | Inhalt |
 | --- | --- |

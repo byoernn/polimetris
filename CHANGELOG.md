@@ -1,6 +1,10 @@
 # Changelog
 
-Stand: 26.12.2026. Die Versionen folgen Semantic Versioning. Ältere Versionen stehen in der Git-Historie.
+Stand: 28.12.2026. Die Versionen folgen Semantic Versioning. Ältere Versionen stehen in der Git-Historie.
+
+## 1.24.2 (28.12.2026)
+
+- Kopie des Kerns auf `truegames-core` 0.14.0 angehoben.
 
 ## 1.24.1 (26.12.2026)
 
