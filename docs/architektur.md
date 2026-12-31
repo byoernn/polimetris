@@ -216,6 +216,7 @@ Der Worker nutzt `html_handling = "none"`. So liefert er `index.html` ohne Weite
 - Gesichert sind Feld, Steinnummer je Zelle (`I`, fehlt bei Ständen vor 1.20.0), fallender Stein, gehaltener Stein, Vorschau, Beutel, Punkte, Reihen, Level, Kombo und Zähler. Dazu kommt, ob Hinweis oder Autopilot liefen.
 - In der Abräum-Phase sichert das Spiel die vollen Reihen. Nach dem Laden beginnt die Phase von vorn.
 - `sig` ist eine Prüfsumme über den Steinsatz. Wenn sich die Reihenfolge der Steine in `engine.js` ändert, passt sie nicht mehr.
+- Zwei Fenster teilen sich den Speicher. `SEEN` hält den Text der Partie, den dieses Fenster zuletzt gelesen oder geschrieben hat. Hat ein anderes Fenster geschrieben (`foreign`), schreibt `saveGame` nicht. Das Spiel lädt neu und bietet die neuere Partie an. Hat das andere Fenster die Partie gelöscht, geht es hier weiter.
 - `savedGame()` prüft Version, Größe, Steinsatz, Feld, `sig` und alle Werte. Wenn etwas nicht passt, startet das Spiel mit „Bereit“.
 
 ### Datenschutz

@@ -255,5 +255,6 @@
  "saveBad": "Diese Datei ist kein Spielstand von Polimetris.",
  "saveNew": "Dieser Spielstand kommt aus einer neueren Version. Aktualisiere zuerst das Spiel.",
  "saveAsk": "Spielstand vom {d} laden? Er ersetzt Fortschritt, Bestwerte, Einstellungen und offene Partien auf diesem Gerät.",
- "saveLoaded": "Spielstand geladen."
+ "saveLoaded": "Spielstand geladen.",
+ "saveOther": "Ein anderes Fenster hat weitergespielt. Das ist sein Stand."
 }

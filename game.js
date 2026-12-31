@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id);
 
 /* ---------- Sprachen ---------- */
 // Version nach Semantic Versioning. tests/betrieb.js prüft, dass version.txt, sw.js, index.html und CHANGELOG.md dieselbe nennen.
-const APP_VERSION='1.24.2';
+const APP_VERSION='1.24.3';
 // Der Zusatz ?v= umgeht alte Dateien im Cache, wenn sich nur ein Teil des Spiels schon aktualisiert hat.
 // Texte für Spielende stehen in den Sprachkatalogen i18n/de.json und i18n/en.json.
 const LANGS=['de','en'],I18N={};
@@ -81,10 +81,16 @@ function newGame(){autoHint();fx.parts=[];fx.pops=[];fx.dust=[];fx.pend=0;fx.tra
    Nur eine gestartete Partie überschreibt ihn. sig erkennt, ob die Steinnummern noch zum Steinsatz passen. */
 const slot=d=>d?'daily':'game',SAVED=['rs','combo','W','H','B','I','bag','q','hold','canHold','score','lines','level','pieces','swaps','lock','resets','low','cur'];
 const setSig=()=>{let h=0;for(const c of P.map(p=>p.key).join())h=(h*31+c.charCodeAt(0))|0;return P.length+':'+h};
-function saveGame(){if(!G||G.over)return;const g={v:1,day:G.day,n:G.n,lo:G.lo,mode:G.mode,sig:setSig(),hintUsed:!!G.hintUsed,pilotUsed:!!G.pilotUsed,clr:G.clr?{rows:G.clr.rows,over:G.clr.over}:null};
- for(const k of SAVED)g[k]=G[k];store.set(slot(G.day),g)}
+// Zwei Fenster teilen sich einen Speicher (Muster aus Letzter Befehl). SEEN: Text der Partie, den dieses Fenster zuletzt gelesen oder geschrieben hat.
+// Hat ein anderes Fenster weitergespielt, gilt dessen Stand: Das Spiel lädt neu und bietet ihn an, samt seinem Steinsatz. Gelöscht heißt: hier weiterspielen.
+const SEEN={},rawGame=d=>{try{return localStorage.getItem('polimetris.'+slot(d))}catch(e){return null}};let gone=false;
+function foreign(){if(!G)return false;const r=rawGame(G.day),s=slot(G.day);if(r===null)SEEN[s]=null;return r!==SEEN[s]}
+function other(){if(gone||document.hidden)return;gone=true;G.paused=true;try{sessionStorage.setItem('polimetris.other','1')}catch(e){}location.reload()}
+const follow=()=>{if(!gone&&G&&!G.over&&foreign())other()};
+function saveGame(){if(!G||G.over||gone)return;if(foreign())return other();const g={v:1,day:G.day,n:G.n,lo:G.lo,mode:G.mode,sig:setSig(),hintUsed:!!G.hintUsed,pilotUsed:!!G.pilotUsed,clr:G.clr?{rows:G.clr.rows,over:G.clr.over}:null};
+ for(const k of SAVED)g[k]=G[k];store.set(slot(G.day),g);SEEN[slot(G.day)]=rawGame(G.day)}
 // Liefert die gesicherte Partie, wenn sie zu Größe, Steinsatz und Feld passt und in sich stimmt. Sonst null.
-function savedGame(){const g=store.get(slot(day),null),int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b,N=P.length,pc=v=>int(v,0,N-1),big=1e12;
+function savedGame(){SEEN[slot(day)]=rawGame(day);const g=store.get(slot(day),null),int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b,N=P.length,pc=v=>int(v,0,N-1),big=1e12;
  try{if(!g||g.v!==1||g.n!==cfg.n||(g.lo??g.n)!==cfg.lo||g.mode!==cfg.mode||g.W!==cfg.W||g.H!==cfg.H||g.sig!==setSig()||(g.day??null)!==day||(day&&!int(g.rs,0,2**32-1)))return null;
   if(g.B.length!==g.H||!g.B.every(r=>r.length===g.W&&r.every(v=>int(v,0,N))))return null;
   if(g.q.length!==3||!g.q.every(pc)||!g.bag.every(pc)||!(g.hold===null||pc(g.hold)))return null;
@@ -208,7 +214,7 @@ const fx={parts:[],pops:[],dust:[],pend:0,trail:null,shake:0,avg:16,
    if(p.lv){g.textAlign='center';g.font=`600 ${f*.75}px "Chakra Petch",sans-serif`;g.strokeText(p.lv,X,Y+f*1.05);g.fillStyle='#7fe0ff';g.fillText(p.lv,X,Y+f*1.05)}
    g.restore()}}};
 const OVER=700,bests=()=>{const b=store.get('best',null);return b&&typeof b==='object'?b:{}},bestKey=()=>`${sid()}-${cfg.mode}-${cfg.W}x${cfg.H}`;
-function end(){G.over=true;releaseAll();store.del(slot(G.day));G.plan=null;snd.over();
+function end(){G.over=true;releaseAll();if(!gone&&!foreign()){store.del(slot(G.day));SEEN[slot(G.day)]=null}G.plan=null;snd.over();
  if(G.thinkN){dmetric('ai.think',G.thinkSum/G.thinkN,'ms');dmetric('ai.think.max',G.thinkMax,'ms')}dlog('INFO','game.over',`n=${sid()} ${cfg.mode}`);
  const best=bests(),k=bestKey(),old=G.day?dayBest(G.day):best[k]|0,nb=G.score>old&&!G.pilotUsed;if(nb&&!G.day){best[k]=G.score;store.set('best',best)}
  progEnd();G.endInfo={s:G.score,l:G.lines,p:G.pieces,v:G.level,sw:G.swaps,b:Math.max(old,nb?G.score:0),nb,done:!!G.day&&G.pieces>=DAYN};
@@ -327,7 +333,7 @@ function renderOv(){const e=$('ov');if(!ov){e.hidden=true;pzLabel();return}e.hid
  function k(x){return ov===x}}
 // Eine Partie, die noch nicht läuft, darf die gesicherte nicht überschreiben.
 function pause(){if(!G||G.over||G.paused)return;G.paused=true;releaseAll();saveGame();showOv('pause')}
-function go(){if(!ok)return;if(!G||G.over)newGame();G.paused=false;if(opt.hint)G.hintUsed=true;
+function go(){if(!ok||gone)return;if(foreign())return other();if(!G||G.over)newGame();G.paused=false;if(opt.hint)G.hintUsed=true;
  if(!opt.hintBy&&!opt.hint&&!PG.hintMsg){PG.hintMsg=1;saveProg();toast(t('hintMsg'))}saveGame();showOv(null);last=0;
  enterPlay()}
 // Nach einer Partie mit großen Steinen und wenigen Reihen schlägt das Spiel das schmale Feld vor.
@@ -380,7 +386,7 @@ function frame(ts){const dt=last?Math.min(100,ts-last):0;last=ts;if(dt)fx.avg+=(
   else{const iv=Math.max(60,800*.85**(G.level-1));G.acc+=dt;while(G.acc>=iv){G.acc-=iv;const d={...G.cur,y:G.cur.y+1};if(fits(G,d)){const s=G.cur;G.cur=d;if(bottom(d)>G.low)settle(s);if(opt.hint)replan()}}
    if(grounded(G,G.cur)){G.lock+=dt;if(G.lock>=500)lock()}}}
  draw()}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else renderDay()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else{renderDay();follow()}});addEventListener('focus',follow);
 addEventListener('pagehide',()=>pause());
 
 /* ---------- Lebende Startseite ----------
@@ -652,6 +658,6 @@ function start(d){d=d||{};const saved=store.get('settings',null);
  const q=new URLSearchParams(location.search);if(q.get('diag')==='1'){q.delete('diag');try{history.replaceState(history.state,'',location.pathname+(q.toString()?'?'+q:'')+location.hash)}catch(e){}
   if(diag&&!diag.active&&confirm(t('diagAsk')))diagStart()}
  startNav();
- try{if(sessionStorage.getItem('polimetris.loaded')){sessionStorage.removeItem('polimetris.loaded');toast(t('saveLoaded'))}}catch(e){}}
+ try{if(sessionStorage.getItem('polimetris.loaded')){sessionStorage.removeItem('polimetris.loaded');toast(t('saveLoaded'))}if(sessionStorage.getItem('polimetris.other')){sessionStorage.removeItem('polimetris.other');toast(t('saveOther'))}}catch(e){}}
 hot?.ready?hot.ready(start):start(hot?.data??{});
 })();

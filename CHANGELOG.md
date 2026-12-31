@@ -1,6 +1,10 @@
 # Changelog
 
-Stand: 28.12.2026. Die Versionen folgen Semantic Versioning. Ältere Versionen stehen in der Git-Historie.
+Stand: 31.12.2026. Die Versionen folgen Semantic Versioning. Ältere Versionen stehen in der Git-Historie.
+
+## 1.24.3 (31.12.2026)
+
+- Behoben: Mit zwei offenen Fenstern konnte ein altes Fenster eine laufende Partie mit seinem älteren Stand überschreiben oder löschen. Jetzt übernimmt das Fenster die neuere Partie und sagt es.
 
 ## 1.24.2 (28.12.2026)
 

@@ -255,5 +255,6 @@
  "saveBad": "This file is not a Polimetris save.",
  "saveNew": "This save comes from a newer version. Update the game first.",
  "saveAsk": "Load the save from {d}? It replaces progress, best scores, settings and open games on this device.",
- "saveLoaded": "Save loaded."
+ "saveLoaded": "Save loaded.",
+ "saveOther": "Another window has played on. This is its state."
 }

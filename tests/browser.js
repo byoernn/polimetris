@@ -29,7 +29,7 @@ function serve() {
 }
 
 // Ohne Angabe laufen alle Teile. Mit Namen nur diese, zum Beispiel: node tests/browser.js basis handy
-const PARTS = ['basis', 'partie', 'handy', 'steuerung', 'start', 'betrieb', 'design', 'ziele', 'sicherung'], want = process.argv.slice(2);
+const PARTS = ['basis', 'partie', 'handy', 'steuerung', 'start', 'betrieb', 'design', 'ziele', 'sicherung', 'fenster'], want = process.argv.slice(2);
 if (want.some((x) => !PARTS.includes(x))) { console.error('Teile: ' + PARTS.join(', ')); process.exit(2); }
 const part = (x) => !want.length || want.includes(x);
 
@@ -637,6 +637,33 @@ const hidden = (p, id) => p.evaluate((i) => document.getElementById(i).hidden, i
       await g.evaluate(() => { window.TrueGames = { apiVersion: 2, postMessage(m) { const x = JSON.parse(m); window.sent = x; setTimeout(() => this.onmessage({ data: JSON.stringify({ type: 'saveFileResult', id: x.id, ok: true }) }), 20); } }; });
       await g.waitForTimeout(1900); await g.evaluate(() => { document.getElementById('opts').open = true; }); await g.click('#saveOut'); await g.waitForTimeout(150);
       check('In der App geht die Datei an die App', await g.evaluate(() => window.sent?.type === 'saveFile' && window.sent.mime === 'application/json' && JSON.parse(window.sent.data).app === 'polimetris') && /gesichert/.test(await $t(g, 'toast')), await $t(g, 'toast'));
+      await k.close();
+    }
+
+    if (part('fenster')) {
+      console.log('Zwei Fenster');
+      const k = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'de-DE' }), a = await k.newPage(), c = await k.newPage(); watch(a); watch(c);
+      const free = async (p) => { await ready(p); await p.waitForFunction(() => !document.getElementById('hplay').disabled); }, raw = () => c.evaluate(() => localStorage['polimetris.game'] ?? null), put = (x) => c.evaluate((v) => { v === null ? localStorage.removeItem('polimetris.game') : localStorage['polimetris.game'] = v; }, x), toast = () => a.evaluate(() => document.getElementById('toast').textContent), pieces = async () => JSON.parse(await raw())?.pieces;
+      // Playwright hält jedes Fenster für vorn. Darum stellen wir Vorder- und Hintergrund selbst.
+      const front = (p, on) => p.evaluate((v) => { Object.defineProperty(document, 'hidden', { value: !v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); if (v) dispatchEvent(new Event('focus')); }, on);
+      const drop = async (p, n) => { for (let i = 0; i < n; i++) { await p.keyboard.press('Space'); await p.waitForTimeout(60); } };
+      const swap = async (act) => { await Promise.all([a.waitForEvent('load'), act()]); await free(a); await a.waitForTimeout(150); };
+      await c.goto(URL0 + 'sw.js');       await a.goto(URL0); await free(a); await a.click('#hplay'); await a.waitForTimeout(80); await drop(a, 1); await front(a, false); const early = await raw();
+      await c.goto(URL0); await free(c); await c.click('#hplay'); await c.waitForTimeout(80); await drop(c, 3); await front(c, false); const far = await raw();
+      check('Vorbereitung: B spielt die Partie von A weiter', JSON.parse(early).pieces === 1 && JSON.parse(far).pieces === 4, [early, far].map((x) => JSON.parse(x)?.pieces));
+      await a.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); dispatchEvent(new Event('pagehide')); }); check('A im Hintergrund: Der neuere Stand bleibt', (await raw()) === far);
+      await swap(() => front(a, true)); check('A übernimmt ihn und sagt es', (await raw()) === far && /anderes Fenster hat weitergespielt/.test(await toast()) && /Weiter/.test(await $t(a, 'hplay')), [await toast(), await $t(a, 'hplay')]);
+      const on = async () => { if (await a.isVisible('#ovb')) await a.click('#ovb'); else await a.click('#hplay'); await a.waitForTimeout(80); };
+      await on(); await drop(a, 1); await a.keyboard.press('p'); check('A spielt von dort weiter und speichert', (await pieces()) === 5, await pieces());
+      // Beide sichtbar: Ein Zug auf dem alten Feld gilt nicht. „Weiter“ auch nicht.
+      await on(); await put(far); await swap(() => a.keyboard.press('Space')); check('Zug auf dem alten Feld überschreibt nichts', (await raw()) === far);
+      await put(early); await swap(on); check('„Weiter“ nimmt den Stand des anderen Fensters', (await raw()) === early);
+      // Gelöscht: Die laufende Partie bleibt im Fenster
+      await on(); await put(null); await drop(a, 1); await a.keyboard.press('p'); check('Partie gelöscht: A spielt weiter und speichert wieder', (await pieces()) === 2, await pieces());
+      // Partie endet in A, während B eine andere Partie gesichert hat
+      await on(); await a.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); }); await put(far); for (let i = 0; i < 60 && !(await a.evaluate(() => document.getElementById('ov').classList.contains('end'))); i++) await drop(a, 1);
+      check('Partie zu Ende: Der Stand des anderen Fensters bleibt', (await raw()) === far && await a.evaluate(() => document.getElementById('ov').classList.contains('end')));
+      await a.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); }); await swap(() => a.click('#ovb')); check('„Nochmal“ ersetzt ihn auch nicht', (await raw()) === far);
       await k.close();
     }
 
